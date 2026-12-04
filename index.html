@@ -415,6 +415,7 @@ nav.tabs button.on{color:var(--gold)}
 .stk b{font:700 22px Rajdhani,Inter,sans-serif}.stk span{color:var(--mut);font-size:12px}
 .strow{padding:10px 2px;border-bottom:1px solid #ffffff10}.sth{display:flex;align-items:baseline;gap:10px}.sth .stn{margin-left:auto;font-weight:800}
 .stp{font-size:12px;color:var(--mut);min-width:92px;text-align:right}.stl{font-size:12.5px;margin-top:4px}.stl small,.sth small{color:var(--mut)}
+.shopclosed{display:flex;flex-direction:column;gap:2px;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#ff3d7122;border:1px solid #ff3d7166;color:#ffd0dc;text-align:center}.shopclosed b{font:700 18px Rajdhani,Inter,sans-serif;letter-spacing:.5px;color:#fff}
 .lbrowbtn{display:flex;gap:8px;margin:0 0 12px}.lbbtn{flex:1;margin:0}
 .hrow{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid #ffffff10}
 .hrow .hc{width:84px;flex:none}.hinfo{flex:1;min-width:0}.hinfo b{display:block}.hinfo small{color:var(--mut);font-size:11.5px;display:block;margin-top:2px}
@@ -555,7 +556,7 @@ nav.tabs button{position:relative}
         <div style="flex:1">
           <h3>Paquet boutique</h3>
           <p>5 cartes · même taux qu'un paquet gratuit</p>
-          <button class="btn" id="buyClassic">Acheter · 100 <img class="bag" src="img/bag.png?v=3" alt=""></button><span class="timer" id="shopHint"></span>
+          <div id="shopClosed" class="shopclosed" style="display:none"><b>⚠️ Pénurie de paquets !</b><span>Rendez-vous le 14 décembre.</span></div><button class="btn" id="buyClassic">Acheter · 100 <img class="bag" src="img/bag.png?v=3" alt=""></button><span class="timer" id="shopHint"></span>
         </div>
       </div>
     </div>
@@ -783,7 +784,10 @@ async function claimPromos(){if(promoDone)return;promoDone=true;
       ov.classList.add("on");$("#close").onclick=closeOv}
     const m=await rpc("get_me");if(m&&m.id){S.shards=m.shards;renderAll()}
   }catch(e){}}
+let SHOP_CLOSED=false;
+async function loadShop(){try{const {data}=await sb.from("settings").select("value").eq("key","shop_open").maybeSingle();SHOP_CLOSED=!!data&&data.value===false}catch(e){}}
 async function refresh(){
+  loadShop().then(()=>{try{renderAll()}catch(e){}});
   loadAch();setTimeout(claimPromos,600);
   const m=await rpc("get_me");
   if(!m||!m.id){forceLogout();return}
@@ -830,9 +834,10 @@ function renderShop(){
     $("#hourlyTimer").textContent="+1 dans "+fmt(left);
     if(left<=0&&!refilling){refilling=true;refresh().finally(()=>refilling=false)}
   }
-  $("#buyClassic").disabled=S.shards<100||busy;
+  $("#buyClassic").disabled=SHOP_CLOSED||S.shards<100||busy;
   $("#storeShards").textContent=S.shards;
-  $("#shopHint").innerHTML=S.shards<100?`encore ${100-S.shards} ${BAG}`:"";
+  $("#shopHint").innerHTML=SHOP_CLOSED?"":S.shards<100?`encore ${100-S.shards} ${BAG}`:"";
+  const sc=$("#shopClosed");if(sc)sc.style.display=SHOP_CLOSED?"":"none";
 }
 function renderRates(){
   $("#ratesList").innerHTML=R_ORDER.map(r=>`<div class="row"><span ${rcls(r)}>${RAR[r].name}${r==="U"?" (1 seul exemplaire)":r==="S"?" (3 exemplaires par carte)":""}</span><span>${RAR[r].rate.toLocaleString("fr-FR")} %</span></div>`).join("");
