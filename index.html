@@ -530,7 +530,7 @@ nav.tabs button{position:relative}
           <h3>Paquet gratuit</h3>
           <p>5 cartes · 1 paquet offert toutes les 3 h (stock max 3)</p>
           <div class="stock" id="stockBar"></div>
-          <button class="btn" id="openHourly">Ouvrir</button><span class="timer" id="hourlyTimer"></span>
+          <div id="freeClosed" class="shopclosed" style="display:none"><b>⚠️ Pénurie de paquets !</b><span>Rendez-vous le 14 décembre.</span></div><button class="btn" id="openHourly">Ouvrir</button><span class="timer" id="hourlyTimer"></span>
         </div>
       </div>
     </div>
@@ -784,8 +784,9 @@ async function claimPromos(){if(promoDone)return;promoDone=true;
       ov.classList.add("on");$("#close").onclick=closeOv}
     const m=await rpc("get_me");if(m&&m.id){S.shards=m.shards;renderAll()}
   }catch(e){}}
-let SHOP_CLOSED=false;
-async function loadShop(){try{const {data}=await sb.from("settings").select("value").eq("key","shop_open").maybeSingle();SHOP_CLOSED=!!data&&data.value===false}catch(e){}}
+let SHOP_CLOSED=false,FREE_CLOSED=false;
+async function loadShop(){try{const {data}=await sb.from("settings").select("key,value");const g=k=>(data||[]).find(x=>x.key===k);
+  SHOP_CLOSED=!!g("shop_open")&&g("shop_open").value===false;FREE_CLOSED=!!g("free_packs_open")&&g("free_packs_open").value===false}catch(e){}}
 async function refresh(){
   loadShop().then(()=>{try{renderAll()}catch(e){}});
   loadAch();setTimeout(claimPromos,600);
@@ -827,8 +828,10 @@ function renderShop(){
   if(!ME)return;
   $("#shardCount").textContent=S.shards;
   $("#stockBar").innerHTML=Array.from({length:MAXSTOCK},(_,i)=>`<i class="${i<S.stock?"f":""}"></i>`).join("");
-  $("#openHourly").disabled=S.stock<1||busy;
-  if(S.stock>=MAXSTOCK)$("#hourlyTimer").textContent="Stock plein";
+  $("#openHourly").disabled=FREE_CLOSED||S.stock<1||busy;
+  const fc=$("#freeClosed");if(fc)fc.style.display=FREE_CLOSED?"":"none";
+  if(FREE_CLOSED)$("#hourlyTimer").textContent=S.stock?"Paquets gardés pour le 14":"";
+  else if(S.stock>=MAXSTOCK)$("#hourlyTimer").textContent="Stock plein";
   else{
     const left=Date.parse(S.tick)+(S.next||H)-now();
     $("#hourlyTimer").textContent="+1 dans "+fmt(left);
