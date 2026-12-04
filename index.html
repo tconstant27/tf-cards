@@ -830,7 +830,7 @@ function renderShop(){
   $("#stockBar").innerHTML=Array.from({length:MAXSTOCK},(_,i)=>`<i class="${i<S.stock?"f":""}"></i>`).join("");
   $("#openHourly").disabled=FREE_CLOSED||S.stock<1||busy;
   const fc=$("#freeClosed");if(fc)fc.style.display=FREE_CLOSED?"":"none";
-  if(FREE_CLOSED)$("#hourlyTimer").textContent=S.stock?"Paquets gardés pour le 14":"";
+  if(FREE_CLOSED)$("#hourlyTimer").textContent="";
   else if(S.stock>=MAXSTOCK)$("#hourlyTimer").textContent="Stock plein";
   else{
     const left=Date.parse(S.tick)+(S.next||H)-now();
