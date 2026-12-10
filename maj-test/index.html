@@ -800,6 +800,7 @@ async function refresh(){
   for(const [k,v] of Object.entries(m.collection||{})){if(v.q>0)S.col[k]=v.q;if(v.h)S.holo[k]=true;S.got[k]=v.t||0}
   clockOff=Date.parse(m.now)-Date.now();
   renderAll();
+  try{window.combatInit&&combatInit()}catch(e){}
 }
 const now=()=>Date.now()+clockOff;
 
@@ -1550,5 +1551,6 @@ function qAbandon(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)qAbandon()});
 window.addEventListener("pagehide",qAbandon);
 </script>
+<script src="combat.js?v=1"></script>
 </body>
 </html>
