@@ -11,6 +11,8 @@
  *   permission notice shall be included in all copies or substantial portions of the Software.
  *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  * Données : jeu de données public de DraftGap (issu de LoLalytics), filtré pour TF Cards (draft-data.json).
+ * Données pro (pro-data.json) : parties pro LCK/LEC/LCS/LPL 2024-2025 publiées par le projet ban-teemo
+ *   (github.com/wuTims/ban-teemo, données GRID Open Access), recalculées pour TF Cards, sans seuil de parties.
  *
  * Modifié pour TF Cards : poids réglables (WEIGHTS), sans WR général des champions, matchups en face-à-face brut,
  * matchups hors voie réduits.
@@ -26,16 +28,41 @@
   const ROLE_NAMES = ["Top", "Jungle", "Mid", "ADC", "Support"];
   // Poids TF Cards (DraftGap = tout à 1). Mathieu trouve les matchups trop forts (10/12) :
   // les 5 duels de voie gardent leur poids, les 20 autres matchups (ex. Top contre Jungle) sont réduits.
-  const WEIGHTS = { champions: 0, duos: 1, matchupsLane: 1, matchupsOther: 0.25 };
+  const WEIGHTS = { champions: 0, duos: 1, matchupsLane: 1, matchupsOther: 0.25, pro: 0.5 };
+  // Mathieu (10/12) : on ajoute les drafts pro, sans seuil de parties. Peu de parties par paire :
+  // chaque stat pro est tirée vers l'attendu par PRO_PRIOR_GAMES parties fictives.
+  const PRO_PRIOR_GAMES = 30;
   // Mathieu (10/12) : pas de WR général des champions (trop biaisé par le patch), seulement le face-à-face.
   // Matchups en mode « brut » : WR réel de A contre B (moyenne des deux sens), tiré vers 50 % s'il y a peu de parties,
   // au lieu de l'écart au WR attendu de DraftGap. Mettre RAW_MATCHUPS = false pour revenir à DraftGap.
   const RAW_MATCHUPS = true;
 
-  let DATA = null;
-  async function load(url) {
+  let DATA = null, PRO = null;
+  async function load(url, proUrl) {
     if (!DATA) DATA = await (await fetch(url || "draft-data.json")).json();
+    if (!PRO) { try { PRO = await (await fetch(proUrl || "pro-data.json")).json(); } catch (e) { PRO = { champ: {} }; } }
     return DATA;
+  }
+  function setData(d, p) { DATA = d; PRO = p || { champ: {} }; }
+  // ----- drafts pro -----
+  const prd = (c, r) => (PRO.champ[c] || {})[r] || null;
+  const proPair = (c, r, kind, r2, c2) => { const d = prd(c, r); return (d && d[kind][r2] && d[kind][r2][c2]) || [0, 0]; };
+  // WR pro d'un champion à un poste, tiré vers 50 %
+  const proChampRating = (c, r) => { const d = prd(c, r), g = d ? d.g : [0, 0]; return winrateToRating((g[1] + PRO_PRIOR_GAMES * 0.5) / (g[0] + PRO_PRIOR_GAMES)); };
+  function proDuoRating(a, b) {
+    const ra = sr(a), rb = sr(b);
+    const expected = proChampRating(a.champ, ra) + proChampRating(b.champ, rb);
+    const s1 = proPair(a.champ, ra, "s", rb, b.champ), s2 = proPair(b.champ, rb, "s", ra, a.champ);
+    const games = (s1[0] + s2[0]) / 2, wins = (s1[1] + s2[1]) / 2;
+    const w = (wins + PRO_PRIOR_GAMES * ratingToWinrate(expected)) / (games + PRO_PRIOR_GAMES);
+    return { rating: winrateToRating(w) - expected, games, wr: games ? wins / games : null };
+  }
+  function proMatchupRating(a, e) {
+    const ra = sr(a), re = sr(e);
+    const m1 = proPair(a.champ, ra, "x", re, e.champ), m2 = proPair(e.champ, re, "x", ra, a.champ);
+    const wins = (m1[1] + (m2[0] - m2[1])) / 2, games = (m1[0] + m2[0]) / 2;
+    const w = (wins + PRO_PRIOR_GAMES * 0.5) / (games + PRO_PRIOR_GAMES);
+    return { rating: winrateToRating(w), games, wr: games ? wins / games : null };
   }
   const rd = (c, r) => (DATA.champ[c] || {})[r] || null;
   const wr = s => (s && s[0] ? s[1] / s[0] : 0.5);
@@ -78,13 +105,13 @@
   // Analyse complète, comme analyzeDraft() de DraftGap. Retourne la chance de victoire de l'équipe A et le détail.
   function analyze(teamA, teamB, opts) {
     const champs = t => t.map(p => ({ ...p, rating: championRating(p) }));
-    const duos = t => { const out = []; for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) out.push({ a: t[i], b: t[j], ...duoRating(t[i], t[j]) }); return out; };
+    const duos = t => { const out = []; for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) { const p = proDuoRating(t[i], t[j]); out.push({ a: t[i], b: t[j], ...duoRating(t[i], t[j]), pro: p }); } return out; };
     const A = champs(teamA), B = champs(teamB), dA = duos(teamA), dB = duos(teamB);
     const W = { ...WEIGHTS, ...(opts && opts.weights) };
-    const mu = []; for (const a of teamA) for (const e of teamB) { const m = matchupRating(a, e), lane = a.role === e.role; mu.push({ a, e, lane, raw: m.rating, games: m.games, wr: m.wr, rating: m.rating * (lane ? W.matchupsLane : W.matchupsOther) }); }
+    const mu = []; for (const a of teamA) for (const e of teamB) { const m = matchupRating(a, e), p = proMatchupRating(a, e), lane = a.role === e.role, k = lane ? W.matchupsLane : W.matchupsOther; mu.push({ a, e, lane, raw: m.rating, games: m.games, wr: m.wr, pro: p, solo: m.rating * k, proPart: p.rating * k * W.pro, rating: (m.rating + p.rating * W.pro) * k }); }
     const sum = (l, k = "rating") => l.reduce((s, x) => s + x[k], 0);
     for (const l of [A, B]) for (const x of l) x.rating *= W.champions;
-    for (const l of [dA, dB]) for (const x of l) x.rating *= W.duos;
+    for (const l of [dA, dB]) for (const x of l) { x.solo = x.rating * W.duos; x.proPart = x.pro.rating * W.pro * W.duos; x.rating = x.solo + x.proPart; }
     const total = sum(A) + sum(dA) + sum(mu) - sum(B) - sum(dB);
     return {
       winrate: ratingToWinrate(total), total,
@@ -97,5 +124,5 @@
   // Conversion d'un rating en « points de % » autour de 50 %, pour l'affichage du détail.
   const ratingToPct = d => (ratingToWinrate(d) - 0.5) * 100;
 
-  root.TFDraft = { RAW_MATCHUPS, WEIGHTS, load, analyze, ratingToPct, ratingToWinrate, winrateToRating, ROLE_NAMES, PRIOR_GAMES };
+  root.TFDraft = { RAW_MATCHUPS, WEIGHTS, PRO_PRIOR_GAMES, load, setData, analyze, ratingToPct, ratingToWinrate, winrateToRating, ROLE_NAMES, PRIOR_GAMES };
 })(typeof window !== "undefined" ? window : globalThis);
