@@ -32,6 +32,9 @@
   // Mathieu (10/12) : on ajoute les drafts pro, sans seuil de parties. Peu de parties par paire :
   // chaque stat pro est tirée vers l'attendu par PRO_PRIOR_GAMES parties fictives.
   const PRO_PRIOR_GAMES = 30;
+  // Mathieu (10/12) : on ne compte que 4 synergies par équipe, celles qui ont du sens en jeu :
+  // botlane (ADC + Support), Mid + Jungle, Mid + Support, Jungle + Support.
+  const DUO_PAIRS = [[3, 4], [1, 2], [2, 4], [1, 4]];
   // Mathieu (10/12) : pas de WR général des champions (trop biaisé par le patch), seulement le face-à-face.
   // Matchups en mode « brut » : WR réel de A contre B (moyenne des deux sens), tiré vers 50 % s'il y a peu de parties,
   // au lieu de l'écart au WR attendu de DraftGap. Mettre RAW_MATCHUPS = false pour revenir à DraftGap.
@@ -105,7 +108,7 @@
   // Analyse complète, comme analyzeDraft() de DraftGap. Retourne la chance de victoire de l'équipe A et le détail.
   function analyze(teamA, teamB, opts) {
     const champs = t => t.map(p => ({ ...p, rating: championRating(p) }));
-    const duos = t => { const out = []; for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) { const p = proDuoRating(t[i], t[j]); out.push({ a: t[i], b: t[j], ...duoRating(t[i], t[j]), pro: p }); } return out; };
+    const duos = t => { const out = []; for (const [r1, r2] of DUO_PAIRS) { const x = t.find(p => p.role === r1), y = t.find(p => p.role === r2); if (!x || !y) continue; out.push({ a: x, b: y, ...duoRating(x, y), pro: proDuoRating(x, y) }); } return out; };
     const A = champs(teamA), B = champs(teamB), dA = duos(teamA), dB = duos(teamB);
     const W = { ...WEIGHTS, ...(opts && opts.weights) };
     const mu = []; for (const a of teamA) for (const e of teamB) { const m = matchupRating(a, e), p = proMatchupRating(a, e), lane = a.role === e.role, k = lane ? W.matchupsLane : W.matchupsOther; mu.push({ a, e, lane, raw: m.rating, games: m.games, wr: m.wr, pro: p, solo: m.rating * k, proPart: p.rating * k * W.pro, rating: (m.rating + p.rating * W.pro) * k }); }
@@ -124,5 +127,5 @@
   // Conversion d'un rating en « points de % » autour de 50 %, pour l'affichage du détail.
   const ratingToPct = d => (ratingToWinrate(d) - 0.5) * 100;
 
-  root.TFDraft = { RAW_MATCHUPS, WEIGHTS, PRO_PRIOR_GAMES, load, setData, analyze, ratingToPct, ratingToWinrate, winrateToRating, ROLE_NAMES, PRIOR_GAMES };
+  root.TFDraft = { RAW_MATCHUPS, WEIGHTS, PRO_PRIOR_GAMES, DUO_PAIRS, load, setData, analyze, ratingToPct, ratingToWinrate, winrateToRating, ROLE_NAMES, PRIOR_GAMES };
 })(typeof window !== "undefined" ? window : globalThis);
