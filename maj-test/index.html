@@ -1212,9 +1212,10 @@ function summary(pack){
 function showDetail(id){
   const c=BY_ID[id],n=S.col[id]||0,cost=RAR[c.rar].craft,t=SET_BY[c.set];
   const vers=CARDS.filter(x=>x.player===c.player);
-  ov.innerHTML=`<div class="detail">${tiltCard(cardHTML(c,{holo:!!S.holo[id],locked:!n}))}</div>
+  const cface=!!n&&hasChampFace(c);
+  ov.innerHTML=`<div class="detail">${tiltCard(cardHTML(c,{holo:!!S.holo[id],locked:!n}),cface?cardHTML(c,{holo:!!S.holo[id],champFace:true}):"")}</div>
     <div class="dinfo"><h2>${esc(cName(c,!n))}</h2>
-    <p>${infoLine(c)}<br>${RAR[c.rar].name}${n?` · possédée ×${n}`:""}${S.holo[id]?" · ✨ holo":""}</p>${c.rar==="S"?`<p class="note" id="sstock">Édition limitée : 3 exemplaires seulement.</p>`:""}
+    <p>${infoLine(c)}${n&&c.champ?`<br>Champion : <b>${esc(c.champ)}</b>`:""}${cface?`<br><small>Touche la carte pour voir la face champion</small>`:""}<br>${RAR[c.rar].name}${n?` · possédée ×${n}`:""}${S.holo[id]?" · ✨ holo":""}</p>${c.rar==="S"?`<p class="note" id="sstock">Édition limitée : 3 exemplaires seulement.</p>`:""}
     ${n?`<button class="btn" id="vit">${S.showcase.includes(id)?"★ En vitrine":"Mettre en vitrine"}</button> ${n>(1+(S.listed&&S.listed.has(id)?1:0)+((S.inTrade||{})[id]||0))?`<button class="btn alt" id="recy">Recycler 1 doublon (+${RAR[c.rar].dup} ${BAG})</button>`:n>1?`<p class="note">🔒 Doublon réservé (échange en attente ou hub)</p>`:""}`
       :c.rar==="U"?`<p class="note" id="uowner">Exemplaire unique : une seule personne peut l'avoir.</p>`:`<p class="note">Pas encore obtenue : ouvre des paquets ou échange-la avec un ami.</p>`}
     <button class="btn alt" id="close">Fermer</button>
