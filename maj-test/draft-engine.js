@@ -1,0 +1,83 @@
+/*
+ * TF Cards — moteur de calcul du combat (duel de draft).
+ * Portage direct de l'analyse de draft de DraftGap :
+ *   https://github.com/vigovlugt/draftgap (packages/core/src/draft/analysis.ts, rating/ratings.ts)
+ *   MIT License — Copyright (c) 2026 Vigo Vlugt
+ *   Permission is hereby granted, free of charge, to any person obtaining a copy of this software
+ *   and associated documentation files (the "Software"), to deal in the Software without restriction,
+ *   including without limitation the rights to use, copy, modify, merge, publish, distribute,
+ *   sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+ *   furnished to do so, subject to the following conditions: The above copyright notice and this
+ *   permission notice shall be included in all copies or substantial portions of the Software.
+ *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+ * Données : jeu de données public de DraftGap (issu de LoLalytics), filtré pour TF Cards (draft-data.json).
+ *
+ * Postes : 0 Top, 1 Jungle, 2 Mid, 3 ADC, 4 Support (comme DraftGap).
+ * Une équipe = tableau de 5 { champ: "xayah", role: 3, statsRole?: 0 }.
+ *   statsRole (facultatif) : poste dont on lit les stats à la place de `role`
+ *   (easter egg : Obli joue Gragas ADC sans aucune perte -> statsRole = poste principal de Gragas).
+ */
+(function (root) {
+  const ratingToWinrate = d => 1 / (1 + Math.pow(10, -d / 400));
+  const winrateToRating = w => -400 * Math.log10(1 / w - 1);
+  const PRIOR_GAMES = 1000; // DraftGap, niveau de risque « medium » (valeur par défaut du site)
+  const ROLE_NAMES = ["Top", "Jungle", "Mid", "ADC", "Support"];
+
+  let DATA = null;
+  async function load(url) {
+    if (!DATA) DATA = await (await fetch(url || "draft-data.json")).json();
+    return DATA;
+  }
+  const rd = (c, r) => (DATA.champ[c] || {})[r] || null;
+  const wr = s => (s && s[0] ? s[1] / s[0] : 0.5);
+  // stats d'un champion à un poste : [parties, victoires] (période courte « p » ou 30 jours « m »)
+  const base = (c, r, k) => { const d = rd(c, r); return d ? d[k] : [0, 0]; };
+  const pair = (c, r, kind, r2, c2) => { const d = rd(c, r); return (d && d[kind][r2] && d[kind][r2][c2]) || [0, 0]; };
+  // poste dont on lit les stats
+  const sr = p => (p.statsRole ?? p.role);
+
+  function championRating(p) {
+    const r = sr(p), cur = base(p.champ, r, "p"), full = base(p.champ, r, "m");
+    const games = cur[0] + PRIOR_GAMES, wins = cur[1] + PRIOR_GAMES * wr(full);
+    return winrateToRating(wins / games);
+  }
+
+  function duoRating(a, b) {
+    const ra = sr(a), rb = sr(b);
+    const expected = winrateToRating(wr(base(a.champ, ra, "m"))) + winrateToRating(wr(base(b.champ, rb, "m")));
+    const s1 = pair(a.champ, ra, "s", rb, b.champ), s2 = pair(b.champ, rb, "s", ra, a.champ);
+    const games = (s1[0] + s2[0]) / 2, wins = (s1[1] + s2[1]) / 2;
+    const w = (wins + PRIOR_GAMES * ratingToWinrate(expected)) / (games + PRIOR_GAMES);
+    return { rating: winrateToRating(w) - expected, games };
+  }
+
+  function matchupRating(a, e) {
+    const ra = sr(a), re = sr(e);
+    const expected = winrateToRating(wr(base(a.champ, ra, "m"))) - winrateToRating(wr(base(e.champ, re, "m")));
+    const m1 = pair(a.champ, ra, "x", re, e.champ), m2 = pair(e.champ, re, "x", ra, a.champ);
+    const wins = (m1[1] + (m2[0] - m2[1])) / 2, games = (m1[0] + m2[0]) / 2;
+    const w = (wins + PRIOR_GAMES * ratingToWinrate(expected)) / (games + PRIOR_GAMES);
+    return { rating: winrateToRating(w) - expected, games };
+  }
+
+  // Analyse complète, comme analyzeDraft() de DraftGap. Retourne la chance de victoire de l'équipe A et le détail.
+  function analyze(teamA, teamB) {
+    const champs = t => t.map(p => ({ ...p, rating: championRating(p) }));
+    const duos = t => { const out = []; for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) out.push({ a: t[i], b: t[j], ...duoRating(t[i], t[j]) }); return out; };
+    const A = champs(teamA), B = champs(teamB), dA = duos(teamA), dB = duos(teamB);
+    const mu = []; for (const a of teamA) for (const e of teamB) mu.push({ a, e, ...matchupRating(a, e) });
+    const sum = (l, k = "rating") => l.reduce((s, x) => s + x[k], 0);
+    const total = sum(A) + sum(dA) + sum(mu) - sum(B) - sum(dB);
+    return {
+      winrate: ratingToWinrate(total), total,
+      champions: { a: A, b: B, a_total: sum(A), b_total: sum(B) },
+      duos: { a: dA, b: dB, a_total: sum(dA), b_total: sum(dB) },
+      matchups: { list: mu, total: sum(mu) },
+    };
+  }
+
+  // Conversion d'un rating en « points de % » autour de 50 %, pour l'affichage du détail.
+  const ratingToPct = d => (ratingToWinrate(d) - 0.5) * 100;
+
+  root.TFDraft = { load, analyze, ratingToPct, ratingToWinrate, winrateToRating, ROLE_NAMES, PRIOR_GAMES };
+})(typeof window !== "undefined" ? window : globalThis);
