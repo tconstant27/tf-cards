@@ -13,6 +13,7 @@
  * Données : jeu de données public de DraftGap (issu de LoLalytics), filtré pour TF Cards (draft-data.json).
  * Données pro (pro-data.json) : Oracle's Elixir (oracleselixir.com, Tim Sevenhuysen), parties pro 2024-2026 de toutes
  *   les ligues, fusionnées avec ban-teemo (github.com/wuTims/ban-teemo, GRID Open Access) et dédoublonnées ; sans seuil.
+ * Combos : liste notée S/A/B de ban-teemo (knowledge/synergies.json, licence AGPL-3.0, https://github.com/wuTims/ban-teemo).
  *
  * Modifié pour TF Cards : poids réglables (WEIGHTS), sans WR général des champions, matchups en face-à-face brut,
  * matchups hors voie réduits.
@@ -28,7 +29,9 @@
   const ROLE_NAMES = ["Top", "Jungle", "Mid", "ADC", "Support"];
   // Poids TF Cards (DraftGap = tout à 1). Mathieu trouve les matchups trop forts (10/12) :
   // les 5 duels de voie gardent leur poids, les 20 autres matchups (ex. Top contre Jungle) sont réduits.
-  const WEIGHTS = { champions: 0, duos: 1, matchupsLane: 1, matchupsOther: 0.25, pro: 0.5, popularity: 1, comp: 1 };
+  const WEIGHTS = { champions: 0, duos: 1, matchupsLane: 1, matchupsOther: 0.25, pro: 0.5, popularity: 1, comp: 1, combos: 1 };
+  // Combos (idée et données de ban-teemo, AGPL-3.0) : paires notées S/A/B à la main ; le bonus de chaque rang
+  // est mesuré sur les parties pro (voir pro-data.json « combos »). Comptés sur toutes les paires de l'équipe.
   // Composition (Mathieu, 10/12) : effets mesurés sur 29 783 parties pro (régression logistique, voir pro-data.json « comp »)
   // à partir des notes officielles Riot des champions (contrôle, dégâts, utilité, mobilité, type de dégâts).
   const LOGIT_TO_RATING = 400 / Math.LN10;
@@ -38,7 +41,7 @@
   const POP_SCALE = 15, POP_SMOOTH = 5, POP_CONF = 50;
   // Mathieu (10/12) : on ajoute les drafts pro, sans seuil de parties. Peu de parties par paire :
   // chaque stat pro est tirée vers l'attendu par PRO_PRIOR_GAMES parties fictives.
-  const PRO_PRIOR_GAMES = 30;
+  const PRO_PRIOR_GAMES = 100; // 30 au départ ; passé à 100 (10/12) pour limiter le bruit des paires rares
   // Mathieu (10/12) : on ne compte que 4 synergies par équipe, celles qui ont du sens en jeu :
   // botlane (ADC + Support), Mid + Jungle, Mid + Support, Jungle + Support.
   const DUO_PAIRS = [[3, 4], [1, 2], [2, 4], [1, 4]];
@@ -86,6 +89,15 @@
     const parts = {}; let r = 0;
     for (const k in PRO.comp.coef) { parts[k] = PRO.comp.coef[k] * (a[k] - b[k]) * LOGIT_TO_RATING; r += parts[k]; }
     return { rating: r, a, b, parts };
+  }
+  function combosOf(t) {
+    const C = PRO.combos; if (!C) return [];
+    const out = [];
+    for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) {
+      const k = [t[i].champ, t[j].champ].sort().join("|"), c = C.list[k];
+      if (c) out.push({ a: t[i], b: t[j], tier: c[0], id: c[1], rating: winrateToRating(0.5 + (C.bonusPct[c[0]] || 0) / 100) });
+    }
+    return out;
   }
   function proMatchupRating(a, e) {
     const ra = sr(a), re = sr(e);
@@ -143,13 +155,15 @@
     for (const l of [A, B]) for (const x of l) x.rating *= W.champions;
     for (const l of [dA, dB]) for (const x of l) { x.solo = x.rating * W.duos; x.proPart = x.pro.rating * W.pro * W.duos; x.popPart = x.pro.pop * W.popularity * W.duos; x.rating = x.solo + x.proPart + x.popPart; }
     const comp = compRating(teamA, teamB); comp.rating *= W.comp;
-    const total = sum(A) + sum(dA) + sum(mu) - sum(B) - sum(dB) + comp.rating;
+    const cA = combosOf(teamA), cB = combosOf(teamB); for (const x of [...cA, ...cB]) x.rating *= W.combos;
+    const total = sum(A) + sum(dA) + sum(mu) - sum(B) - sum(dB) + comp.rating + sum(cA) - sum(cB);
     return {
       winrate: ratingToWinrate(total), total,
       champions: { a: A, b: B, a_total: sum(A), b_total: sum(B) },
       duos: { a: dA, b: dB, a_total: sum(dA), b_total: sum(dB) },
       matchups: { list: mu, total: sum(mu) },
       comp,
+      combos: { a: cA, b: cB, a_total: sum(cA), b_total: sum(cB) },
     };
   }
 
