@@ -2,7 +2,7 @@
  * fonction Supabase « combat » (supabase/functions/combat/index.ts). Licence AGPL-3.0, voir CREDITS.md. */
 (function () {
   const ROLES = ["Top", "Jungle", "Mid", "ADC", "Support"];
-  const PASSIVE_TXT = { side80: "80 % de chances de gagner le pile ou face", ban5: "5 bans au lieu de 3", swap: "Une fois par partie, change toute ta main" };
+  const PASSIVE_TXT = { dice: "Dé pipé : plus de chances de faire 4, 5 ou 6", side80: "80 % de chances de gagner le pile ou face", ban5: "5 bans au lieu de 3", swap: "Une fois par partie, change toute ta main" };
   const RAR_TXT = { C: "Facile", R: "Moyen", P: "Difficile", E: "Très difficile" };
   let HOME = null, M = null, timer = null, busy = false, deckSel = null, deckSpecial = null;
 
@@ -36,6 +36,11 @@
   .cf small{font-size:13px;letter-spacing:4px}.cf.b{background:radial-gradient(circle at 35% 30%,#7cc4ff,#1c6fd1)}.cf.r{background:radial-gradient(circle at 35% 30%,#ff9a9a,#c92a2a);transform:rotateY(180deg)}
   @keyframes cflip{from{transform:rotateY(0) translateY(0)}50%{transform:rotateY(calc(var(--end)/2)) translateY(-60px)}to{transform:rotateY(var(--end)) translateY(0)}}
   .coinTxt{min-height:90px;font-size:15px;line-height:1.5}
+  .dice{display:flex;justify-content:center;gap:46px;margin:44px 0 26px}.dice small{display:block;margin-bottom:10px;color:var(--mut);font-weight:700}
+  .die{width:92px;height:92px;border-radius:18px;background:linear-gradient(145deg,#fff,#d9dde8);display:grid;grid-template-columns:repeat(3,1fr);padding:14px;gap:4px;box-shadow:0 0 0 4px #3fa7ff,0 10px 26px #000a}
+  .die.red{box-shadow:0 0 0 4px #ff5a5a,0 10px 26px #000a}.die i{border-radius:50%;margin:3px}.die i.on{background:#171615}
+  .die.roll{animation:shake .18s infinite alternate}@keyframes shake{from{transform:rotate(-10deg) translateY(-4px)}to{transform:rotate(10deg) translateY(2px)}}
+  .btn.sideb{background:#1c6fd1;color:#fff}.btn.sider{background:#c92a2a;color:#fff}.btn.sideb small,.btn.sider small{font-weight:500;font-size:11px}
   .dtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:6px}.dtop small{display:block;font-size:10px;letter-spacing:2px;color:var(--mut)}
   .dtop .tb{border-left:4px solid #3fa7ff;padding-left:8px}.dtop .tr{border-right:4px solid #ff5a5a;padding-right:8px;text-align:right}.dtop b{font:700 16px Rajdhani,Inter}
   .dtop .tc{text-align:center}.dtop .tc b{font:700 30px Rajdhani,Inter;color:var(--gold)}.dtop .tc b.low{color:#ff5a5a}
@@ -83,12 +88,12 @@
       ${HOME.current ? `<div class="cmode" style="border-color:var(--gold)"><h3 class="disp">Combat en cours</h3><p>Reprends là où tu t'étais arrêté.</p><button class="btn" id="cResume">Reprendre</button></div>` : ""}
       <div class="cmode"><h3 class="disp">⚔️ Ton deck</h3><p>${okDeck ? `${n} cartes${d.special ? ` · carte spéciale : ${esc(C(d.special).name)} (${PASSIVE_TXT[HOME.passives[d.special]]})` : ""}` : "Compose un deck de 15 à 20 cartes League of Legends (au moins 2 par poste) pour jouer."}</p>
         <button class="btn${okDeck ? " alt" : ""}" id="cDeck">${okDeck ? "Modifier le deck" : "Créer mon deck"}</button></div>
-      <div class="cmode"><h3 class="disp">🛡️ Solo · Affronte les rosters</h3><p>Bats chaque roster une première fois pour gagner ${HOME.rewards.solo} déchets.</p>
+      <div class="cmode"><h3 class="disp">🛡️ Solo · Affronte les rosters</h3><p>La compo du roster est déjà faite (ses 5 titulaires) et il n'y a pas de bans : choisis tes 5 champions avec ta main. Bats chaque roster une première fois pour gagner ${HOME.rewards.solo} déchets.</p>
         <div class="rgrid">${HOME.solo.map(r => `<button class="rbtn${r.beaten ? " ok" : ""}" data-set="${r.set}">${esc(r.name || r.set)}<small>${r.beaten ? "✓ battu" : RAR_TXT[r.rar] || ""}</small></button>`).join("")}</div></div>
       <div class="cmode"><h3 class="disp">📅 Combat du jour</h3><p>Ton deck contre l'équipe du jour, la même pour tout le monde. Un essai par jour · victoire = ${HOME.rewards.daily} déchets.</p>
         <div class="cbar">Composition cachée : 5 champions, dans un ordre de pick fixé selon ton side.</div>
         <div style="margin-top:10px">${HOME.daily.played ? `<span class="cbar">${HOME.daily.win === true ? "✅ Gagné aujourd'hui !" : HOME.daily.win === false ? "❌ Perdu aujourd'hui. Reviens demain !" : "Combat du jour en cours."}</span>` : `<button class="btn" id="cDaily">Jouer</button>`}</div></div>
-      <div class="cmode"><h3 class="disp">🏆 Challenge · Nexus Tour</h3><p>6 matchs à la suite, de plus en plus durs. Récompense une fois par jour, au premier run terminé : 6-0 = 100 · 5-1 = 50 · 4-2 = 25 · 3-3 = 10 · 2-4 = 5 déchets.</p>
+      <div class="cmode"><h3 class="disp">🏆 Challenge · Nexus Tour</h3><p>6 matchs à la suite contre des rosters (compo déjà faite, pas de bans), de plus en plus durs. Récompense une fois par jour, au premier run terminé : 6-0 = 100 · 5-1 = 50 · 4-2 = 25 · 3-3 = 10 · 2-4 = 5 déchets.</p>
         ${run ? `<div class="cbar">Run en cours : match <b>${run.stage + 1}/6</b> · <b>${run.wins}</b> victoire${run.wins > 1 ? "s" : ""} · <b>${run.losses}</b> défaite${run.losses > 1 ? "s" : ""} · prochain adversaire <b>${esc(SET_BY[run.opps[run.stage]]?.short || "")}</b></div>` : ""}
         <div class="cbar" style="margin-top:4px">${ch.rewardedToday ? "Récompense du jour déjà touchée : tu peux rejouer pour le plaisir." : "Récompense du jour encore disponible."}</div>
         <div style="margin-top:10px"><button class="btn" id="cChal">${run ? "Match suivant" : "Lancer un run"}</button></div></div>`;
@@ -131,18 +136,32 @@
   async function start(body) { if (busy) return; busy = true; try { M = await call({ action: "start", ...body }); showMatch(); } catch (e) { } busy = false; }
   async function openMatch(id) { try { M = await call({ action: "view", id }); showMatch(); } catch (e) { } }
   async function act(body) { if (busy) return; busy = true; try { M = await call({ action: "act", id: M.id, ...body }); } catch (e) { } busy = false; drawMatch(); }
-  function showMatch() { $("#cbt").classList.add("on"); if (M.coin && M.phase !== "done") coinFlip(); else drawMatch(); }
+  function showMatch() { $("#cbt").classList.add("on"); if (M.phase !== "done" && (!M.diceSeen || M.phase === "side")) diceRoll(); else drawMatch(); }
   let sel = null, clockOff = 0, banQ = "", roleSel = null, roleMap = {};
 
-  function coinFlip() {
-    const blue = M.coin === "blue";
-    $("#cbt .in").innerHTML = `<div class="coinwrap"><div class="disp" style="font-size:20px;margin-bottom:6px">Lancer de pièce</div><div class="cbar" style="justify-content:center">${esc(M.opp.name)}${M.passive === "side80" ? " · passif toto : Blue 8 fois sur 10" : ""}</div>
-      <div class="coin" style="--end:${blue ? 1800 : 1980}deg"><div class="cf b">BLUE<small>SIDE</small></div><div class="cf r">RED<small>SIDE</small></div></div>
+  // Les dés : chacun lance un dé, le plus haut choisit son side (égalité = on relance).
+  const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
+  const dieHTML = (n, cls) => `<div class="die ${cls}">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i class="${PIPS[n].includes(i) ? "on" : ""}"></i>`).join("")}</div>`;
+  function diceRoll() {
+    const rolls = M.dice || [[1, 1]], last = rolls[rolls.length - 1], won = last[0] > last[1];
+    const box = $("#cbt .in");
+    const frame = (a, b, rolling) => `<div class="coinwrap"><div class="disp" style="font-size:22px">Lancer de dés</div>
+      <div class="cbar" style="justify-content:center">Le plus haut score choisit son side${M.passive === "dice" ? " · passif toto : dé pipé (4, 5 et 6 sortent plus souvent)" : ""}</div>
+      <div class="dice"><div><small>Toi</small>${dieHTML(a, rolling ? "roll" : "")}</div><div><small>${esc(M.opp.name)}</small>${dieHTML(b, rolling ? "roll red" : "red")}</div></div>
       <div id="coinTxt" class="coinTxt"></div></div>`;
-    setTimeout(() => {
-      $("#coinTxt").innerHTML = `<b style="color:${blue ? "#3fa7ff" : "#ff5a5a"}">Tu joues ${blue ? "Blue" : "Red"} side</b><br><span>${blue ? "Tu bannis et tu choisis en premier." : "L'adversaire bannit et choisit en premier, tu as le dernier pick."}</span><br><button class="btn" id="coinGo" style="margin-top:12px">C'est parti</button>`;
-      $("#coinGo").onclick = () => act({ kind: "coin" });
-    }, 2400);
+    const rollOne = i => { let k = 0; const sp = setInterval(() => { k++; box.innerHTML = frame(1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), true);
+      if (k >= 14) { clearInterval(sp); const r = rolls[i]; box.innerHTML = frame(r[0], r[1], false);
+        if (i < rolls.length - 1) { $("#coinTxt").innerHTML = "Égalité ! On relance…"; setTimeout(() => rollOne(i + 1), 1200); } else endDice(); } }, 90); };
+    function endDice() {
+      if (won && M.phase === "side") {
+        $("#coinTxt").innerHTML = `<b style="color:var(--gold)">Tu as le plus haut score : choisis ton side.</b><div class="cact" style="justify-content:center;margin-top:12px"><button class="btn sideb" id="sBlue">Blue side<br><small>premier ban et premier pick</small></button><button class="btn sider" id="sRed">Red side<br><small>dernier pick</small></button></div>`;
+        $("#sBlue").onclick = () => act({ kind: "side", blue: true }); $("#sRed").onclick = () => act({ kind: "side", blue: false });
+      } else {
+        $("#coinTxt").innerHTML = `<b>${esc(M.opp.name)} a le plus haut score et choisit ${M.blue ? "Red" : "Blue"} side.</b><br><span>Tu joues <b style="color:${M.blue ? "#3fa7ff" : "#ff5a5a"}">${M.blue ? "Blue" : "Red"} side</b>.</span><br><button class="btn" id="coinGo" style="margin-top:12px">C'est parti</button>`;
+        $("#coinGo").onclick = () => act({ kind: "seen" });
+      }
+    }
+    rollOne(0);
   }
   function slotHTML(id, label, active, red) {
     const c = id && C(id);
@@ -189,9 +208,10 @@
       panel = `<div class="dturn mine">À toi de choisir un champion dans ta main.</div>
         <div class="hand">${M.hand.map(id => mini(id, "hcard" + (M.playable.includes(id) ? " ok" : ""))).join("")}</div>
         <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Choisir</button>${M.swap ? `<button class="btn alt" id="hSwap">Changer ma main (passif Momo)</button>` : ""}</div>
-        <div class="cbar" style="margin-top:6px">${M.deckLeft} cartes dans ton deck. Les cartes grisées sont déjà prises ou bannies. Si aucune n'est jouable, le jeu repioche pour toi.</div>`;
+        <div class="cbar" style="margin-top:6px">${M.deckLeft} cartes dans ton deck. Les cartes grisées sont déjà prises, bannies ou dans la compo adverse. Si aucune n'est jouable, le jeu repioche pour toi.</div>`;
     } else panel = `<div class="dturn">L'adversaire réfléchit…</div>`;
-    box.innerHTML = `${close}${topBar()}${board()}${panel}<div class="clog">${logTxt()}</div>`;
+    const res = M.reserved ? `<div class="cbar" style="margin:4px 0">Compo de ${esc(M.opp.name)}, déjà faite (ces champions te sont interdits) : ${M.reserved.map(id => `<b>${esc(C(id).champ)}</b>`).join(" · ")}</div>` : "";
+    box.innerHTML = `${close}${topBar()}${res}${board()}${panel}<div class="clog">${logTxt()}</div>`;
     if (mine) {
       box.querySelectorAll(t.t === "ban" ? ".cchamp:not(.off)" : ".hcard.ok").forEach(x => x.onclick = () => {
         sel = x.dataset.id; box.querySelectorAll(".cchamp,.hcard").forEach(y => y.classList.toggle("sel", y === x));
@@ -253,6 +273,7 @@
       if (l.t === "pick") return `${w} ${l.who === "p" ? "choisis" : "choisit"} ${n}${l.timeout ? " (temps écoulé)" : ""}${l.from === "deck" ? " (pioché dans le deck)" : ""}${l.from === "spare" ? " (carte de secours)" : ""}`;
       if (l.t === "mulligan") return `${w} ${l.who === "p" ? "n'avais" : "n'avait"} aucune carte jouable : nouvelle main`;
       if (l.t === "swap") return "Tu changes ta main (passif Momo)";
+      if (l.t === "side") return `${l.who === "p" ? "Tu choisis" : "L'adversaire choisit"} ${l.blue === (l.who === "p") ? "Blue" : "Red"} side${l.timeout ? " (temps écoulé)" : ""}`;
       return "";
     }).filter(Boolean).join("<br>");
   }
