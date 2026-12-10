@@ -10,10 +10,10 @@
   #v-combat .cmode{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
   #v-combat .cmode h3{margin:0 0 4px;font-size:20px}#v-combat .cmode p{margin:0 0 10px;color:var(--mut);font-size:13px}
   .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
-  .rbtn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 6px;text-align:center;font-weight:700;font-size:13px}
+  .rbtn{background:linear-gradient(180deg,#34312d,#262422);border:1px solid #ffffff10;box-shadow:0 3px 0 #0e0d0c,0 6px 14px #0007,inset 0 1px 0 #ffffff14;border-radius:10px;padding:9px 6px;text-align:center;font-weight:700;font-size:13px}
   .rbtn small{display:block;font-weight:500;color:var(--mut);font-size:11px;margin-top:2px}.rbtn.ok{border-color:#4cd07d;box-shadow:inset 0 0 0 1px #4cd07d55}
   .cbar{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.cbar b{color:var(--txt)}
-  #cbt{position:fixed;inset:0;z-index:60;background:#0b0d14;overflow:auto;display:none;padding:14px 12px 40px}#cbt.on{display:block}
+  #cbt{position:fixed;inset:0;z-index:60;background:radial-gradient(800px 420px at 50% -120px,#fbb03b22,transparent 70%),linear-gradient(180deg,#1c1a18,#121110);overflow:auto;display:none;padding:14px 12px 40px}#cbt.on{display:block}
   #cbt .in{max-width:720px;margin:0 auto}#cbt h2{font-size:22px}
   .ctop{display:flex;justify-content:space-between;align-items:center;gap:8px}.ctop .x{background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:12px}
   .cturn{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:700}
@@ -29,7 +29,7 @@
   .cres ul{text-align:left;max-width:460px;margin:10px auto;padding-left:0;list-style:none}.cres li{padding:5px 0;border-bottom:1px solid #ffffff10;font-size:14px}
   .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.dcard{container-type:inline-size;opacity:.45;cursor:pointer;position:relative}
   .dcard.on{opacity:1}.dcard.on::after{content:"✓";position:absolute;top:2px;right:4px;background:var(--gold);color:#1a1200;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;font-weight:800;font-size:12px}
-  .dhead{position:sticky;top:-14px;background:#0b0d14f2;padding:8px 0;z-index:2}
+  .dhead{position:sticky;top:-14px;background:#171615f2;padding:8px 0;z-index:2}
   .clog{font-size:12px;color:var(--mut);margin-top:10px;max-height:120px;overflow:auto}
   .coinwrap{text-align:center;padding-top:60px;perspective:900px}.coin{width:150px;height:150px;margin:40px auto 24px;position:relative;transform-style:preserve-3d;animation:cflip 2.2s cubic-bezier(.2,.7,.2,1) forwards}
   .cf{position:absolute;inset:0;border-radius:50%;display:grid;place-content:center;font:700 30px Rajdhani,Inter;letter-spacing:2px;backface-visibility:hidden;box-shadow:inset 0 0 0 6px #ffffff40,0 8px 30px #0008}
@@ -45,17 +45,17 @@
   .dtop .tb{border-left:4px solid #3fa7ff;padding-left:8px}.dtop .tr{border-right:4px solid #ff5a5a;padding-right:8px;text-align:right}.dtop b{font:700 16px Rajdhani,Inter}
   .dtop .tc{text-align:center}.dtop .tc b{font:700 30px Rajdhani,Inter;color:var(--gold)}.dtop .tc b.low{color:#ff5a5a}
   .dbans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.dbans>div{display:flex;gap:4px}
-  .bsq{width:30px;height:30px;border-radius:6px;background:#1b2033;border:1px solid #3fa7ff66;overflow:hidden;position:relative}.bsq.red{border-color:#ff5a5a66}
+  .bsq{width:30px;height:30px;border-radius:6px;background:#302d2a;border:1px solid #3fa7ff66;overflow:hidden;position:relative}.bsq.red{border-color:#ff5a5a66}
   .bsq img{width:100%;height:160%;object-fit:cover;object-position:center 12%;filter:grayscale(1) brightness(.75)}.bsq:has(img)::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:2px;background:#ff5a5a;transform:rotate(-45deg)}
   .dboard{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dcol{display:flex;flex-direction:column;gap:5px}
-  .pslot{height:58px;border-radius:8px;background:#141826 center 22%/cover;border-left:3px solid #3fa7ff;display:flex;align-items:center;gap:8px;padding:0 8px;position:relative;overflow:hidden}
+  .pslot{height:58px;border-radius:10px;background:#262626 center 22%/cover;box-shadow:0 6px 14px #0009,inset 0 1px 0 #ffffff12;border-left:3px solid #3fa7ff;display:flex;align-items:center;gap:8px;padding:0 8px;position:relative;overflow:hidden}
   .pslot.red{border-left:0;border-right:3px solid #ff5a5a;flex-direction:row-reverse;text-align:right}
   .pslot.act{box-shadow:0 0 0 2px var(--gold),0 0 14px #f7a82388;animation:pulse 1.2s infinite alternate}@keyframes pulse{to{box-shadow:0 0 0 2px var(--gold),0 0 4px #f7a82322}}
   .pslot .pl{font:700 12px Rajdhani,Inter;color:var(--mut);min-width:22px}.pslot .pn b{display:block;font:700 15px Rajdhani,Inter;text-shadow:0 1px 3px #000}.pslot .pn small{font-size:10.5px;color:#cfd5e6;text-shadow:0 1px 3px #000}
   .dturn{margin:10px 0 6px;padding:9px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:14px}.dturn.mine{border-color:var(--gold)}
   .banq{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:8px}
   .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:42vh;overflow:auto;padding:2px}
-  .cchamp{border-radius:8px;overflow:hidden;background:#141826;cursor:pointer;border:2px solid transparent;text-align:center}.cchamp img{width:100%;height:58px;object-fit:cover;object-position:center 15%;display:block}
+  .cchamp{border-radius:8px;overflow:hidden;background:#262626;cursor:pointer;border:2px solid transparent;text-align:center}.cchamp img{width:100%;height:58px;object-fit:cover;object-position:center 15%;display:block}
   .cchamp span{display:block;font-size:10px;padding:3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cchamp.off{opacity:.25;filter:grayscale(1);pointer-events:none}.cchamp.sel{border-color:var(--gold)}
   .rfree{display:flex;gap:6px;flex-wrap:wrap;min-height:120px;padding:6px 0}.rchip{width:78px;container-type:inline-size;touch-action:none;cursor:grab}.rchip.sel{filter:drop-shadow(0 0 8px var(--gold))}
   .rzones{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.rzone{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:5px;min-height:150px;text-align:center}.rzone.hov{border-color:var(--gold);background:#f7a8231a}
@@ -165,7 +165,7 @@
   }
   function slotHTML(id, label, active, red) {
     const c = id && C(id);
-    return `<div class="pslot${active ? " act" : ""}${red ? " red" : ""}" ${c ? `style="background-image:linear-gradient(${red ? "270deg" : "90deg"},#0b0d14 8%,#0b0d1400 70%),url('${splash(c.champ)}')"` : ""}>
+    return `<div class="pslot${active ? " act" : ""}${red ? " red" : ""}" ${c ? `style="background-image:linear-gradient(${red ? "270deg" : "90deg"},#171615 8%,#17161500 70%),url('${splash(c.champ)}')"` : ""}>
       <span class="pl">${label}</span>${c ? `<span class="pn"><b>${esc(c.champ)}</b><small>${esc(c.name)}${M.from && M.from[id] === "spare" ? " · secours" : ""}</small></span>` : `<span class="pn"><small>${active ? "en cours…" : ""}</small></span>`}</div>`;
   }
   function banRow(ids, n, red) {
@@ -278,7 +278,7 @@
     }).filter(Boolean).join("<br>");
   }
   function finalCol(roles, red, name) {
-    return `<div class="dcol">${ROLES.map((r, i) => { const id = roles && roles[i], c = id && C(id); return `<div class="pslot${red ? " red" : ""}" ${c ? `style="background-image:linear-gradient(${red ? "270deg" : "90deg"},#0b0d14 8%,#0b0d1400 70%),url('${splash(c.champ)}')"` : ""}><span class="pl">${r}</span><span class="pn"><b>${c ? esc(c.champ) : "—"}</b><small>${c ? esc(c.name) : ""}</small></span></div>`; }).join("")}</div>`;
+    return `<div class="dcol">${ROLES.map((r, i) => { const id = roles && roles[i], c = id && C(id); return `<div class="pslot${red ? " red" : ""}" ${c ? `style="background-image:linear-gradient(${red ? "270deg" : "90deg"},#171615 8%,#17161500 70%),url('${splash(c.champ)}')"` : ""}><span class="pl">${r}</span><span class="pn"><b>${c ? esc(c.champ) : "—"}</b><small>${c ? esc(c.name) : ""}</small></span></div>`; }).join("")}</div>`;
   }
   function drawResult(box) {
     const r = M.result, s = r.summary, run = r.run;
