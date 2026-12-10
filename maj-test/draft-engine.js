@@ -12,7 +12,8 @@
  *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  * Données : jeu de données public de DraftGap (issu de LoLalytics), filtré pour TF Cards (draft-data.json).
  *
- * Modifié pour TF Cards : poids réglables (WEIGHTS), matchups hors voie réduits.
+ * Modifié pour TF Cards : poids réglables (WEIGHTS), sans WR général des champions, matchups en face-à-face brut,
+ * matchups hors voie réduits.
  * Postes : 0 Top, 1 Jungle, 2 Mid, 3 ADC, 4 Support (comme DraftGap).
  * Une équipe = tableau de 5 { champ: "xayah", role: 3, statsRole?: 0 }.
  *   statsRole (facultatif) : poste dont on lit les stats à la place de `role`
@@ -25,7 +26,11 @@
   const ROLE_NAMES = ["Top", "Jungle", "Mid", "ADC", "Support"];
   // Poids TF Cards (DraftGap = tout à 1). Mathieu trouve les matchups trop forts (10/12) :
   // les 5 duels de voie gardent leur poids, les 20 autres matchups (ex. Top contre Jungle) sont réduits.
-  const WEIGHTS = { champions: 1, duos: 1, matchupsLane: 1, matchupsOther: 0.25 };
+  const WEIGHTS = { champions: 0, duos: 1, matchupsLane: 1, matchupsOther: 0.25 };
+  // Mathieu (10/12) : pas de WR général des champions (trop biaisé par le patch), seulement le face-à-face.
+  // Matchups en mode « brut » : WR réel de A contre B (moyenne des deux sens), tiré vers 50 % s'il y a peu de parties,
+  // au lieu de l'écart au WR attendu de DraftGap. Mettre RAW_MATCHUPS = false pour revenir à DraftGap.
+  const RAW_MATCHUPS = true;
 
   let DATA = null;
   async function load(url) {
@@ -57,6 +62,12 @@
 
   function matchupRating(a, e) {
     const ra = sr(a), re = sr(e);
+    if (RAW_MATCHUPS) {
+      const m1 = pair(a.champ, ra, "x", re, e.champ), m2 = pair(e.champ, re, "x", ra, a.champ);
+      const wins = (m1[1] + (m2[0] - m2[1])) / 2, games = (m1[0] + m2[0]) / 2;
+      const w = (wins + PRIOR_GAMES * 0.5) / (games + PRIOR_GAMES);
+      return { rating: winrateToRating(w), games, wr: games ? wins / games : null };
+    }
     const expected = winrateToRating(wr(base(a.champ, ra, "m"))) - winrateToRating(wr(base(e.champ, re, "m")));
     const m1 = pair(a.champ, ra, "x", re, e.champ), m2 = pair(e.champ, re, "x", ra, a.champ);
     const wins = (m1[1] + (m2[0] - m2[1])) / 2, games = (m1[0] + m2[0]) / 2;
@@ -70,7 +81,7 @@
     const duos = t => { const out = []; for (let i = 0; i < t.length; i++) for (let j = i + 1; j < t.length; j++) out.push({ a: t[i], b: t[j], ...duoRating(t[i], t[j]) }); return out; };
     const A = champs(teamA), B = champs(teamB), dA = duos(teamA), dB = duos(teamB);
     const W = { ...WEIGHTS, ...(opts && opts.weights) };
-    const mu = []; for (const a of teamA) for (const e of teamB) { const m = matchupRating(a, e), lane = a.role === e.role; mu.push({ a, e, lane, raw: m.rating, games: m.games, rating: m.rating * (lane ? W.matchupsLane : W.matchupsOther) }); }
+    const mu = []; for (const a of teamA) for (const e of teamB) { const m = matchupRating(a, e), lane = a.role === e.role; mu.push({ a, e, lane, raw: m.rating, games: m.games, wr: m.wr, rating: m.rating * (lane ? W.matchupsLane : W.matchupsOther) }); }
     const sum = (l, k = "rating") => l.reduce((s, x) => s + x[k], 0);
     for (const l of [A, B]) for (const x of l) x.rating *= W.champions;
     for (const l of [dA, dB]) for (const x of l) x.rating *= W.duos;
@@ -86,5 +97,5 @@
   // Conversion d'un rating en « points de % » autour de 50 %, pour l'affichage du détail.
   const ratingToPct = d => (ratingToWinrate(d) - 0.5) * 100;
 
-  root.TFDraft = { WEIGHTS, load, analyze, ratingToPct, ratingToWinrate, winrateToRating, ROLE_NAMES, PRIOR_GAMES };
+  root.TFDraft = { RAW_MATCHUPS, WEIGHTS, load, analyze, ratingToPct, ratingToWinrate, winrateToRating, ROLE_NAMES, PRIOR_GAMES };
 })(typeof window !== "undefined" ? window : globalThis);
