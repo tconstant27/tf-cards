@@ -271,7 +271,6 @@ async function giveReward(uid: string, key: string, amount: number) {
   if (amount > 0) { const { data: p } = await sb.from("profiles").select("shards").eq("id", uid).single(); await sb.from("profiles").update({ shards: p!.shards + amount }).eq("id", uid); }
   return amount;
 }
-async function hasReward(uid: string, key: string) { const { data } = await sb.from("combat_rewards").select("key").eq("user_id", uid).eq("key", key); return !!data?.length; }
 async function save(uid: string, m: any) {
   const st = m.state, upd: any = { state: st };
   if (st.phase === "done" && m.status !== "done") {
@@ -374,9 +373,10 @@ async function handle(uid: string, b: any) {
     case "view": case "act": case "abandon": {
       const m = await getMatch(uid, +b.id), st = m.state;
       if (m.status === "done") return view(m);
-      timeoutCheck(st);
+      const coin = b.action === "act" && b.kind === "coin";
+      if (!coin) timeoutCheck(st);
       if (b.action === "abandon") { st.phase = "done"; st.result = { win: false, pP: 0, summary: { head: "Abandon.", plus: [], minus: [] } }; }
-      if (b.action === "act" && b.kind === "coin") st.coinShown = true;
+      if (coin) { st.coinShown = true; if (st.phase === "draft" && whoOf(st, st.seq[st.step].s) === "p") st.deadline = Date.now() + TURN_MS; }
       else if (b.action === "act" && st.phase === "roles" && b.kind === "roles") {
         const roles = (b.roles || []).map(String);
         if (roles.length !== 5 || [...roles].sort().join() !== [...st.p.picks].sort().join()) fail("Place tes 5 cartes, une par poste.");
