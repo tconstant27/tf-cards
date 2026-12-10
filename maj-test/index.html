@@ -441,6 +441,7 @@ img.bag{height:1.15em;width:auto;vertical-align:-.22em;display:inline-block}
 .fl3f,.fl3b{backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .fl3b{position:absolute;inset:0;transform:rotateY(180deg);border-radius:12px;overflow:hidden;box-shadow:0 4px 14px #0008}
 .fl3b .cback{border-radius:12px}
+.fl3b.cf{box-shadow:none;overflow:visible}
 /* detail */
 .detail{width:min(300px,80vw)}
 .dinfo{margin-top:16px;text-align:center;max-width:320px}
@@ -632,14 +633,14 @@ const SETS = [
   {id:"nt5",champs:["Shen", "Lee Sin", "Orianna", "Caitlyn", "Bard"],name:"Nexus Tour · Étape 5",short:"NT É5",game:"LOL",rar:"C",t1:"#1f8a62",t2:"#061f14",pos:true,p:["Host","Nika","K0zZ","Clemeragon","Nono"]},
   {id:"nt6",champs:["Gnar", "Kha'Zix", "Ryze", "Zeri", "Karma"],name:"Nexus Tour · Étape 6",short:"NT É6",game:"LOL",rar:"C",t1:"#2a8a4a",t2:"#081f0e",pos:true,p:["Clawser","Nika","K0zZ","Spouk","Nono"]},
   {id:"ntpo",champs:["Rumble", "Qiyana", "Cassiopeia", "Ziggs", "Galio"],name:"Nexus Tour · Playoffs",short:"PLAYOFFS NT",game:"LOL",rar:"E",t1:"#0f3fa8",t2:"#030a24",pos:true,p:["Clawser","Nika","K0zZ","Spouk","Nono"]},
-  {id:"ga",name:"Gamers Assembly",short:"GA LOL",game:"LOL",rar:"R",t1:"#8a1f6a",t2:"#1f0618",pos:true,p:["Stayn","Nika","Dex","Morro","Nono"]},
-  {id:"lyon",name:"League of Legends LES",short:"LES LOL",game:"LOL",rar:"R",t1:"#b0242f",t2:"#24060a",pos:true,p:["Clawser","Nika","Batou","Obli","Nono"]},
+  {id:"ga",champs:["Mordekaiser","Graves","Akali","Lucian","Rakan"],name:"Gamers Assembly",short:"GA LOL",game:"LOL",rar:"R",t1:"#8a1f6a",t2:"#1f0618",pos:true,p:["Stayn","Nika","Dex","Morro","Nono"]},
+  {id:"lyon",champs:["Poppy","Trundle","Aurelion Sol","Gragas","Pyke"],name:"League of Legends LES",short:"LES LOL",game:"LOL",rar:"R",t1:"#b0242f",t2:"#24060a",pos:true,p:["Clawser","Nika","Batou","Obli","Nono"]},
   {id:"moon",champs:["Volibear", "Brand", "Taliyah", "Miss Fortune", "Neeko"],name:"Triforce Moon",short:"MOON",game:"LOL",rar:"P",t1:"#3a3a7a",t2:"#0a0a1f",p:["Taher","Vincc","Jerem","Toto","Momo"]},
-  {id:"ouat",name:"Triforce Moon · OUAT Winners",short:"OUAT",game:"LOL",rar:"E",win:true,t1:"#5a4ab0",t2:"#120c2a",p:["Fazz","Momo","Hiero","Toto","Jerem"],sub:["Taher","Vincc"]},
-  {id:"tfnx",champs:["Yone", "Dr. Mundo", "Lissandra", "Ashe", "Braum"],name:"TFNX",short:"TFNX",game:"LOL",rar:"P",t1:"#5a2a8a",t2:"#14061f",p:["YNS","Taher","Azorus","Norma","Truc Much"]},
-  {id:"2r2t",champs:["Rek'Sai", "Shyvana", "Azir", "Jinx", "Blitzcrank"],name:"2R2T",short:"2R2T",game:"LOL",rar:"P",t1:"#8a5a1f",t2:"#1f1206",p:["Kazzers","Taher","Norma","Vatix","Azorus"]},
-  {id:"basr",name:"BASR Winners",short:"BASR",game:"LOL",rar:"E",win:true,t1:"#a8781a",t2:"#241804",p:["Paardje","Galapix","Zorka","Degemic","Knockerz"],sub:["Rwt","Zodra"]},
-  {id:"bb",champs:["K'Santé", "Gwen", "Malphite", "Jhin", "Xerath"],subChamps:{"Momo":"Xin Zhao","Taher":"Jarvan IV","Jerem":"Alistar"},name:"Black Bulls",short:"BBL",game:"LOL",rar:"P",t1:"#3a3a3a",t2:"#0a0a0a",p:["Ozan","Nika","Nana","Toto","Nono"],sub:["Taher","Jerem","Momo"]},
+  {id:"ouat",champs:["Urgot","Nidalee","Malzahar","Varus","Séraphine"],subChamps:{"Taher":"Volibear","Vincc":"Cho'Gath"},name:"Triforce Moon · OUAT Winners",short:"OUAT",game:"LOL",rar:"E",win:true,t1:"#5a4ab0",t2:"#120c2a",p:["Fazz","Momo","Hiero","Toto","Jerem"],sub:["Taher","Vincc"]},
+  {id:"tfnx",champs:["Yone", "Volibear", "Lissandra", "Ashe", "Braum"],name:"TFNX",short:"TFNX",game:"LOL",rar:"P",t1:"#5a2a8a",t2:"#14061f",p:["YNS","Taher","Azorus","Norma","Truc Much"]},
+  {id:"2r2t",champs:["Rek'Sai", "Volibear", "Azir", "Jinx", "Blitzcrank"],name:"2R2T",short:"2R2T",game:"LOL",rar:"P",t1:"#8a5a1f",t2:"#1f1206",p:["Kazzers","Taher","Norma","Vatix","Azorus"]},
+  {id:"basr",champs:["Ambessa","Wukong","Veigar","Xayah","Thresh"],subChamps:{"Rwt":"Hecarim","Zodra":"Ornn"},name:"BASR Winners",short:"BASR",game:"LOL",rar:"E",win:true,t1:"#a8781a",t2:"#241804",p:["Paardje","Galapix","Zorka","Degemic","Knockerz"],sub:["Rwt","Zodra"]},
+  {id:"bb",champs:["K'Santé", "Gwen", "Malphite", "Jhin", "Xerath"],subChamps:{"Momo":"Xin Zhao","Taher":"Volibear","Jerem":"Alistar"},name:"Black Bulls",short:"BBL",game:"LOL",rar:"P",t1:"#3a3a3a",t2:"#0a0a0a",p:["Ozan","Nika","Nana","Toto","Nono"],sub:["Taher","Jerem","Momo"]},
   {id:"les",name:"Valorant LES",short:"LES VALO",game:"VAL",rar:"R",t1:"#c23040",t2:"#24060a",p:["Hardwel","Haon","Sofydep","Onyxz","Robin"]},
   {id:"ssbu",subRoles:{"Myst":"Caster"},name:"Smash Ultimate",short:"SSBU",game:"SSBU",rar:"R",t1:"#c2621a",t2:"#200e02",p:["Kazzers","MonnaieBison30","Raclo"],sub:["Myst"]},
   {id:"ceo",noset:true,name:"CEO",short:"CEO",game:"STAFF",rar:"L",raw:true,t1:"#1a1a1a",t2:"#000000",p:["Momo","Vincc","toto","VTM"],keys:["momo","vincc","toto","vtm"],roles:["CEO","CEO","CEO","CEOs"]},
@@ -696,11 +697,11 @@ const IMG_V="13";
 const roleSvg=(r,cls)=>ROLE_IMG[r]?`<i class="${cls} rimg" style="--m:url(${ROLE_IMG[r]})"></i>`:ROLE_SVG[r]?`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ROLE_SVG[r]}</svg>`:"";
 const cName=(c,lk)=>c.rar==="U"&&lk?"???":c.name;
 const infoLine=c=>SET_BY[c.set].name+(c.role?" · "+c.role:"");
-function cardHTML(c,{holo=false,locked=false}={}){
-  const t=SET_BY[c.set],NM=cName(c,locked);
+function cardHTML(c,{holo=false,locked=false,champFace=false}={}){
+  const t=SET_BY[c.set],NM=cName(c,locked),cf=champFace&&!!c.champ;
   return `<div class="card ${c.rar}${t.raw?" raw":""}${holo?" holo":""}${locked?" locked":""}${t.win?" win":""}" style="--t1:${t.t1};--t2:${t.t2}">
     <div class="hdr"><div class="rl">${RAR[c.rar].name}</div></div>
-    ${TEAM_PHOTOS[c.id]?`<div class="ph tph">${TEAM_PHOTOS[c.id].map(f=>`<img src="../img/${f}.jpg?v=${IMG_V}" alt="" loading="lazy">`).join("")}</div>`:WIDE.has(c.id)?`<div class="ph phw${WZOOM.has(c.id)?" zm":""}"><img class="bgb" src="../img/${PHOTOS[c.id]}.jpg?v=${IMG_V}" alt="" loading="lazy"><img class="fg" src="../img/${PHOTOS[c.id]}.jpg?v=${IMG_V}" alt="" loading="lazy"></div>`:PHOTOS[c.id]?`<img class="ph${PHOTOS[c.id].endsWith(".png")?" cut":""}" src="../img/${PHOTOS[c.id].includes(".")?PHOTOS[c.id]:PHOTOS[c.id]+".jpg"}?v=${IMG_V}" alt="" loading="lazy">`:`${c.champ?`<img class="ph champbg" src="${champUrl(c.champ)}" alt="" loading="lazy" onerror="this.remove()">`:roleSvg(c.role,"rbg")}<div class="art${c.champ?" noart":""}"><em>${locked?"🔒":(ROLE_SVG[c.role]&&!SET_BY[c.set].win?roleSvg(c.role,"ric"):c.icon)}</em></div>`}
+    ${!cf&&TEAM_PHOTOS[c.id]?`<div class="ph tph">${TEAM_PHOTOS[c.id].map(f=>`<img src="../img/${f}.jpg?v=${IMG_V}" alt="" loading="lazy">`).join("")}</div>`:!cf&&WIDE.has(c.id)?`<div class="ph phw${WZOOM.has(c.id)?" zm":""}"><img class="bgb" src="../img/${PHOTOS[c.id]}.jpg?v=${IMG_V}" alt="" loading="lazy"><img class="fg" src="../img/${PHOTOS[c.id]}.jpg?v=${IMG_V}" alt="" loading="lazy"></div>`:!cf&&PHOTOS[c.id]?`<img class="ph${PHOTOS[c.id].endsWith(".png")?" cut":""}" src="../img/${PHOTOS[c.id].includes(".")?PHOTOS[c.id]:PHOTOS[c.id]+".jpg"}?v=${IMG_V}" alt="" loading="lazy">`:`${c.champ?`<img class="ph champbg" src="${champUrl(c.champ)}" alt="" loading="lazy" onerror="this.remove()">`:roleSvg(c.role,"rbg")}<div class="art${c.champ?" noart":""}"><em>${locked?"🔒":(ROLE_SVG[c.role]&&!SET_BY[c.set].win?roleSvg(c.role,"ric"):c.icon)}</em></div>`}
     ${c.rar==="S"&&!locked?`<i class="sig" style="--sm:url(../img/sig/${c.id.slice(7)}-r.png?v=${IMG_V})"></i>`:""}<div class="foot">${t.noset?"":`<div class="ed">${t.name}</div>`}<div class="nm" style="${NM.length>9?`font-size:${Math.max(7,108/NM.length)}cqw`:""}">${NM}</div><div class="role">${(!locked&&PHOTOS[c.id]&&ROLE_SVG[c.role]?roleSvg(c.role,"rin")+" ":"")+c.role}</div>
       <div class="num"><span>N° ${c.num}/${c.size}</span><span>${holo?"✨ HOLO":"TF CARDS"}</span></div></div>
   </div>`;
@@ -1075,7 +1076,8 @@ function attachTilt(host){
   host.addEventListener("pointerleave",reset);host.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse")reset()});host.addEventListener("pointercancel",reset);
 }
 const CARD_BACK=()=>`<div class="cback"><div class="cbimg" style="background-image:url(../img/cardback.jpg?v=${IMG_V})"></div><div class="fr"></div></div>`;
-const tiltCard=html=>`<div class="tilt"><div class="fl3"><div class="fl3f">${html}<div class="shine"></div></div><div class="fl3b">${CARD_BACK()}</div></div></div>`;
+const tiltCard=(html,back)=>`<div class="tilt"><div class="fl3"><div class="fl3f">${html}<div class="shine"></div></div><div class="fl3b${back?" cf":""}">${back||CARD_BACK()}</div></div></div>`;
+const hasChampFace=c=>!!(c&&c.champ&&(PHOTOS[c.id]||TEAM_PHOTOS[c.id]||WIDE.has(c.id)));
 function attachFlip(host){
   if(!host)return;let x0=0,y0=0;
   host.addEventListener("pointerdown",e=>{x0=e.clientX;y0=e.clientY});
@@ -1339,7 +1341,8 @@ $("#addForm").onsubmit=async e=>{
 function zoomCard(id,{holo=false,locked=null}={}){
   const c=BY_ID[id];if(!c)return;
   const lk=locked===null?!S.col[id]:locked, z=$("#zoom");
-  z.innerHTML=`<div class="detail">${tiltCard(cardHTML(c,{holo,locked:lk}))}</div><div class="dinfo"><h2>${esc(cName(c,lk))}</h2><p>${infoLine(c)}<br>${RAR[c.rar].name}${S.col[id]?` · tu l'as ×${S.col[id]}`:" · tu ne l'as pas"}</p><button class="btn alt" id="zclose">Fermer</button></div>`;
+  const cface=!lk&&hasChampFace(c);
+  z.innerHTML=`<div class="detail">${tiltCard(cardHTML(c,{holo,locked:lk}),cface?cardHTML(c,{holo,champFace:true}):"")}</div><div class="dinfo"><h2>${esc(cName(c,lk))}</h2><p>${infoLine(c)}${!lk&&c.champ?`<br>Champion : <b>${esc(c.champ)}</b>`:""}${cface?`<br><small>Touche la carte pour voir la face champion</small>`:""}<br>${RAR[c.rar].name}${S.col[id]?` · tu l'as ×${S.col[id]}`:" · tu ne l'as pas"}</p><button class="btn alt" id="zclose">Fermer</button></div>`;
   z.classList.add("on");attachTilt(z.querySelector(".detail"));attachFlip(z.querySelector(".detail"));
   $("#zclose").onclick=()=>z.classList.remove("on");
   z.onclick=e=>{if(e.target===z)z.classList.remove("on")};
