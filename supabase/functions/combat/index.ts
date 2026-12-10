@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "1";
+const VERSION = "2";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -18,14 +18,14 @@ const REWARD = { solo: 25, daily: 30, challenge: [0, 0, 5, 10, 25, 50, 100] }; /
 
 // ---------- données ----------
 let READY: Promise<void> | null = null;
-let DATA: any = null;
+let DATA: any = null, PRO: any = null;
 let CH: Record<string, [string, number, string]> = {}; // carte -> [champion, poste (-1 = remplaçant), nom du champion]
 const CARD: Record<string, any> = {};
 const SETS: Record<string, any> = {};
 const MAINROLE: Record<string, number> = {};
 async function init() {
   const [d, p, c] = await Promise.all(["draft-data.json", "pro-data.json", "combat-cards.json"].map((f) => fetch(BASE + f + "?v=" + VERSION).then((r) => r.json())));
-  DATA = d; T.setData(d, p); CH = c;
+  DATA = d; PRO = p; T.setData(d, p); CH = c;
   for (const k in d.champ) { let b = 0, g = -1; for (const r in d.champ[k]) if (d.champ[k][r].m[0] > g) { g = d.champ[k][r].m[0]; b = +r; } MAINROLE[k] = b; }
   const { data: s } = await sb.from("sets").select("id,short,name,game,rar");
   for (const x of s!) SETS[x.id] = x;
@@ -51,10 +51,15 @@ function rosterDeck(set: string) {
   for (const id of lolCards()) if (players.has(CARD[id].player) && !ids.includes(id)) ids.push(id);
   return ids;
 }
-function dailyDeck(day: string) { // même équipe pour tout le monde : 3 cartes par poste, tirées avec la date
-  const rnd = rngFrom("daily-" + day), out: string[] = [];
-  for (let r = 0; r < 5; r++) out.push(...shuffle(lolCards().filter((id) => CH[id][1] === r), rnd).slice(0, 3));
-  return out;
+function dailyScenario(day: string) { // Mathieu : 5 champions cachés, ordre de pick fixé pour chaque side, un essai par jour
+  const rnd = rngFrom("daily-" + day), team: string[] = [], backups: string[][] = [], used = new Set<string>();
+  for (let r = 0; r < 5; r++) {
+    const pool = shuffle(lolCards().filter((id) => CH[id][1] === r && !used.has(champ(id))), rnd);
+    team.push(pool[0]); used.add(champ(pool[0]));
+    backups.push(pool.slice(1).filter((id) => !used.has(champ(id))).slice(0, 3));
+  }
+  const bans = shuffle(lolCards().filter((id) => !used.has(champ(id))), rnd).filter((id, i, a) => a.findIndex((x) => champ(x) === champ(id)) === i).slice(0, 3);
+  return { team, backups, bans, orderBlue: shuffle([0, 1, 2, 3, 4], rnd), orderRed: shuffle([0, 1, 2, 3, 4], rnd) };
 }
 function challengeOpps(seed: string) {
   const rnd = rngFrom("challenge-" + seed);
@@ -65,92 +70,136 @@ function challengeOpps(seed: string) {
 }
 
 // ---------- draft ----------
+// Déroulé (Mathieu, 10/12) : pièce (Blue ou Red), phase de bans à part (on bannit n'importe quel champion du jeu),
+// picks dans l'ordre du vrai jeu depuis une main de 5 cartes, puis placement des 5 cartes sur les postes.
 const whoOf = (st: any, s: string) => ((s === "B") === (st.blue === "p") ? "p" : "b");
-function roleFor(st: any, who: string, id: string): number | null {
-  const team = st[who].team, r = CH[id][1];
-  if (r >= 0) return team[r] ? null : r;
-  const free = [0, 1, 2, 3, 4].filter((x) => !team[x]);
-  if (!free.length) return null;
+const taken = (st: any, c: string) => st.banned.includes(c) || st.picked.includes(c);
+const canPick = (st: any, id: string) => !taken(st, champ(id));
+const playable = (st: any, who: string) => st[who].hand.filter((id: string) => canPick(st, id));
+function natRole(id: string) { const r = CH[id][1]; return r >= 0 ? r : (MAINROLE[champ(id)] ?? 0); }
+// Stats lues au poste joué si le champion y est assez joué en soloQ, sinon à son poste habituel.
+function statsRoleFor(id: string, r: number) {
+  if (id === "lyon-obli" && (r === 3 || r === 0)) return MAINROLE["gragas"]; // easter egg d'Obli
   const d = DATA.champ[champ(id)] || {};
-  return free.sort((a, b) => ((d[b]?.m[0]) || 0) - ((d[a]?.m[0]) || 0))[0];
+  return (d[r]?.m[0] || 0) >= 2000 ? r : natRole(id);
 }
-function canPlay(st: any, who: string, id: string, t: string) {
-  const c = champ(id);
-  if (st.banned.includes(c) || st.picked.includes(c)) return false;
-  return t === "ban" || roleFor(st, who, id) !== null;
+// Hors poste : -3 points si la carte est placée ailleurs que sur son poste (remplaçants libres ; Obli libre en ADC et au Top).
+const OFF_PTS = 3;
+function offRole(id: string, r: number) {
+  const cr = CH[id][1];
+  if (cr < 0 || cr === r) return false;
+  if (id === "lyon-obli" && (r === 3 || r === 0)) return false;
+  return true;
 }
-const playable = (st: any, who: string, t: string) => st[who].hand.filter((id: string) => canPlay(st, who, id, t));
-function teamArr(st: any, who: string) {
-  return Object.entries(st[who].team).map(([r, id]: [string, any]) => {
-    const p: any = { champ: champ(id), role: +r };
-    if (id === "lyon-obli" && (+r === 3 || +r === 0)) p.statsRole = MAINROLE["gragas"]; // easter egg d'Obli
-    return p;
-  });
+function teamArr(st: any, who: string, roles?: string[]) {
+  const R = roles || st[who].roles;
+  if (R) return R.map((id: string, r: number) => ({ champ: champ(id), role: r, statsRole: statsRoleFor(id, r), card: id }));
+  // pendant la draft : chaque carte à son poste habituel (premier poste libre sinon)
+  const used = new Set<number>(), out: any[] = [];
+  for (const id of st[who].picks) { let r = natRole(id); if (used.has(r)) r = [0, 1, 2, 3, 4].find((x) => !used.has(x))!; used.add(r); out.push({ champ: champ(id), role: r, card: id }); }
+  return out;
 }
-function play(st: any, who: string, id: string, t: string, fromDeck = false) {
-  const S = st[who];
-  if (fromDeck) S.deck.splice(S.deck.indexOf(id), 1); else S.hand.splice(S.hand.indexOf(id), 1);
-  const c = champ(id);
-  if (t === "ban") { st.banned.push(c); st.log.push({ who, t, card: id }); }
-  else { const r = roleFor(st, who, id)!; S.team[r] = id; st.picked.push(c); st.log.push({ who, t, card: id, role: r }); }
-  if (!fromDeck && S.deck.length) S.hand.push(S.deck.shift());
-  st.step++;
-}
-function botChoice(st: any, t: string, opts: string[]) {
-  const val = (id: string) => {
-    const r = roleFor(st, "b", id);
-    if (r === null) return -1;
-    return T.analyze([...teamArr(st, "b"), { champ: champ(id), role: r }], teamArr(st, "p")).winrate;
+function autoRoles(cards: string[]) { // meilleure répartition : d'abord éviter le hors poste, puis le poste le plus joué
+  let best: string[] = cards, bs = -Infinity;
+  const perm = (a: string[], k = 0) => {
+    if (k === a.length) {
+      let sc = 0;
+      a.forEach((id, r) => { sc -= offRole(id, r) ? 100 : 0; sc += Math.log1p((DATA.champ[champ(id)] || {})[r]?.m[0] || 0); });
+      if (sc > bs) { bs = sc; best = a.slice(); }
+      return;
+    }
+    for (let i = k; i < a.length; i++) { [a[k], a[i]] = [a[i], a[k]]; perm(a, k + 1); [a[k], a[i]] = [a[i], a[k]]; }
   };
-  const scored = opts.map((id) => [id, val(id)] as [string, number]).sort((a, b) => b[1] - a[1]);
-  if (Math.random() > st.opp.skill) return opts[Math.floor(Math.random() * opts.length)];
-  return t === "ban" ? scored[scored.length - 1][0] : scored[0][0]; // au ban, le bot sacrifie sa carte la moins utile
+  perm(cards.slice());
+  return best;
 }
-function rescue(st: any, who: string, t: string) {
+function draw(S: any) { while (S.hand.length < 5 && S.deck.length) S.hand.push(S.deck.shift()); }
+function doBan(st: any, who: string, id: string) { st.banned.push(champ(id)); st.bans[who].push(id); st.log.push({ who, t: "ban", card: id }); st.step++; }
+function doPick(st: any, who: string, id: string, from: "hand" | "deck" | "spare" | "script" = "hand") {
   const S = st[who];
-  if (S.mull) { S.deck.push(...S.hand); S.hand = []; shuffle(S.deck); S.hand = S.deck.splice(0, 5); S.mull = false; st.log.push({ who, t: "mulligan" }); return; }
-  const fromDeck = S.deck.find((id: string) => canPlay(st, who, id, t));
-  if (fromDeck) { play(st, who, fromDeck, t, true); st.log[st.log.length - 1].auto = true; return; }
-  if (t === "ban") { st.log.push({ who, t: "skip" }); st.step++; return; }
-  const spare = shuffle(lolCards().filter((id) => canPlay(st, who, id, "pick") && CH[id][1] >= 0))[0];
-  if (spare) { S.deck.push(spare); play(st, who, spare, t, true); st.log[st.log.length - 1].spare = true; }
-  else { st.log.push({ who, t: "skip" }); st.step++; }
+  if (from === "hand") S.hand.splice(S.hand.indexOf(id), 1);
+  if (from === "deck") S.deck.splice(S.deck.indexOf(id), 1);
+  S.picks.push(id); st.picked.push(champ(id)); st.log.push({ who, t: "pick", card: id, from });
+  draw(S); st.step++;
+}
+function proPresence(c: string) { const p = PRO.champ[c] || {}; let g = 0; for (const r in p) g += p[r].g[0]; return g; }
+function botBan(st: any) {
+  if (st.daily) { const id = st.daily.bans.find((x: string) => !taken(st, champ(x))); if (id) return id; }
+  const own = new Set([...st.b.deck, ...st.b.hand].map(champ));
+  const pool = [...new Set(lolCards().filter((id) => !taken(st, champ(id)) && !own.has(champ(id))))];
+  if (!pool.length) return lolCards().find((id) => !taken(st, champ(id)))!;
+  if (Math.random() > st.opp.skill) return pool[Math.floor(Math.random() * pool.length)];
+  pool.sort((a, b) => proPresence(champ(b)) - proPresence(champ(a)));
+  return pool[Math.floor(Math.random() * Math.min(6, pool.length))]; // un des champions les plus joués en pro
+}
+function botPick(st: any): [string, "hand" | "deck" | "spare" | "script"] | null {
+  if (st.daily) { // combat du jour : 5 champions dans un ordre fixé, avec des remplaçants prévus
+    const k = st.b.picks.length, sc = st.daily, order = st.blue === "b" ? sc.orderBlue : sc.orderRed, slot = order[k];
+    const id = [sc.team[slot], ...sc.backups[slot]].find((x: string) => canPick(st, x));
+    if (id) return [id, "script"];
+  } else {
+    const opts = playable(st, "b");
+    if (opts.length) {
+      if (Math.random() > st.opp.skill) return [opts[Math.floor(Math.random() * opts.length)], "hand"];
+      const val = (id: string) => T.analyze(teamArr({ ...st, b: { ...st.b, picks: [...st.b.picks, id] } }, "b"), teamArr(st, "p")).winrate;
+      return [opts.map((id: string) => [id, val(id)] as [string, number]).sort((a, b) => b[1] - a[1])[0][0], "hand"];
+    }
+  }
+  return null;
+}
+function rescue(st: any, who: string) { // aucune carte jouable en main
+  const S = st[who];
+  if (S.mull) { S.deck.push(...S.hand); S.hand = []; shuffle(S.deck); draw(S); S.mull = false; st.log.push({ who, t: "mulligan" }); return; }
+  const fromDeck = S.deck.find((id: string) => canPick(st, id));
+  if (fromDeck) return doPick(st, who, fromDeck, "deck");
+  const need = [0, 1, 2, 3, 4].filter((r) => !S.picks.some((id: string) => natRole(id) === r));
+  const pool = lolCards().filter((id) => canPick(st, id));
+  const spare = shuffle(pool.filter((id) => need.includes(CH[id][1])))[0] || shuffle(pool)[0];
+  doPick(st, who, spare, "spare");
 }
 function startDraft(st: any) {
-  const bans = (s: string) => (st.passive === "ban5" && whoOf(st, s) === "p" ? 5 : 3);
   const seq: any[] = [];
   for (let i = 0; i < 3; i++) seq.push({ t: "ban", s: "B" }, { t: "ban", s: "R" });
-  for (const s of ["B", "R"]) for (let i = 3; i < bans(s); i++) seq.push({ t: "ban", s });
+  if (st.passive === "ban5") { const s = st.blue === "p" ? "B" : "R"; seq.push({ t: "ban", s }, { t: "ban", s }); }
   for (const s of ["B", "R", "R", "B", "B", "R", "R", "B", "B", "R"]) seq.push({ t: "pick", s });
   st.seq = seq; st.step = 0; st.phase = "draft";
-  advance(st);
+  advance(st, 6000); // laisse le temps de voir la pièce
 }
-function advance(st: any) {
+function advance(st: any, extra = 0) {
   let guard = 0;
   while (st.phase === "draft" && guard++ < 200) {
-    if (st.step >= st.seq.length) { finish(st); break; }
-    const s = st.seq[st.step], who = whoOf(st, s.s), opts = playable(st, who, s.t);
-    if (!opts.length) { rescue(st, who, s.t); continue; }
-    if (who === "p") { st.deadline = Date.now() + TURN_MS; break; }
-    play(st, "b", botChoice(st, s.t, opts), s.t);
+    if (st.step >= st.seq.length) { st.phase = "roles"; st.b.roles = autoRoles(st.b.picks); st.deadline = Date.now() + 60000; break; }
+    const s = st.seq[st.step], who = whoOf(st, s.s);
+    if (s.t === "pick" && !playable(st, who).length && !(who === "b" && st.daily)) { rescue(st, who); continue; }
+    if (who === "p") { st.deadline = Date.now() + TURN_MS + extra; break; }
+    if (s.t === "ban") doBan(st, "b", botBan(st));
+    else { const c = botPick(st); if (c) doPick(st, "b", c[0], c[1]); else rescue(st, "b"); }
   }
 }
+function setRoles(st: any, roles: string[]) {
+  st.p.roles = roles; st.log.push({ who: "p", t: "roles" });
+  finish(st);
+}
 function timeoutCheck(st: any) {
-  if (st.phase === "side" && Date.now() > st.deadline) { st.blue = "p"; startDraft(st); return; }
-  if (st.phase !== "draft" || Date.now() <= st.deadline) return;
+  if (Date.now() <= st.deadline) return;
+  if (st.phase === "roles") return setRoles(st, autoRoles(st.p.picks));
+  if (st.phase !== "draft") return;
   const s = st.seq[st.step]; if (whoOf(st, s.s) !== "p") return;
-  const opts = playable(st, "p", s.t);
-  play(st, "p", opts[Math.floor(Math.random() * opts.length)], s.t); st.log[st.log.length - 1].timeout = true;
+  if (s.t === "ban") { const pool = lolCards().filter((id) => !taken(st, champ(id))); doBan(st, "p", pool[Math.floor(Math.random() * pool.length)]); }
+  else { const o = playable(st, "p"); doPick(st, "p", o[Math.floor(Math.random() * o.length)]); }
+  st.log[st.log.length - 1].timeout = true;
   advance(st);
 }
 
 // ---------- résultat ----------
 function editionBonus(st: any, who: string) {
   const n: Record<string, number> = {};
-  for (const id of Object.values(st[who].team) as string[]) { const s = CARD[id]?.set_id; if (s) n[s] = (n[s] || 0) + 1; }
+  for (const id of st[who].picks as string[]) { const s = CARD[id]?.set_id; if (s && !st.log.some((l: any) => l.card === id && l.from === "spare")) n[s] = (n[s] || 0) + 1; }
   let pts = 0; const sets: any[] = [];
   for (const [s, k] of Object.entries(n)) if (k >= 2) { pts += (k - 1) * 0.5 + (k === 5 ? 3 : 0); sets.push({ set: s, n: k }); }
-  return { rating: T.winrateToRating(0.5 + pts / 100), sets };
+  const off = st[who].roles.map((id: string, r: number) => (offRole(id, r) ? id : null)).filter(Boolean);
+  pts -= off.length * OFF_PTS;
+  return { rating: T.winrateToRating(Math.min(0.99, Math.max(0.01, 0.5 + pts / 100))), sets, off };
 }
 function finish(st: any) {
   const bt = st.blue === "p" ? "p" : "b", rt = bt === "p" ? "b" : "p";
@@ -165,45 +214,48 @@ function finish(st: any) {
 function summary(st: any, r: any, sg: number, pP: number, myEd: any, opEd: any) {
   const P = (x: number) => T.ratingToPct(x) * sg, items: [number, string][] = [];
   const mine = (p: any) => (sg === 1 ? r.duos.a : r.duos.b).includes(p);
+  const nm = (p: any) => cname(p.card);
   for (const m of r.matchups.list) if (m.lane) {
-    const v = P(m.rating), me = sg === 1 ? m.a : m.e, op = sg === 1 ? m.e : m.a, n1 = nameOf(st, me), n2 = nameOf(st, op);
-    if (v > 1.2) items.push([v, `${n1} prend le dessus sur ${n2} ${ROLE_DE[me.role]}`]);
-    if (v < -1.2) items.push([v, `${n1} souffre face à ${n2} ${ROLE_DE[me.role]}`]);
+    const v = P(m.rating), me = sg === 1 ? m.a : m.e, op = sg === 1 ? m.e : m.a;
+    if (v > 1.2) items.push([v, `${nm(me)} prend le dessus sur ${nm(op)} ${ROLE_DE[me.role]}`]);
+    if (v < -1.2) items.push([v, `${nm(me)} souffre face à ${nm(op)} ${ROLE_DE[me.role]}`]);
   }
   for (const d of [...r.duos.a, ...r.duos.b]) {
-    const v = T.ratingToPct(d.rating), ours = mine(d), pair = `${nameOf(st, d.a)} et ${nameOf(st, d.b)}`;
+    const v = T.ratingToPct(d.rating), ours = mine(d), pair = `${nm(d.a)} et ${nm(d.b)}`;
     if (v > 1) items.push([ours ? v : -v, ours ? `${pair} s'entendent très bien` : `En face, ${pair} forment un duo redoutable`]);
     if (v < -1) items.push([ours ? v : -v, ours ? `${pair} ne vont pas bien ensemble` : `En face, ${pair} vont mal ensemble`]);
     if (d.pro?.lift > 2 && d.pro.games >= 50) items.push([ours ? 0.9 : -0.9, ours ? `${pair}, un duo très joué chez les pros` : `En face, ${pair} est un duo très joué chez les pros`]);
   }
   for (const [side, list] of [[1, r.combos.a], [-1, r.combos.b]] as [number, any[]][]) for (const c of list) {
     const ours = side === sg, v = T.ratingToPct(c.rating);
-    if (v > 0) items.push([ours ? v : -v, ours ? `Combo ${nameOf(st, c.a)} + ${nameOf(st, c.b)} de ton côté` : `Combo ${nameOf(st, c.a)} + ${nameOf(st, c.b)} en face`]);
+    if (v > 0) items.push([ours ? v : -v, ours ? `Combo ${nm(c.a)} + ${nm(c.b)} de ton côté` : `Combo ${nm(c.a)} + ${nm(c.b)} en face`]);
   }
   const CL: Record<string, [string, string]> = { ctrl: ["Ta compo a plus de contrôle", "L'adversaire a plus de contrôle"], dmg: ["Ta compo frappe plus fort", "La compo adverse frappe plus fort"], util: ["Ta compo apporte plus d'utilité", "La compo adverse apporte plus d'utilité"], mob: ["Ta compo est plus mobile", "La compo adverse est plus mobile"], mono_dmg: ["Les dégâts adverses sont trop d'un seul type", "Tes dégâts sont trop d'un seul type (tout AD ou tout AP)"] };
   for (const [k, v0] of Object.entries(r.comp.parts || {}) as [string, number][]) { const v = T.ratingToPct(v0) * sg; if (Math.abs(v) > 0.8) items.push([v, v > 0 ? CL[k][0] : CL[k][1]]); }
   for (const e of myEd.sets) items.push([0.8, `Bonus d'édition : ${e.n} cartes ${SETS[e.set]?.short || e.set}${e.n === 5 ? " (roster complet !)" : ""}`]);
   for (const e of opEd.sets) items.push([-0.8, `Bonus d'édition adverse : ${e.n} cartes ${SETS[e.set]?.short || e.set}`]);
+  for (const id of myEd.off) items.push([-OFF_PTS, `${cname(id)} joue hors de son poste`]);
+  for (const id of opEd.off) items.push([OFF_PTS, `En face, ${cname(id)} joue hors de son poste`]);
   const plus = items.filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]).slice(0, 3).map((x) => x[1]);
   const minus = items.filter((x) => x[0] < 0).sort((a, b) => a[0] - b[0]).slice(0, 3).map((x) => x[1]);
   const head = pP >= 0.6 ? "Ta draft partait largement favorite." : pP >= 0.53 ? "Ta draft avait un léger avantage." : pP > 0.47 ? "Draft très équilibrée : tout s'est joué sur la partie." : pP > 0.4 ? "Ta draft partait un peu derrière." : "Ta draft partait nettement derrière.";
   return { head, plus, minus };
 }
-function nameOf(st: any, p: any) { for (const w of ["p", "b"]) for (const [r, id] of Object.entries(st[w].team) as [string, string][]) if (+r === p.role && champ(id) === p.champ) return cname(id); return p.champ; }
 
 // ---------- vue envoyée au joueur (sans la main ni le deck du bot) ----------
 function view(m: any) {
-  const st = m.state, s = st.seq?.[st.step], who = s ? whoOf(st, s.s) : null;
+  const st = m.state, s = st.seq?.[st.step], who = s ? whoOf(st, s.s) : null, done = st.phase === "done";
   return {
-    id: m.id, mode: m.mode, opp: { name: st.opp.name, set: st.opp.set || null }, phase: st.phase, coin: st.coin, blue: st.blue === "p",
-    passive: st.passive, special: st.special,
+    id: m.id, mode: m.mode, opp: { name: st.opp.name, set: st.opp.set || null }, phase: st.phase, blue: st.blue === "p",
+    passive: st.passive, special: st.special, coin: st.coinShown ? null : (st.blue === "p" ? "blue" : "red"),
     turn: st.phase === "draft" && s ? { t: s.t, mine: who === "p", n: st.step, total: st.seq.length } : null,
-    seq: st.seq || [], deadline: st.deadline, now: Date.now(),
-    hand: st.p.hand, playable: st.phase === "draft" && s && who === "p" ? playable(st, "p", s.t) : [],
-    deckLeft: st.p.deck.length, oppHand: st.b.hand.length, oppDeckLeft: st.b.deck.length,
-    swap: st.passive === "swap" && !st.p.swap, mull: st.p.mull,
-    myTeam: st.p.team, oppTeam: st.b.team, banned: st.log.filter((l: any) => l.t === "ban").map((l: any) => ({ who: l.who, card: l.card })),
-    log: st.log, result: st.phase === "done" ? { win: st.result.win, summary: st.result.summary, reward: m.reward || 0, run: st.run || null } : null,
+    seq: st.seq || [], step: st.step, deadline: st.deadline, now: Date.now(),
+    hand: st.p.hand, playable: st.phase === "draft" && s?.t === "pick" && who === "p" ? playable(st, "p") : [],
+    taken: lolCards().filter((id) => taken(st, champ(id))),
+    deckLeft: st.p.deck.length, swap: st.passive === "swap" && !st.p.swap, mull: st.p.mull,
+    bans: st.bans, picks: { p: st.p.picks, b: st.b.picks }, from: Object.fromEntries(st.log.filter((l: any) => l.t === "pick").map((l: any) => [l.card, l.from])),
+    myRoles: st.p.roles || null, oppRoles: done ? st.b.roles : null,
+    log: st.log, result: done ? { win: st.result.win, summary: st.result.summary, reward: m.reward || 0, run: st.run || null } : null,
   };
 }
 
@@ -255,16 +307,14 @@ async function checkDeck(uid: string, cards: string[], special: string | null) {
   for (let r = 0; r < 5; r++) if (cards.filter((id) => CH[id][1] === r).length < 2) fail(`Il faut au moins 2 cartes ${ROLES[r]}.`);
   if (special) { if (!PASSIVE[special]) fail("Cette carte n'a pas encore de passif."); if (!own.has(special)) fail("Tu ne possèdes pas la carte spéciale."); }
 }
-async function newMatch(uid: string, mode: string, opp: string, oppName: string, oppDeck: string[], skill: number, runId: number | null) {
+async function newMatch(uid: string, mode: string, opp: string, oppName: string, oppDeck: string[], skill: number, runId: number | null, daily: any = null) {
   const d = await myDeck(uid);
   await checkDeck(uid, d.cards, d.special);
   const passive = d.special ? PASSIVE[d.special] : null;
-  const side = (deck: string[]) => { const x = shuffle(deck.slice()); return { deck: x.slice(5), hand: x.slice(0, 5), team: {}, mull: true, swap: false }; };
-  const st: any = { opp: { name: oppName, set: SETS[opp] ? opp : null, skill }, passive, special: d.special, banned: [], picked: [], log: [], p: side(d.cards), b: side(oppDeck) };
-  const pWins = Math.random() < (passive === "side80" ? 0.8 : 0.5);
-  st.coin = pWins ? "p" : "b";
-  if (pWins) { st.phase = "side"; st.deadline = Date.now() + TURN_MS; }
-  else { st.blue = Math.random() < 0.6 ? "b" : "p"; startDraft(st); }
+  const side = (deck: string[]) => { const x = shuffle(deck.slice()); return { deck: x.slice(5), hand: x.slice(0, 5), picks: [], roles: null, mull: true, swap: false }; };
+  const st: any = { opp: { name: oppName, set: SETS[opp] ? opp : null, skill }, passive, special: d.special, banned: [], picked: [], bans: { p: [], b: [] }, log: [], p: side(d.cards), b: side(oppDeck), daily };
+  st.blue = Math.random() < (passive === "side80" ? 0.8 : 0.5) ? "p" : "b"; // la pièce : Blue ou Red (toto : Blue 8 fois sur 10)
+  startDraft(st);
   const { data, error } = await sb.from("combat_matches").insert({ user_id: uid, mode, opp, run_id: runId, day: parisDay(), state: st }).select("*").single();
   if (error) fail(error.message);
   return view(data);
@@ -286,7 +336,7 @@ async function handle(uid: string, b: any) {
       return {
         deck, passives: PASSIVE, rewards: REWARD,
         solo: ROSTERS.map((s) => ({ set: s, name: SETS[s]?.short, rar: SETS[s]?.rar, beaten: keys.has("solo:" + s) })),
-        daily: { played: !!daily.data?.length, win: daily.data?.[0]?.win ?? null, team: dailyDeck(day) },
+        daily: { played: !!daily.data?.length, win: daily.data?.[0]?.win ?? null },
         challenge: { run: run.data?.[0] || null, rewardedToday: keys.has("challenge:" + day), opps: run.data?.[0]?.opps || null },
         current: cur.data?.[0] || null,
       };
@@ -307,7 +357,7 @@ async function handle(uid: string, b: any) {
       if (b.mode === "daily") {
         const { data: done } = await sb.from("combat_matches").select("id").eq("user_id", uid).eq("mode", "daily").eq("day", day).limit(1);
         if (done?.length) fail("Tu as déjà joué le combat du jour. Reviens demain !");
-        return await newMatch(uid, "daily", "daily", "Équipe du jour", dailyDeck(day), 0.7, null);
+        return await newMatch(uid, "daily", "daily", "Équipe du jour", dailyScenario(day).team, 0.7, null, dailyScenario(day));
       }
       if (b.mode === "challenge") {
         let { data: run } = await sb.from("combat_runs").select("*").eq("user_id", uid).eq("status", "playing").limit(1).maybeSingle();
@@ -326,17 +376,24 @@ async function handle(uid: string, b: any) {
       if (m.status === "done") return view(m);
       timeoutCheck(st);
       if (b.action === "abandon") { st.phase = "done"; st.result = { win: false, pP: 0, summary: { head: "Abandon.", plus: [], minus: [] } }; }
-      if (b.action === "act" && st.phase === "side" && b.kind === "side") { st.blue = b.blue ? "p" : "b"; startDraft(st); }
-      else if (b.action === "act" && st.phase === "draft") {
+      if (b.action === "act" && b.kind === "coin") st.coinShown = true;
+      else if (b.action === "act" && st.phase === "roles" && b.kind === "roles") {
+        const roles = (b.roles || []).map(String);
+        if (roles.length !== 5 || [...roles].sort().join() !== [...st.p.picks].sort().join()) fail("Place tes 5 cartes, une par poste.");
+        setRoles(st, roles);
+      } else if (b.action === "act" && st.phase === "draft") {
         const s = st.seq[st.step];
         if (whoOf(st, s.s) !== "p") fail("Ce n'est pas ton tour.");
         if (b.kind === "swap") {
           if (st.passive !== "swap" || st.p.swap) fail("Passif déjà utilisé.");
-          st.p.deck.push(...st.p.hand); shuffle(st.p.deck); st.p.hand = st.p.deck.splice(0, 5); st.p.swap = true; st.log.push({ who: "p", t: "swap" });
+          st.p.deck.push(...st.p.hand); st.p.hand = []; shuffle(st.p.deck); draw(st.p); st.p.swap = true; st.log.push({ who: "p", t: "swap" });
           advance(st);
-        } else if (b.kind === "play") {
-          if (!playable(st, "p", s.t).includes(b.card)) fail("Cette carte ne peut pas être jouée.");
-          play(st, "p", b.card, s.t); advance(st);
+        } else if (b.kind === "ban" && s.t === "ban") {
+          if (!CH[b.card] || taken(st, champ(b.card))) fail("Ce champion n'est plus disponible.");
+          doBan(st, "p", b.card); advance(st);
+        } else if (b.kind === "play" && s.t === "pick") {
+          if (!playable(st, "p").includes(b.card)) fail("Cette carte ne peut pas être jouée.");
+          doPick(st, "p", b.card); advance(st);
         }
       }
       return await save(uid, m);

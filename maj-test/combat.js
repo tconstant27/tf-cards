@@ -13,7 +13,7 @@
   .rbtn{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 6px;text-align:center;font-weight:700;font-size:13px}
   .rbtn small{display:block;font-weight:500;color:var(--mut);font-size:11px;margin-top:2px}.rbtn.ok{border-color:#4cd07d;box-shadow:inset 0 0 0 1px #4cd07d55}
   .cbar{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;color:var(--mut)}.cbar b{color:var(--txt)}
-  #cbt{position:fixed;inset:0;z-index:60;background:#0b0d14f7;overflow:auto;display:none;padding:14px 12px 40px}#cbt.on{display:block}
+  #cbt{position:fixed;inset:0;z-index:60;background:#0b0d14;overflow:auto;display:none;padding:14px 12px 40px}#cbt.on{display:block}
   #cbt .in{max-width:720px;margin:0 auto}#cbt h2{font-size:22px}
   .ctop{display:flex;justify-content:space-between;align-items:center;gap:8px}.ctop .x{background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:12px}
   .cturn{margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);font-weight:700}
@@ -30,7 +30,32 @@
   .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.dcard{container-type:inline-size;opacity:.45;cursor:pointer;position:relative}
   .dcard.on{opacity:1}.dcard.on::after{content:"✓";position:absolute;top:2px;right:4px;background:var(--gold);color:#1a1200;border-radius:50%;width:20px;height:20px;display:grid;place-items:center;font-weight:800;font-size:12px}
   .dhead{position:sticky;top:-14px;background:#0b0d14f2;padding:8px 0;z-index:2}
-  .clog{font-size:12px;color:var(--mut);margin-top:10px;max-height:120px;overflow:auto}`;
+  .clog{font-size:12px;color:var(--mut);margin-top:10px;max-height:120px;overflow:auto}
+  .coinwrap{text-align:center;padding-top:60px;perspective:900px}.coin{width:150px;height:150px;margin:40px auto 24px;position:relative;transform-style:preserve-3d;animation:cflip 2.2s cubic-bezier(.2,.7,.2,1) forwards}
+  .cf{position:absolute;inset:0;border-radius:50%;display:grid;place-content:center;font:700 30px Rajdhani,Inter;letter-spacing:2px;backface-visibility:hidden;box-shadow:inset 0 0 0 6px #ffffff40,0 8px 30px #0008}
+  .cf small{font-size:13px;letter-spacing:4px}.cf.b{background:radial-gradient(circle at 35% 30%,#7cc4ff,#1c6fd1)}.cf.r{background:radial-gradient(circle at 35% 30%,#ff9a9a,#c92a2a);transform:rotateY(180deg)}
+  @keyframes cflip{from{transform:rotateY(0) translateY(0)}50%{transform:rotateY(calc(var(--end)/2)) translateY(-60px)}to{transform:rotateY(var(--end)) translateY(0)}}
+  .coinTxt{min-height:90px;font-size:15px;line-height:1.5}
+  .dtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:6px}.dtop small{display:block;font-size:10px;letter-spacing:2px;color:var(--mut)}
+  .dtop .tb{border-left:4px solid #3fa7ff;padding-left:8px}.dtop .tr{border-right:4px solid #ff5a5a;padding-right:8px;text-align:right}.dtop b{font:700 16px Rajdhani,Inter}
+  .dtop .tc{text-align:center}.dtop .tc b{font:700 30px Rajdhani,Inter;color:var(--gold)}.dtop .tc b.low{color:#ff5a5a}
+  .dbans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.dbans>div{display:flex;gap:4px}
+  .bsq{width:30px;height:30px;border-radius:6px;background:#1b2033;border:1px solid #3fa7ff66;overflow:hidden;position:relative}.bsq.red{border-color:#ff5a5a66}
+  .bsq img{width:100%;height:160%;object-fit:cover;object-position:center 12%;filter:grayscale(1) brightness(.75)}.bsq:has(img)::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:2px;background:#ff5a5a;transform:rotate(-45deg)}
+  .dboard{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dcol{display:flex;flex-direction:column;gap:5px}
+  .pslot{height:58px;border-radius:8px;background:#141826 center 22%/cover;border-left:3px solid #3fa7ff;display:flex;align-items:center;gap:8px;padding:0 8px;position:relative;overflow:hidden}
+  .pslot.red{border-left:0;border-right:3px solid #ff5a5a;flex-direction:row-reverse;text-align:right}
+  .pslot.act{box-shadow:0 0 0 2px var(--gold),0 0 14px #f7a82388;animation:pulse 1.2s infinite alternate}@keyframes pulse{to{box-shadow:0 0 0 2px var(--gold),0 0 4px #f7a82322}}
+  .pslot .pl{font:700 12px Rajdhani,Inter;color:var(--mut);min-width:22px}.pslot .pn b{display:block;font:700 15px Rajdhani,Inter;text-shadow:0 1px 3px #000}.pslot .pn small{font-size:10.5px;color:#cfd5e6;text-shadow:0 1px 3px #000}
+  .dturn{margin:10px 0 6px;padding:9px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:14px}.dturn.mine{border-color:var(--gold)}
+  .banq{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:8px}
+  .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:42vh;overflow:auto;padding:2px}
+  .cchamp{border-radius:8px;overflow:hidden;background:#141826;cursor:pointer;border:2px solid transparent;text-align:center}.cchamp img{width:100%;height:58px;object-fit:cover;object-position:center 15%;display:block}
+  .cchamp span{display:block;font-size:10px;padding:3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cchamp.off{opacity:.25;filter:grayscale(1);pointer-events:none}.cchamp.sel{border-color:var(--gold)}
+  .rfree{display:flex;gap:6px;flex-wrap:wrap;min-height:120px;padding:6px 0}.rchip{width:78px;container-type:inline-size;touch-action:none;cursor:grab}.rchip.sel{filter:drop-shadow(0 0 8px var(--gold))}
+  .rzones{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.rzone{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:5px;min-height:150px;text-align:center}.rzone.hov{border-color:var(--gold);background:#f7a8231a}
+  .rz{font:700 12px Rajdhani,Inter;letter-spacing:1px;margin-bottom:4px}.rzone .rchip{width:100%}.rempty{font-size:10px;color:var(--mut);padding-top:40px}.rwarn{font-size:10px;color:#ff8a8a;margin-top:3px}
+  .rghost{position:fixed;width:80px;z-index:90;pointer-events:none;opacity:.9;container-type:inline-size}`;
   document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`);
 
   async function call(body) {
@@ -61,7 +86,7 @@
       <div class="cmode"><h3 class="disp">🛡️ Solo · Affronte les rosters</h3><p>Bats chaque roster une première fois pour gagner ${HOME.rewards.solo} déchets.</p>
         <div class="rgrid">${HOME.solo.map(r => `<button class="rbtn${r.beaten ? " ok" : ""}" data-set="${r.set}">${esc(r.name || r.set)}<small>${r.beaten ? "✓ battu" : RAR_TXT[r.rar] || ""}</small></button>`).join("")}</div></div>
       <div class="cmode"><h3 class="disp">📅 Combat du jour</h3><p>Ton deck contre l'équipe du jour, la même pour tout le monde. Un essai par jour · victoire = ${HOME.rewards.daily} déchets.</p>
-        <div class="cbar">Équipe du jour : ${HOME.daily.team.map(id => `<b>${esc(champOf(id))}</b>`).join(" · ")}</div>
+        <div class="cbar">Composition cachée : 5 champions, dans un ordre de pick fixé selon ton side.</div>
         <div style="margin-top:10px">${HOME.daily.played ? `<span class="cbar">${HOME.daily.win === true ? "✅ Gagné aujourd'hui !" : HOME.daily.win === false ? "❌ Perdu aujourd'hui. Reviens demain !" : "Combat du jour en cours."}</span>` : `<button class="btn" id="cDaily">Jouer</button>`}</div></div>
       <div class="cmode"><h3 class="disp">🏆 Challenge · Nexus Tour</h3><p>6 matchs à la suite, de plus en plus durs. Récompense une fois par jour, au premier run terminé : 6-0 = 100 · 5-1 = 50 · 4-2 = 25 · 3-3 = 10 · 2-4 = 5 déchets.</p>
         ${run ? `<div class="cbar">Run en cours : match <b>${run.stage + 1}/6</b> · <b>${run.wins}</b> victoire${run.wins > 1 ? "s" : ""} · <b>${run.losses}</b> défaite${run.losses > 1 ? "s" : ""} · prochain adversaire <b>${esc(SET_BY[run.opps[run.stage]]?.short || "")}</b></div>` : ""}
@@ -100,74 +125,153 @@
     $("#dSave").onclick = async () => { if (!ok) return; try { await call({ action: "save_deck", cards: [...deckSel], special: deckSpecial }); toast("Deck enregistré !"); $("#cbt").classList.remove("on"); loadHome(); } catch (e) { } };
   }
 
-  // ---------- match ----------
+  // ---------- match (affichage inspiré de Drafter) ----------
+  const CHAMPS = (() => { const m = {}; for (const c of CARDS) if (c.champ && SET_BY[c.set].game === "LOL" && !m[c.champ]) m[c.champ] = c.id; return m; })();
+  const splash = n => champUrl(n).replace("/loading/", "/splash/");
   async function start(body) { if (busy) return; busy = true; try { M = await call({ action: "start", ...body }); showMatch(); } catch (e) { } busy = false; }
   async function openMatch(id) { try { M = await call({ action: "view", id }); showMatch(); } catch (e) { } }
   async function act(body) { if (busy) return; busy = true; try { M = await call({ action: "act", id: M.id, ...body }); } catch (e) { } busy = false; drawMatch(); }
-  function showMatch() { $("#cbt").classList.add("on"); drawMatch(); }
-  let sel = null, clockOff = 0;
-  function teamCol(team, mine, blue) {
-    return `<div class="tcol${blue ? "" : " red"}"><h4>${mine ? "Toi" : esc(M.opp.name)} · ${blue ? "Blue" : "Red"}</h4>${ROLES.map((r, i) => `<div class="tslot"><i>${r}</i><b>${team[i] ? esc(champOf(team[i])) : "—"}</b>${team[i] ? `<small style="color:var(--mut)">${esc(C(team[i]).name)}</small>` : ""}</div>`).join("")}</div>`;
+  function showMatch() { $("#cbt").classList.add("on"); if (M.coin && M.phase !== "done") coinFlip(); else drawMatch(); }
+  let sel = null, clockOff = 0, banQ = "", roleSel = null, roleMap = {};
+
+  function coinFlip() {
+    const blue = M.coin === "blue";
+    $("#cbt .in").innerHTML = `<div class="coinwrap"><div class="disp" style="font-size:20px;margin-bottom:6px">Lancer de pièce</div><div class="cbar" style="justify-content:center">${esc(M.opp.name)}${M.passive === "side80" ? " · passif toto : Blue 8 fois sur 10" : ""}</div>
+      <div class="coin" style="--end:${blue ? 1800 : 1980}deg"><div class="cf b">BLUE<small>SIDE</small></div><div class="cf r">RED<small>SIDE</small></div></div>
+      <div id="coinTxt" class="coinTxt"></div></div>`;
+    setTimeout(() => {
+      $("#coinTxt").innerHTML = `<b style="color:${blue ? "#3fa7ff" : "#ff5a5a"}">Tu joues ${blue ? "Blue" : "Red"} side</b><br><span>${blue ? "Tu bannis et tu choisis en premier." : "L'adversaire bannit et choisit en premier, tu as le dernier pick."}</span><br><button class="btn" id="coinGo" style="margin-top:12px">C'est parti</button>`;
+      $("#coinGo").onclick = () => act({ kind: "coin" });
+    }, 2400);
+  }
+  function slotHTML(id, label, active, red) {
+    const c = id && C(id);
+    return `<div class="pslot${active ? " act" : ""}${red ? " red" : ""}" ${c ? `style="background-image:linear-gradient(${red ? "270deg" : "90deg"},#0b0d14 8%,#0b0d1400 70%),url('${splash(c.champ)}')"` : ""}>
+      <span class="pl">${label}</span>${c ? `<span class="pn"><b>${esc(c.champ)}</b><small>${esc(c.name)}${M.from && M.from[id] === "spare" ? " · secours" : ""}</small></span>` : `<span class="pn"><small>${active ? "en cours…" : ""}</small></span>`}</div>`;
+  }
+  function banRow(ids, n, red) {
+    const out = []; for (let i = 0; i < n; i++) { const c = ids[i] && C(ids[i]); out.push(`<span class="bsq${red ? " red" : ""}">${c ? `<img src="${champUrl(c.champ)}" alt="" title="${esc(c.champ)}">` : ""}</span>`); }
+    return out.join("");
+  }
+  function board() {
+    const me = M.blue ? "p" : "b", bl = M.blue ? M.picks.p : M.picks.b, rd = M.blue ? M.picks.b : M.picks.p;
+    const bBans = M.blue ? M.bans.p : M.bans.b, rBans = M.blue ? M.bans.b : M.bans.p;
+    const nb = s => M.seq.filter(x => x.t === "ban" && x.s === s).length;
+    const cur = M.turn && M.turn.t === "pick" ? M.seq[M.step].s : null;
+    return `<div class="dbans"><div>${banRow(bBans, nb("B"), false)}</div><div style="justify-content:flex-end">${banRow(rBans, nb("R"), true)}</div></div>
+      <div class="dboard"><div class="dcol">${[0, 1, 2, 3, 4].map(i => slotHTML(bl[i], "B" + (i + 1), cur === "B" && bl.length === i, false)).join("")}</div>
+      <div class="dcol">${[0, 1, 2, 3, 4].map(i => slotHTML(rd[i], "R" + (i + 1), cur === "R" && rd.length === i, true)).join("")}</div></div>`;
+  }
+  function topBar() {
+    const t = M.turn, ph = M.phase === "roles" ? "PLACEMENT DES RÔLES" : M.phase === "done" ? "FIN DE LA DRAFT" : t ? (t.t === "ban" ? "PHASE DE BANS" : "PHASE DE PICKS") : "";
+    return `<div class="dtop"><div class="tb"><b>${M.blue ? "Toi" : esc(M.opp.name)}</b><small>BLUE SIDE</small></div>
+      <div class="tc"><small>${ph}</small><b id="ctime">${M.phase === "done" ? "" : "30"}</b></div>
+      <div class="tr"><b>${M.blue ? esc(M.opp.name) : "Toi"}</b><small>RED SIDE</small></div></div>`;
   }
   function drawMatch() {
     clearInterval(timer); sel = null;
     const box = $("#cbt .in");
     if (!M) return;
     clockOff = M.now - Date.now();
-    const head = `<div class="ctop"><h2 class="disp">${esc(M.opp.name)}</h2><button class="x" id="mClose">${M.phase === "done" ? "Fermer" : "Quitter"}</button></div>`;
-    if (M.phase === "done") return drawResult(box, head);
-    if (M.phase === "side") {
-      box.innerHTML = `${head}<div class="cturn mine">🪙 Tu as gagné le pile ou face${M.passive === "side80" ? " (passif toto)" : ""} ! Choisis ton side.<div class="ctime" id="ctime"></div></div>
-        <div class="cact"><button class="btn" id="sBlue">Blue side · premier pick</button><button class="btn alt" id="sRed">Red side · dernier pick</button></div>`;
-      $("#sBlue").onclick = () => act({ kind: "side", blue: true }); $("#sRed").onclick = () => act({ kind: "side", blue: false });
-    } else {
-      const t = M.turn, mine = t && t.mine;
-      const bans = M.banned.map(b => `<s title="${b.who === "p" ? "ton ban" : "ban adverse"}">${b.who === "p" ? "🔵" : "🔴"} ${esc(champOf(b.card))}</s>`).join("") || "aucun";
-      box.innerHTML = `${head}
-        <div class="cbar">${M.coin === "p" ? "Tu as gagné le pile ou face." : "L'adversaire a gagné le pile ou face."} Tu joues ${M.blue ? "Blue side" : "Red side"}.${M.passive ? ` Passif : ${PASSIVE_TXT[M.passive]}.` : ""}</div>
-        <div class="cturn${mine ? " mine" : ""}">${t ? `${t.t === "ban" ? "Ban" : "Pick"} · étape ${t.n + 1}/${t.total} · ${mine ? (t.t === "ban" ? "à toi de bannir : joue une carte, son champion est interdit pour les deux équipes" : "à toi de choisir") : "l'adversaire réfléchit…"}` : ""}<div class="ctime" id="ctime"></div></div>
-        <div class="board">${M.blue ? teamCol(M.myTeam, true, true) + teamCol(M.oppTeam, false, false) : teamCol(M.oppTeam, false, true) + teamCol(M.myTeam, true, false)}</div>
-        <div class="bans">Bans : ${bans}</div>
-        <div class="sect" style="margin:8px 0 0">Ta main <span style="letter-spacing:0">· ${M.deckLeft} cartes dans ton deck${M.mull ? "" : " · repioche automatique déjà utilisée"}</span></div>
+    if (M.phase === "done") return drawResult(box);
+    const close = `<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="x" id="mClose" style="background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:12px">Quitter</button></div>`;
+    if (M.phase === "roles") return drawRoles(box, close);
+    const t = M.turn, mine = t && t.mine;
+    let panel = "";
+    if (mine && t.t === "ban") {
+      const takenCh = new Set(M.taken.map(id => C(id) && C(id).champ));
+      const list = Object.keys(CHAMPS).sort((a, b) => a.localeCompare(b, "fr")).filter(n => !banQ || n.toLowerCase().includes(banQ.toLowerCase()));
+      panel = `<div class="dturn mine">À toi de bannir : choisis n'importe quel champion du jeu.</div>
+        <input id="banQ" class="banq" placeholder="🔍 Rechercher un champion" value="${esc(banQ)}" autocomplete="off">
+        <div class="cgrid">${list.map(n => `<div class="cchamp${takenCh.has(n) ? " off" : ""}" data-id="${CHAMPS[n]}"><img src="${champUrl(n)}" alt="" loading="lazy"><span>${esc(n)}</span></div>`).join("")}</div>
+        <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Bannir</button></div>`;
+    } else if (mine) {
+      panel = `<div class="dturn mine">À toi de choisir un champion dans ta main.</div>
         <div class="hand">${M.hand.map(id => mini(id, "hcard" + (M.playable.includes(id) ? " ok" : ""))).join("")}</div>
-        <div class="cact"><button class="btn" id="hPlay" disabled style="opacity:.5">${t && t.t === "ban" ? "Bannir" : "Jouer"}</button>${M.swap && mine ? `<button class="btn alt" id="hSwap">Changer ma main (passif Momo)</button>` : ""}</div>
-        <div class="cbar" style="margin-top:6px">Les cartes grisées ne peuvent pas être jouées (champion déjà pris ou banni, ou poste déjà occupé). Si aucune carte n'est jouable, le jeu repioche pour toi.</div>
-        <div class="clog">${logTxt()}</div>`;
-      box.querySelectorAll(".hcard.ok").forEach(x => x.onclick = () => { sel = x.dataset.id; box.querySelectorAll(".hcard").forEach(y => y.classList.toggle("sel", y === x)); const b = $("#hPlay"); b.disabled = false; b.style.opacity = 1; });
-      $("#hPlay").onclick = () => { if (sel) act({ kind: "play", card: sel }); };
+        <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Choisir</button>${M.swap ? `<button class="btn alt" id="hSwap">Changer ma main (passif Momo)</button>` : ""}</div>
+        <div class="cbar" style="margin-top:6px">${M.deckLeft} cartes dans ton deck. Les cartes grisées sont déjà prises ou bannies. Si aucune n'est jouable, le jeu repioche pour toi.</div>`;
+    } else panel = `<div class="dturn">L'adversaire réfléchit…</div>`;
+    box.innerHTML = `${close}${topBar()}${board()}${panel}<div class="clog">${logTxt()}</div>`;
+    if (mine) {
+      box.querySelectorAll(t.t === "ban" ? ".cchamp:not(.off)" : ".hcard.ok").forEach(x => x.onclick = () => {
+        sel = x.dataset.id; box.querySelectorAll(".cchamp,.hcard").forEach(y => y.classList.toggle("sel", y === x));
+        const b = $("#hGo"); b.disabled = false; b.style.opacity = 1;
+      });
+      $("#hGo").onclick = () => { if (sel) { banQ = ""; act({ kind: t.t === "ban" ? "ban" : "play", card: sel }); } };
+      if ($("#banQ")) $("#banQ").oninput = e => { banQ = e.target.value; const pos = e.target.selectionStart; drawMatch(); const q = $("#banQ"); q.focus(); q.setSelectionRange(pos, pos); };
       if ($("#hSwap")) $("#hSwap").onclick = () => act({ kind: "swap" });
     }
     $("#mClose").onclick = () => { $("#cbt").classList.remove("on"); clearInterval(timer); loadHome(); };
-    if (M.deadline && (M.phase === "side" || (M.turn && M.turn.mine))) {
-      timer = setInterval(() => {
-        const left = M.deadline - (Date.now() + clockOff), bar = $("#ctime");
-        if (bar) bar.style.width = Math.max(0, left / 300) + "%";
-        if (left < -800) { clearInterval(timer); openMatch(M.id); }
-      }, 250);
-    }
+    runTimer(mine);
+  }
+  function runTimer(mine) {
+    if (!M.deadline || !mine) return;
+    const tick = () => { const left = M.deadline - (Date.now() + clockOff), el = $("#ctime"); if (el) { const s = Math.max(0, Math.ceil(left / 1000)); el.textContent = s > 30 && M.phase !== "roles" ? 30 : s; el.classList.toggle("low", s <= 5); } if (left < -800) { clearInterval(timer); openMatch(M.id); } };
+    tick(); timer = setInterval(tick, 250);
+  }
+  // Placement : on fait glisser chaque carte prise sur son rôle (ou toucher la carte puis le rôle).
+  function drawRoles(box, close) {
+    if (!roleMap.__id || roleMap.__id !== M.id) roleMap = { __id: M.id };
+    const placed = r => Object.keys(roleMap).find(id => id !== "__id" && roleMap[id] === r);
+    const free = M.picks.p.filter(id => roleMap[id] === undefined);
+    box.innerHTML = `${close}${topBar()}
+      <div class="dturn mine">Fais glisser chaque carte sur son rôle (ou touche la carte, puis le rôle).</div>
+      <div class="rfree">${free.map(id => mini(id, "rchip" + (roleSel === id ? " sel" : ""))).join("") || `<span class="cbar">Toutes les cartes sont placées.</span>`}</div>
+      <div class="rzones">${ROLES.map((r, i) => { const id = placed(i); return `<div class="rzone" data-r="${i}"><div class="rz">${r}</div>${id ? mini(id, "rchip in") : `<div class="rempty">Dépose ici</div>`}${id && C(id).role !== r && C(id).role !== "Sub" && !(id === "lyon-obli" && (i === 0 || i === 3)) ? `<div class="rwarn">hors poste</div>` : ""}</div>`; }).join("")}</div>
+      <div class="cact"><button class="btn" id="rOk" ${free.length ? "disabled style='opacity:.5'" : ""}>Valider</button><button class="btn alt" id="rAuto">Placement conseillé</button></div>
+      <div class="cbar" style="margin-top:6px">Une carte jouée hors de son poste perd des points (les remplaçants peuvent aller partout).</div>`;
+    const assign = (id, r) => { const prev = placed(r); if (prev) delete roleMap[prev]; roleMap[id] = r; roleSel = null; drawRoles(box, close); };
+    box.querySelectorAll(".rchip").forEach(ch => {
+      ch.onpointerdown = e => {
+        e.preventDefault(); const id = ch.dataset.id, sx = e.clientX, sy = e.clientY; let ghost = null, moved = false;
+        const mv = ev => { if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 8) return; moved = true;
+          if (!ghost) { ghost = ch.cloneNode(true); ghost.className = "rghost"; document.body.appendChild(ghost); }
+          ghost.style.left = ev.clientX - 40 + "px"; ghost.style.top = ev.clientY - 56 + "px";
+          box.querySelectorAll(".rzone").forEach(z => z.classList.remove("hov")); const z = document.elementFromPoint(ev.clientX, ev.clientY); const zz = z && z.closest(".rzone"); if (zz) zz.classList.add("hov"); };
+        const up = ev => { document.removeEventListener("pointermove", mv); document.removeEventListener("pointerup", up); if (ghost) ghost.remove();
+          if (!moved) { if (ch.classList.contains("in")) { delete roleMap[id]; drawRoles(box, close); } else { roleSel = roleSel === id ? null : id; drawRoles(box, close); } return; }
+          ghost && (ghost.style.display = "none"); const z = document.elementFromPoint(ev.clientX, ev.clientY); const zz = z && z.closest(".rzone");
+          if (zz) assign(id, +zz.dataset.r); else { if (roleMap[id] !== undefined) delete roleMap[id]; drawRoles(box, close); } };
+        document.addEventListener("pointermove", mv); document.addEventListener("pointerup", up);
+      };
+    });
+    box.querySelectorAll(".rzone").forEach(z => z.onclick = e => { if (roleSel && !e.target.closest(".rchip")) assign(roleSel, +z.dataset.r); });
+    $("#rAuto").onclick = () => { // poste de la carte d'abord, puis les postes libres
+      roleMap = { __id: M.id }; const used = new Set(); const rest = [];
+      for (const id of M.picks.p) { const r = ROLES.indexOf(C(id).role); if (r >= 0 && !used.has(r)) { roleMap[id] = r; used.add(r); } else rest.push(id); }
+      for (const id of rest) { const r = [0, 1, 2, 3, 4].find(x => !used.has(x)); roleMap[id] = r; used.add(r); }
+      drawRoles(box, close);
+    };
+    $("#rOk").onclick = () => { if (free.length) return; act({ kind: "roles", roles: [0, 1, 2, 3, 4].map(r => placed(r)) }); };
+    $("#mClose").onclick = () => { $("#cbt").classList.remove("on"); clearInterval(timer); loadHome(); };
+    clearInterval(timer); runTimer(true);
   }
   function logTxt() {
     return M.log.slice().reverse().map(l => {
-      const w = l.who === "p" ? "Tu" : "L'adversaire";
-      if (l.t === "ban") return `${w} ${l.who === "p" ? "bannis" : "bannit"} ${esc(champOf(l.card))}${l.timeout ? " (temps écoulé)" : ""}${l.auto ? " (pioché dans le deck)" : ""}`;
-      if (l.t === "pick") return `${w} ${l.who === "p" ? "choisis" : "choisit"} ${esc(champOf(l.card))} ${ROLES[l.role]}${l.timeout ? " (temps écoulé)" : ""}${l.auto ? " (pioché dans le deck)" : ""}${l.spare ? " (carte de secours)" : ""}`;
+      const w = l.who === "p" ? "Tu" : "L'adversaire", n = l.card && C(l.card) ? esc(C(l.card).champ) : "";
+      if (l.t === "ban") return `${w} ${l.who === "p" ? "bannis" : "bannit"} ${n}${l.timeout ? " (temps écoulé)" : ""}`;
+      if (l.t === "pick") return `${w} ${l.who === "p" ? "choisis" : "choisit"} ${n}${l.timeout ? " (temps écoulé)" : ""}${l.from === "deck" ? " (pioché dans le deck)" : ""}${l.from === "spare" ? " (carte de secours)" : ""}`;
       if (l.t === "mulligan") return `${w} ${l.who === "p" ? "n'avais" : "n'avait"} aucune carte jouable : nouvelle main`;
       if (l.t === "swap") return "Tu changes ta main (passif Momo)";
-      if (l.t === "skip") return `${w} ${l.who === "p" ? "passes" : "passe"} son ban`;
       return "";
-    }).join("<br>");
+    }).filter(Boolean).join("<br>");
   }
-  function drawResult(box, head) {
+  function finalCol(roles, red, name) {
+    return `<div class="dcol">${ROLES.map((r, i) => { const id = roles && roles[i], c = id && C(id); return `<div class="pslot${red ? " red" : ""}" ${c ? `style="background-image:linear-gradient(${red ? "270deg" : "90deg"},#0b0d14 8%,#0b0d1400 70%),url('${splash(c.champ)}')"` : ""}><span class="pl">${r}</span><span class="pn"><b>${c ? esc(c.champ) : "—"}</b><small>${c ? esc(c.name) : ""}</small></span></div>`; }).join("")}</div>`;
+  }
+  function drawResult(box) {
     const r = M.result, s = r.summary, run = r.run;
-    box.innerHTML = `${head}<div class="cres"><div class="big ${r.win ? "w" : "l"}">${r.win ? "VICTOIRE" : "DÉFAITE"}</div>
+    const bl = M.blue ? M.myRoles : M.oppRoles, rd = M.blue ? M.oppRoles : M.myRoles;
+    box.innerHTML = `<div class="cres"><div class="big ${r.win ? "w" : "l"}">${r.win ? "VICTOIRE" : "DÉFAITE"}</div>
       <p style="font-size:15px">${esc(s.head)}</p>
       ${s.plus.length ? `<ul>${s.plus.map(x => `<li>✅ ${esc(x)}</li>`).join("")}</ul>` : ""}
       ${s.minus.length ? `<ul>${s.minus.map(x => `<li>❌ ${esc(x)}</li>`).join("")}</ul>` : ""}
       ${r.reward ? `<p style="font-size:18px;font-weight:800;color:#7de3ff">+${r.reward} déchets</p>` : ""}
       ${run ? `<p class="cbar" style="justify-content:center">Challenge : ${run.wins} victoire${run.wins > 1 ? "s" : ""} · ${run.losses} défaite${run.losses > 1 ? "s" : ""}${run.done ? " · run terminé !" : ` · match ${run.stage + 1}/6 ensuite`}</p>` : ""}
-      <div class="board" style="margin-top:12px;text-align:left">${M.blue ? teamCol(M.myTeam, true, true) + teamCol(M.oppTeam, false, false) : teamCol(M.oppTeam, false, true) + teamCol(M.myTeam, true, false)}</div>
+      <div class="dtop" style="margin-top:10px"><div class="tb"><b>${M.blue ? "Toi" : esc(M.opp.name)}</b><small>BLUE SIDE</small></div><div class="tc"></div><div class="tr"><b>${M.blue ? esc(M.opp.name) : "Toi"}</b><small>RED SIDE</small></div></div>
+      <div class="dboard" style="text-align:left">${finalCol(bl, false)}${finalCol(rd, true)}</div>
       <div class="cact" style="justify-content:center;margin-top:14px">${run && !run.done ? `<button class="btn" id="rNext">Match suivant</button>` : ""}<button class="btn alt" id="rBack">Retour</button></div></div>`;
-    if (r.reward) { S.shards += r.reward; try { $("#shardCount").textContent = S.shards; } catch (e) { } }
+    if (r.reward && !M._paid) { M._paid = true; S.shards += r.reward; try { $("#shardCount").textContent = S.shards; } catch (e) { } }
     $("#rBack").onclick = () => { $("#cbt").classList.remove("on"); loadHome(); };
     if ($("#rNext")) $("#rNext").onclick = () => start({ mode: "challenge" });
   }
