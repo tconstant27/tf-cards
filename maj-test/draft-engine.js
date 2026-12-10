@@ -11,8 +11,8 @@
  *   permission notice shall be included in all copies or substantial portions of the Software.
  *   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
  * Données : jeu de données public de DraftGap (issu de LoLalytics), filtré pour TF Cards (draft-data.json).
- * Données pro (pro-data.json) : parties pro LCK/LEC/LCS/LPL 2024-2025 publiées par le projet ban-teemo
- *   (github.com/wuTims/ban-teemo, données GRID Open Access), recalculées pour TF Cards, sans seuil de parties.
+ * Données pro (pro-data.json) : Oracle's Elixir (oracleselixir.com, Tim Sevenhuysen), parties pro 2024-2026 de toutes
+ *   les ligues, fusionnées avec ban-teemo (github.com/wuTims/ban-teemo, GRID Open Access) et dédoublonnées ; sans seuil.
  *
  * Modifié pour TF Cards : poids réglables (WEIGHTS), sans WR général des champions, matchups en face-à-face brut,
  * matchups hors voie réduits.
@@ -28,7 +28,14 @@
   const ROLE_NAMES = ["Top", "Jungle", "Mid", "ADC", "Support"];
   // Poids TF Cards (DraftGap = tout à 1). Mathieu trouve les matchups trop forts (10/12) :
   // les 5 duels de voie gardent leur poids, les 20 autres matchups (ex. Top contre Jungle) sont réduits.
-  const WEIGHTS = { champions: 0, duos: 1, matchupsLane: 1, matchupsOther: 0.25, pro: 0.5 };
+  const WEIGHTS = { champions: 0, duos: 1, matchupsLane: 1, matchupsOther: 0.25, pro: 0.5, popularity: 1, comp: 1 };
+  // Composition (Mathieu, 10/12) : effets mesurés sur 29 783 parties pro (régression logistique, voir pro-data.json « comp »)
+  // à partir des notes officielles Riot des champions (contrôle, dégâts, utilité, mobilité, type de dégâts).
+  const LOGIT_TO_RATING = 400 / Math.LN10;
+  // Mathieu (10/12) : le nombre de parties pro d'un duo est un indicateur en soi (ex. Jhin + Bard, très joué).
+  // Popularité = log du « lift » : parties du duo / parties attendues si les deux champions étaient choisis au hasard
+  // l'un de l'autre. Un duo choisi plus souvent que le hasard par les pros prend un bonus, un duo évité un malus.
+  const POP_SCALE = 15, POP_SMOOTH = 5, POP_CONF = 50;
   // Mathieu (10/12) : on ajoute les drafts pro, sans seuil de parties. Peu de parties par paire :
   // chaque stat pro est tirée vers l'attendu par PRO_PRIOR_GAMES parties fictives.
   const PRO_PRIOR_GAMES = 30;
@@ -58,7 +65,27 @@
     const s1 = proPair(a.champ, ra, "s", rb, b.champ), s2 = proPair(b.champ, rb, "s", ra, a.champ);
     const games = (s1[0] + s2[0]) / 2, wins = (s1[1] + s2[1]) / 2;
     const w = (wins + PRO_PRIOR_GAMES * ratingToWinrate(expected)) / (games + PRO_PRIOR_GAMES);
-    return { rating: winrateToRating(w) - expected, games, wr: games ? wins / games : null };
+    const nA = (prd(a.champ, ra) || { g: [0] }).g[0], nB = (prd(b.champ, rb) || { g: [0] }).g[0];
+    const exp = PRO.games ? nA * nB / (2 * PRO.games) : 0;
+    const lift = (games + POP_SMOOTH) / (exp + POP_SMOOTH);
+    const pop = POP_SCALE * Math.log(lift) * (games + exp) / (games + exp + POP_CONF);
+    return { rating: winrateToRating(w) - expected, games, wr: games ? wins / games : null, lift, expectedGames: exp, pop };
+  }
+  // Composition d'une équipe : somme des notes Riot (contrôle, dégâts, utilité, mobilité) + « mono dégâts »
+  // (0-1 ou 4-5 champions à dégâts magiques). Renvoie les traits et la contribution en rating.
+  function compTraits(t) {
+    const C = PRO.comp; if (!C) return null;
+    const at = t.map(p => C.attrs[p.champ]).filter(Boolean); if (at.length < t.length) return null;
+    const ap = at.filter(a => a.damage_type === "Magic").length;
+    const tr = { ctrl: 0, dmg: 0, util: 0, mob: 0, ap, mono_dmg: (ap <= 1 || ap >= 4) ? 1 : 0 };
+    for (const a of at) { tr.ctrl += a.control; tr.dmg += a.damage; tr.util += a.utility; tr.mob += a.mobility; }
+    return tr;
+  }
+  function compRating(tA, tB) {
+    const a = compTraits(tA), b = compTraits(tB); if (!a || !b) return { rating: 0, a, b, parts: {} };
+    const parts = {}; let r = 0;
+    for (const k in PRO.comp.coef) { parts[k] = PRO.comp.coef[k] * (a[k] - b[k]) * LOGIT_TO_RATING; r += parts[k]; }
+    return { rating: r, a, b, parts };
   }
   function proMatchupRating(a, e) {
     const ra = sr(a), re = sr(e);
@@ -114,13 +141,15 @@
     const mu = []; for (const a of teamA) for (const e of teamB) { const m = matchupRating(a, e), p = proMatchupRating(a, e), lane = a.role === e.role, k = lane ? W.matchupsLane : W.matchupsOther; mu.push({ a, e, lane, raw: m.rating, games: m.games, wr: m.wr, pro: p, solo: m.rating * k, proPart: p.rating * k * W.pro, rating: (m.rating + p.rating * W.pro) * k }); }
     const sum = (l, k = "rating") => l.reduce((s, x) => s + x[k], 0);
     for (const l of [A, B]) for (const x of l) x.rating *= W.champions;
-    for (const l of [dA, dB]) for (const x of l) { x.solo = x.rating * W.duos; x.proPart = x.pro.rating * W.pro * W.duos; x.rating = x.solo + x.proPart; }
-    const total = sum(A) + sum(dA) + sum(mu) - sum(B) - sum(dB);
+    for (const l of [dA, dB]) for (const x of l) { x.solo = x.rating * W.duos; x.proPart = x.pro.rating * W.pro * W.duos; x.popPart = x.pro.pop * W.popularity * W.duos; x.rating = x.solo + x.proPart + x.popPart; }
+    const comp = compRating(teamA, teamB); comp.rating *= W.comp;
+    const total = sum(A) + sum(dA) + sum(mu) - sum(B) - sum(dB) + comp.rating;
     return {
       winrate: ratingToWinrate(total), total,
       champions: { a: A, b: B, a_total: sum(A), b_total: sum(B) },
       duos: { a: dA, b: dB, a_total: sum(dA), b_total: sum(dB) },
       matchups: { list: mu, total: sum(mu) },
+      comp,
     };
   }
 
