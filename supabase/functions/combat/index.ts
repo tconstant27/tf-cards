@@ -45,12 +45,6 @@ class Oops extends Error {}
 const fail = (m: string) => { throw new Oops(m); };
 
 // ---------- decks des bots ----------
-function rosterDeck(set: string) {
-  const ids = lolCards().filter((id) => CARD[id].set_id === set);
-  const players = new Set(ids.map((id) => CARD[id].player));
-  for (const id of lolCards()) if (players.has(CARD[id].player) && !ids.includes(id)) ids.push(id);
-  return ids;
-}
 function rosterScript(set: string) { // Mathieu : contre un roster, sa compo est déjà faite (ses 5 titulaires), pas de bans
   const team = [0, 1, 2, 3, 4].map((r) => lolCards().find((id) => CARD[id].set_id === set && CH[id][1] === r)!);
   const rnd = rngFrom("roster-" + set);
@@ -75,7 +69,7 @@ function challengeOpps(seed: string) {
 }
 
 // ---------- draft ----------
-// Déroulé (Mathieu, 10/12) : pièce (Blue ou Red), phase de bans à part (on bannit n'importe quel champion du jeu),
+// Déroulé (Mathieu, 10/12) : dés (le plus haut choisit son side), phase de bans à part (aucune contre un roster) (on bannit n'importe quel champion du jeu),
 // picks dans l'ordre du vrai jeu depuis une main de 5 cartes, puis placement des 5 cartes sur les postes.
 const whoOf = (st: any, s: string) => ((s === "B") === (st.blue === "p") ? "p" : "b");
 const taken = (st: any, c: string) => st.banned.includes(c) || st.picked.includes(c);
