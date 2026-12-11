@@ -13,7 +13,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="TF Cards">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Rajdhani:wght@500;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#171615; --panel:#262626; --panel2:#302d2a; --line:#4a4742; --txt:#e8ebf5; --mut:#8a93b2;
@@ -736,44 +736,155 @@ body::before{opacity:.35}
 #v-combat .cbar{color:var(--mut)}#v-combat .cbar b{color:#262626}
 #v-combat .rbtn{background:#fff!important;color:#262626;border:1px solid #fff!important;box-shadow:0 3px 0 #e4e0da,var(--soft)!important;border-radius:16px}
 #v-combat .rbtn small{color:var(--mut)}#v-combat .rbtn.ok{box-shadow:0 3px 0 #4cd07d,var(--soft),0 0 0 2px #4cd07d!important}
+
+/* =========================================================
+   V3 (11/12, retours de Mathieu) : titres droits en police façon logo Triforce, sans émojis,
+   en-tête avatar · logo · déchets, barre du bas en icônes seules, accueil Paquets façon Pocket.
+   ========================================================= */
+:root{--tf:"Saira Condensed",Rajdhani,Inter,sans-serif}
+h1,h2,h3,.disp{font-family:var(--tf)!important;letter-spacing:.3px}
+.vban{display:none!important}
+/* en-tête */
+header.top{display:grid!important;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:12px 14px 6px!important}
+header.top .me{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #fff;border-radius:999px;padding:4px 12px 4px 4px;box-shadow:var(--soft);cursor:pointer;justify-self:start;max-width:100%;position:relative;color:#262626}
+header.top .me .avatar.s{width:34px;height:34px;font-size:15px;box-shadow:0 0 0 2px #fbb03b!important}
+header.top .me b{font:700 15px var(--tf);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:90px}
+header.top .me .navb{position:absolute;top:-4px;left:26px}
+header.top .brand{display:flex;flex-direction:column;align-items:center;gap:0}
+header.top .brand .logo img{width:46px;height:46px}
+header.top .brand h1{font:800 17px var(--tf)!important;letter-spacing:2px!important;line-height:1;margin-top:-2px}
+header.top .shards{justify-self:end;padding:7px 12px!important;border-radius:999px!important}
+header.top .shards b{font:700 17px var(--tf)}
+/* titres d'écran droits */
+.vtitle{display:flex;align-items:center;gap:10px;margin:8px 2px 14px}
+.vtitle h2{font:800 30px var(--tf)!important;text-transform:uppercase;letter-spacing:1px!important;color:#262626;line-height:1}
+.vtitle h2::after{content:"";display:block;width:42px;height:5px;border-radius:3px;background:#fbb03b;margin-top:5px}
+.vback{width:38px;height:38px;border-radius:50%;border:1px solid #fff;background:#fff;box-shadow:var(--soft);display:grid;place-items:center;cursor:pointer;color:#262626;flex:none;padding:0}
+.vback svg,.hi svg,.mi svg,.avedit svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sect{font-family:var(--tf)!important;font-size:14px!important}
+/* barre du bas : icônes seules */
+nav.tabs button{padding:8px 0!important}
+nav.tabs button .ic{width:56px;height:40px;border-radius:16px}
+nav.tabs button .ic svg{width:27px;height:27px}
+body{padding-bottom:88px!important}
+/* Paquets */
+.showcase{display:flex;flex-direction:column;align-items:center;text-align:center;padding:10px 0 6px}
+.showcase .packthumb{width:min(200px,54vw);margin:4px auto 30px;-webkit-box-reflect:below 6px linear-gradient(transparent 62%,#ffffff70);animation:floaty 3.6s ease-in-out infinite;filter:drop-shadow(0 18px 22px #784a0740)}
+.showcase h3{font:800 24px var(--tf)!important;text-transform:uppercase;letter-spacing:1px!important;color:#262626}
+.pstock{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 2px;min-height:28px}
+.pstock .pk{display:flex;gap:5px}
+.pstock .pk i{display:block;width:19px;height:26px;color:#d6d1ca}
+.pstock .pk i svg{width:100%;height:100%;fill:#efece8;stroke:currentColor;stroke-width:1.3;stroke-linejoin:round}
+.pstock .pk i.f{color:#de8e14}.pstock .pk i.f svg{fill:#fcce85}
+.pstock b{font:800 14px var(--tf);color:#fff;background:#262626;border-radius:999px;padding:2px 9px;letter-spacing:1px}
+.showcase .timer{min-height:18px;margin:2px 0 8px;font-size:13px}
+.showcase #openHourly{font-size:18px;padding:13px 54px;font-family:var(--tf)}
+.linkbtn{background:none;border:none;color:#8f8a82;font:600 12.5px Inter;text-decoration:underline;margin-top:12px;cursor:pointer}
+.tiles2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px 0 6px}
+.htile,.ctile,.mtile{border:1px solid #fff;background:linear-gradient(180deg,#fff,#fbfaf8);box-shadow:var(--soft);border-radius:22px;cursor:pointer;color:#262626;font-family:Inter;text-align:center}
+.htile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 10px 14px}
+.htile b{font:800 18px var(--tf);text-transform:uppercase;letter-spacing:.5px}.htile small{color:#8f8a82;font-size:11.5px}
+.hi,.mi{display:grid;place-items:center;width:46px;height:46px;border-radius:16px;background:linear-gradient(180deg,#fcce85,#fbb03b);color:#3a2200;box-shadow:0 4px 10px #de8e1444,inset 0 1px 0 #fff9}
+.htile:active,.ctile:active,.mtile:active{transform:translateY(2px)}
+/* Pioche miracle */
+.wst{justify-content:flex-start;margin:0 2px 12px}.wst .timer{font-size:12.5px;color:var(--mut)}
+.wlist{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wpack{border:1px solid #fff;background:linear-gradient(180deg,#fff,#fbfaf8);box-shadow:var(--soft);border-radius:20px;padding:10px 8px 14px;cursor:pointer;color:#262626;text-align:left}
+.wh{display:flex;align-items:center;gap:6px;margin-bottom:8px}.wh b{font:700 14px var(--tf);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wh .avatar.s,.t3h .avatar.s{width:28px;height:28px;font-size:13px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px #fbb03b!important}
+.wh .avatar.s *,.t3h .avatar.s *{border-radius:50%}
+.wfan{position:relative;height:92px;margin:4px 4px 0}
+.wc{position:absolute;top:0;left:calc(var(--i)*16.5%);width:34%;transform:rotate(calc((var(--i) - 2)*5deg));transform-origin:bottom center;container-type:inline-size}
+.wc .card{box-shadow:0 3px 8px #26262633}
+.wstage{width:min(460px,94vw);text-align:center}.wstage .ovact{justify-content:center;display:flex}.wstage h2{font:800 26px var(--tf)!important;text-transform:uppercase}
+.wgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0;perspective:900px}
+.wf{cursor:pointer;container-type:inline-size;transition:transform .45s}
+.wfi{position:relative;transition:transform .5s;transform-style:preserve-3d}
+.wfa,.wfb{backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.wfb{position:absolute;inset:0;transform:rotateY(180deg);border-radius:8px;background:repeating-linear-gradient(45deg,#2a2724 0 8px,#1f1d1b 8px 16px);box-shadow:inset 0 0 0 3px #fbb03b,0 4px 10px #26262644}
+.wf.down .wfi{transform:rotateY(180deg)}
+.wgrid.shuffle .wf:nth-child(odd){transform:translateX(30%) rotate(4deg)}.wgrid.shuffle .wf:nth-child(even){transform:translateX(-30%) rotate(-4deg)}
+.wf.got{transform:scale(1.12);z-index:2}.wf.got .card{box-shadow:0 0 0 3px #fbb03b,0 10px 26px #de8e1466}
+.wf.rest{opacity:.45}
+.newb{display:inline-block;background:#fbb03b;color:#3a2200;font:800 11px var(--tf);letter-spacing:1px;padding:2px 8px;border-radius:999px;vertical-align:middle}
+/* Communauté */
+.top3{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.t3{border:1px solid #fff;background:linear-gradient(180deg,#fff,#fbfaf8);box-shadow:var(--soft);border-radius:22px;padding:12px;cursor:pointer}
+.t3.r1{box-shadow:var(--soft),0 0 0 2px #fbb03b}
+.t3h{display:flex;align-items:center;gap:8px;margin-bottom:10px}.t3h b{font:700 17px var(--tf);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.t3h .rk{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 15px var(--tf);background:#262626;color:#fff;flex:none}
+.t3.r1 .rk{background:#fbb03b;color:#3a2200}
+.t3h .pts{font:700 14px var(--tf);color:#de8e14}
+.t3v{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:250px;margin:0 auto}
+.t3c{container-type:inline-size}.t3c .empty{aspect-ratio:63/88;border-radius:10px}
+.ctiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 14px}
+.ctile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;font:700 14px var(--tf);text-transform:uppercase;letter-spacing:.3px;position:relative}
+.ctile .hi{width:40px;height:40px;border-radius:14px}.ctile .navb{position:absolute;top:6px;right:10px}
+.avedit{display:grid;place-items:center;color:#3a2200}.avedit svg{width:15px;height:15px}
+/* Combat */
+#v-combat .mtile{display:flex;align-items:center;gap:14px;width:100%;padding:16px;margin-bottom:12px;text-align:left}
+#v-combat .mtile.big{padding:22px 16px}#v-combat .mtile.big .mi{width:56px;height:56px}
+#v-combat .mtile .mt{display:flex;flex-direction:column}.mtile b{font:800 21px var(--tf);text-transform:uppercase;letter-spacing:.5px}.mtile small{color:#8f8a82;font-size:12.5px}
+#v-combat .mtile.off{opacity:.6}#v-combat .mtile.off .mi{background:#e9e5df;color:#8f8a82;box-shadow:none}
+#v-combat .cmode.cur{box-shadow:var(--soft),0 0 0 2px #fbb03b!important}
+.chead{display:flex;justify-content:space-between;align-items:center}
+.chead .cn{font:700 12px var(--tf);letter-spacing:2px;text-transform:uppercase;color:#8f8a82}
+.chead .cd{font:800 12px var(--tf);letter-spacing:1px;text-transform:uppercase;padding:3px 10px;border-radius:999px;color:#fff}
+.cd.d0{background:#4cd07d}.cd.d1{background:#fbb03b;color:#3a2200!important}.cd.d2{background:#ff6b4a}.cd.d3{background:#262626}
+.chap h3{font-size:26px!important;text-transform:uppercase;margin:2px 0}
+#v-combat .rbtn{font:700 16px var(--tf);padding:12px 6px;display:flex;align-items:center;justify-content:center;gap:5px}
+#v-combat .rbtn.lk{opacity:.5;cursor:default;background:#efece8!important;box-shadow:var(--soft-in)!important}
+#v-combat .rbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2}
+.fe .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 7px 1px 0;background:currentColor}
+.fe.dragon .dot{background:#4cd07d}.fe.baron .dot{background:#b06bff}.fe.herald .dot{background:#7de3ff}.fe.tower .dot{background:#fbb03b}.fe.nexus .dot{background:#fff}
+.cres li.pl::before{content:"+";color:#4cd07d;font-weight:800;margin-right:8px}.cres li.mn::before{content:"–";color:#ff8a8a;font-weight:800;margin-right:8px}
 </style>
 </head>
 <body>
 <div id="auth"></div>
 <div id="app" style="display:none">
 <header class="top">
-  <div class="brand"><div class="logo"><img src="../img/logo.png" alt="Triforce"></div><div><h1>TF CARDS</h1><small>Triforce Esport</small></div></div>
-  <div class="shards"><img class="bag" src="../img/bag.png?v=3" alt=""> <b id="shardCount">0</b> déchets</div>
+  <button class="me" id="meBtn" type="button" aria-label="Mon profil"><span id="meAv"></span><b id="mePseudo"></b><span id="profBadge" class="navb" style="display:none"></span></button>
+  <div class="brand"><div class="logo"><img src="../img/logo.png" alt="Triforce"></div><h1>TF CARDS</h1></div>
+  <div class="shards"><img class="bag" src="../img/bag.png?v=3" alt=""> <b id="shardCount">0</b></div>
 </header>
 <main class="wrap">
   <section class="view on" id="v-shop">
-    <div class="packs">
-      <div class="packcard">
-        <div class="packthumb"><div class="bigpack mini"><div class="face fr"><i class="pm"></i><i class="pt"></i><i class="pb"></i></div><div class="cap"></div><div class="crimp"></div></div></div>
-        <div style="flex:1">
-          <h3>Paquet gratuit</h3>
-          <p>5 cartes · 1 paquet offert toutes les 3 h (stock max 3)</p>
-          <div class="stock" id="stockBar"></div>
-          <div id="freeClosed" class="shopclosed" style="display:none"><b>⚠️ Pénurie de paquets !</b><span>Rendez-vous le 14 décembre.</span></div><button class="btn" id="openHourly">Ouvrir</button><span class="timer" id="hourlyTimer"></span>
-        </div>
-      </div>
+    <div class="showcase">
+      <div class="packthumb"><div class="bigpack mini"><div class="face fr"><i class="pm"></i><i class="pt"></i><i class="pb"></i></div><div class="cap"></div><div class="crimp"></div></div></div>
+      <h3>Paquet Triforce</h3>
+      <div class="pstock"><span class="pk" id="stockBar"></span><b id="stockMax">MAX</b></div>
+      <span class="timer" id="hourlyTimer"></span>
+      <div id="freeClosed" class="shopclosed" style="display:none"><b>Pénurie de paquets</b><span>Rendez-vous le 14 décembre.</span></div>
+      <button class="btn" id="openHourly">Ouvrir</button>
+      <button class="linkbtn" id="ratesBtn" type="button">Taux de drop</button>
     </div>
-    <div class="rates">
+    <div class="tiles2">
+      <button class="htile" id="goWonder" type="button"><span class="hi"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.2L20 9l-4.4 3.8L17 19l-5-3-5 3 1.4-6.2L4 9l5.8-.8z"/></svg></span><b>Pioche miracle</b><small id="wonderTxt">3 pioches</small></button>
+      <button class="htile" id="goStore" type="button"><span class="hi"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span><b>Boutique</b><small>Paquets contre des déchets</small></button>
+    </div>
+    <div class="rates" id="ratesBox" style="display:none">
       <h3>Taux par carte</h3>
       <div id="ratesList"></div>
       <div class="row"><span class="gt holo">Holographique</span><span>3 %</span></div>
     </div>
     <div class="last" id="lastPull"></div>
   </section>
+  <section class="view" id="v-wonder">
+    <div class="vtitle"><button class="vback" data-back="shop" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Pioche miracle</h2></div>
+    <p class="note" style="margin:-4px 2px 10px">Choisis un paquet ouvert par un autre joueur : ses 5 cartes sont mélangées face cachée, tu en pioches une au hasard. 1 pioche toutes les 6 h, 3 en réserve au maximum.</p>
+    <div class="pstock wst"><span class="pk" id="wStock"></span><b id="wMax">MAX</b><span class="timer" id="wTimer"></span></div>
+    <div id="wList" class="wlist"></div>
+  </section>
   <section class="view" id="v-col">
-    <div class="vban"><h2>Collection</h2><i>📚</i></div>
+    <div class="vtitle"><h2>Collection</h2></div>
     <div class="colhead"><div class="prog"><div class="disp" style="font-size:20px" id="colTxt"></div><div class="bar"><i id="colBar"></i></div></div></div>
-    <div class="search"><input id="colSearch" type="search" placeholder="🔍 Rechercher un joueur, une édition, un poste…" autocomplete="off"></div>
+    <div class="search"><input id="colSearch" type="search" placeholder="Rechercher un joueur, une édition, un poste…" autocomplete="off"></div>
     <div class="filters" id="filters"></div>
     <div id="grid"></div>
   </section>
   <section class="view" id="v-store">
-    <div class="vban"><h2>Boutique</h2><i>🛍️</i></div>
+    <div class="vtitle"><button class="vback" data-back="shop" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Boutique</h2></div>
     <div class="panel" style="margin-top:0;display:flex;align-items:center;justify-content:space-between"><div><h3 class="disp">Tes déchets</h3><p style="margin:2px 0 0">Recycle tes doublons dans ton profil pour en gagner.</p></div><div class="disp" style="font-size:28px;color:#7de3ff;white-space:nowrap;margin-left:12px"><img class="bag" src="../img/bag.png?v=3" alt=""> <span id="storeShards">0</span></div></div>
     <div class="sect">Paquets</div>
     <div class="packs">
@@ -782,21 +893,26 @@ body::before{opacity:.35}
         <div style="flex:1">
           <h3>Paquet boutique</h3>
           <p>5 cartes · même taux qu'un paquet gratuit</p>
-          <div id="shopClosed" class="shopclosed" style="display:none"><b>⚠️ Pénurie de paquets !</b><span>Rendez-vous le 14 décembre.</span></div><button class="btn" id="buyClassic">Acheter · 100 <img class="bag" src="../img/bag.png?v=3" alt=""></button><span class="timer" id="shopHint"></span>
+          <div id="shopClosed" class="shopclosed" style="display:none"><b>Pénurie de paquets</b><span>Rendez-vous le 14 décembre.</span></div><button class="btn" id="buyClassic">Acheter · 100 <img class="bag" src="../img/bag.png?v=3" alt=""></button><span class="timer" id="shopHint"></span>
         </div>
       </div>
     </div>
   </section>
   <section class="view" id="v-friends">
-    <div class="vban"><h2>Communauté</h2><i>🤝</i></div>
-    <div class="lbrowbtn"><button class="btn lbbtn" id="lbBtn" type="button">🏆 Classement</button><button class="btn lbbtn" id="hubBtn" type="button">🔄 Hub d'échange</button></div>
-    <button class="btn alt lbbtn" id="statBtn" type="button" style="width:100%;margin:-4px 0 12px">📊 Stats du jeu</button>
+    <div class="vtitle"><h2>Communauté</h2></div>
+    <div class="sect">Top 3 des collectionneurs</div>
+    <div id="top3" class="top3"><p class="note">Chargement…</p></div>
+    <div class="ctiles">
+      <button class="ctile" id="lbBtn" type="button"><span class="hi"><svg viewBox="0 0 24 24"><path d="M8 21V11M12 21V5M16 21v-7M4 21h16"/></svg></span>Classement</button>
+      <button class="ctile" id="hubBtn" type="button"><span class="hi"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>Échanges<span id="tradeBadge" class="navb" style="display:none"></span></button>
+      <button class="ctile" id="statBtn" type="button"><span class="hi"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 16v-5M12 16V7M17 16v-8"/></svg></span>Stats du jeu</button>
+    </div>
     <form id="addForm" class="panel" style="margin-top:0"><h3 class="disp">Ajouter un ami</h3><p>Commence à taper son pseudo, puis choisis-le dans la liste.</p>
       <div class="addrow"><input id="addInput" placeholder="Pseudo" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="16"><button class="btn" type="submit">Ajouter</button></div><div id="sugg" class="sugg"></div></form>
     <div id="friendList"></div>
   </section>
   <section class="view" id="v-prof">
-    <div class="vban"><h2>Profil</h2><i>🦝</i></div>
+    <div class="vtitle"><button class="vback" data-back="last" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Profil</h2></div>
     <div class="phead" id="phead"></div>
     <div class="sect">Vitrine</div>
     <div class="vitrine" id="vitrine"></div>
@@ -811,18 +927,11 @@ body::before{opacity:.35}
     <div style="text-align:center;margin:24px 0"><button class="btn alt" id="logout">Se déconnecter</button></div>
   </section>
 </main>
-<a class="promo" id="promo" href="https://discord.gg/wVR6BvjUe" target="_blank" rel="noopener">
-  <img src="../img/laveur.jpg?v=1" alt="Laveur Cup">
-  <span class="ptxt"><b>Inscription à la Laveur Cup</b><span>= <em>2 packs offerts</em></span></span>
-  <span class="pgo">Discord ›</span>
-  <button type="button" class="px" id="promoX" aria-label="Masquer la publicité">✕</button>
-</a>
+
 <nav class="tabs">
-  <button class="on" data-v="shop"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 9h16v11H4z"/><path d="M2 9l3-5h14l3 5"/><path d="M12 9v11"/></svg></span>Paquets</button>
-  <button data-v="col"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="13" height="17" rx="2"/><path d="M8 7h5M8 11h5"/><path d="M20 6v14a2 2 0 0 1-2 2H8"/></svg></span>Collection</button>
-  <button data-v="store"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>Boutique</button>
-  <button data-v="friends"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="7" r="2.6"/><path d="M16 12.8c2.6.2 4.4 2 5 4.8"/></svg></span>Amis<span id="navBadge" style="display:none"></span></button>
-  <button data-v="prof"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/></svg></span>Profil<span id="profBadge" class="navb" style="display:none"></span></button>
+  <button class="on" data-v="shop" aria-label="Paquets"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h12l-1 3H7z"/><path d="M7 6h10v15H7z"/><path d="M10 11l2 3 2-3"/></svg></span></button>
+  <button data-v="col" aria-label="Collection"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="13" height="17" rx="2"/><path d="M8 7h5M8 11h5"/><path d="M20 6v14a2 2 0 0 1-2 2H8"/></svg></span></button>
+  <button data-v="friends" aria-label="Communauté"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="7" r="2.6"/><path d="M16 12.8c2.6.2 4.4 2 5 4.8"/></svg></span><span id="navBadge" style="display:none"></span></button>
 </nav>
 </div>
 <div class="ov" id="ov"></div>
@@ -938,6 +1047,7 @@ const SB_URL="https://xsijhnctevrwniffealh.supabase.co";
 const SB_KEY="sb_publishable_SxrGtYPx_dmhP923c1AOcA_L-pCAK9Y";
 const EMAIL_DOMAIN="tfcards.app";
 const H=3600000, MAXSTOCK=3;
+const PK_IC='<svg viewBox="0 0 16 22"><path d="M2 1h12l-1 2.5H3z"/><rect x="2.5" y="3.5" width="11" height="17" rx="1.2"/><path d="M6 10l2 3 2-3"/></svg>';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const rIdx=r=>R_ORDER.indexOf(r);
@@ -1008,7 +1118,7 @@ async function onSession(session){
 let promoDone=false;
 async function claimPromos(){if(promoDone)return;promoDone=true;
   try{const {data,error}=await sb.rpc("claim_promos");if(error||!data||!data.length)return;
-    for(const g of data){ov.innerHTML=`<div class="dinfo" style="max-width:320px;text-align:center"><div style="font-size:54px;line-height:1">🎁</div><h2>${esc(g.title)} !</h2><p style="font-size:17px">Cadeau de connexion : <b style="color:var(--gold,#f7a823)">+${g.reward} ${BAG}</b><br>soit ${Math.floor(g.reward/100)} paquets à ouvrir dans la Boutique.</p><button class="btn" id="close">Merci !</button></div>`;
+    for(const g of data){ov.innerHTML=`<div class="dinfo" style="max-width:320px;text-align:center"><h2>${esc(g.title)} !</h2><p style="font-size:17px">Cadeau de connexion : <b style="color:var(--gold,#f7a823)">+${g.reward} ${BAG}</b><br>soit ${Math.floor(g.reward/100)} paquets à ouvrir dans la Boutique.</p><button class="btn" id="close">Merci !</button></div>`;
       ov.classList.add("on");$("#close").onclick=closeOv}
     const m=await rpc("get_me");if(m&&m.id){S.shards=m.shards;renderAll()}
   }catch(e){}}
@@ -1027,6 +1137,7 @@ async function refresh(){
   clockOff=Date.parse(m.now)-Date.now();
   renderAll();
   try{window.combatInit&&combatInit()}catch(e){}
+  loadWonder();
 }
 const now=()=>Date.now()+clockOff;
 
@@ -1048,7 +1159,7 @@ function renderAch(){
 }
 $("#achList").addEventListener("click",async e=>{
   const b=e.target.closest("[data-ach]");if(!b||b.disabled)return;b.disabled=true;
-  try{const g=await rpc("claim_achievement",{p_id:b.dataset.ach});toast(`Succès récupéré : +${g} 🗑️`);await refresh()}catch(err){b.disabled=false}
+  try{const g=await rpc("claim_achievement",{p_id:b.dataset.ach});toast(`Succès récupéré : +${g} déchets`);await refresh()}catch(err){b.disabled=false}
 });
 
 /* ---------- SHOP ---------- */
@@ -1056,11 +1167,13 @@ let refilling=false;
 function renderShop(){
   if(!ME)return;
   $("#shardCount").textContent=S.shards;
-  $("#stockBar").innerHTML=Array.from({length:MAXSTOCK},(_,i)=>`<i class="${i<S.stock?"f":""}"></i>`).join("");
+  $("#stockBar").innerHTML=Array.from({length:MAXSTOCK},(_,i)=>`<i class="${i<S.stock?"f":""}">${PK_IC}</i>`).join("");
+  $("#stockMax").style.visibility=S.stock>=MAXSTOCK?"":"hidden";
+  renderWonderTile();
   $("#openHourly").disabled=FREE_CLOSED||S.stock<1||busy;
   const fc=$("#freeClosed");if(fc)fc.style.display=FREE_CLOSED?"":"none";
   if(FREE_CLOSED)$("#hourlyTimer").textContent="";
-  else if(S.stock>=MAXSTOCK)$("#hourlyTimer").textContent="Stock plein";
+  else if(S.stock>=MAXSTOCK)$("#hourlyTimer").textContent="";
   else{
     const left=Date.parse(S.tick)+(S.next||H)-now();
     $("#hourlyTimer").textContent="+1 dans "+fmt(left);
@@ -1119,7 +1232,7 @@ function renderCol(){
   $("#filters").style.display="";
   $("#colTxt").textContent=`${owned} / ${CARDS.length} cartes · ${Object.keys(S.holo).length} holo`;
   $("#colBar").style.width=(owned/CARDS.length*100)+"%";
-  const fl=[["SETS","Par édition"],["PLAYERS","Par joueur"],["NEW","Récentes"],["OWN","Possédées"],["DUP","Doublons"],...SETS_BY_RAR.map(x=>[x.id,x.short])];
+  const fl=[["SETS","Par édition"],["PLAYERS","Par joueur"],["NEW","Récentes"],["DUP","Doublons"],...SETS_BY_RAR.map(x=>[x.id,x.short])];
   $("#filters").innerHTML=fl.map(([k,l])=>`<button data-f="${k}" class="${filter===k?"on":""}">${l}</button>`).join("");
   let html="";
   if(filter==="SETS"||SET_BY[filter]){
@@ -1151,9 +1264,11 @@ function statsKPI(col,holo,packs){
   return [[packs,"paquets ouverts"],[`${owned}/${CARDS.length}`,"cartes uniques"],[`${done}/${SETS.length}`,"éditions complètes"],[Object.keys(holo).length,"holos"]]
     .map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
 }
+function renderMe(){$("#meAv").innerHTML=avatarHTML(ME,S.pseudo,S.avatar_v,"s");$("#mePseudo").textContent=S.pseudo}
 function renderProf(){
+  renderMe();
   const done=SETS.filter(x=>CARDS.filter(c=>c.set===x.id).every(c=>S.col[c.id])).length;
-  $("#phead").innerHTML=`<div class="avwrap" id="avBtn">${avatarHTML(ME,S.pseudo,S.avatar_v)}<span class="avedit">📷</span></div><div style="flex:1;min-width:0"><h2>${esc(S.pseudo)}</h2><small>Collectionneur depuis le ${new Date(S.created_at).toLocaleDateString("fr-FR")} · ${done} édition${done>1?"s":""} complète${done>1?"s":""}</small></div>`;
+  $("#phead").innerHTML=`<div class="avwrap" id="avBtn">${avatarHTML(ME,S.pseudo,S.avatar_v)}<span class="avedit"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span></div><div style="flex:1;min-width:0"><h2>${esc(S.pseudo)}</h2><small>Collectionneur depuis le ${new Date(S.created_at).toLocaleDateString("fr-FR")} · ${done} édition${done>1?"s":""} complète${done>1?"s":""}</small></div>`;
   $("#avBtn").onclick=()=>{ov.innerHTML=`<div class="dinfo" style="max-width:300px"><div style="display:flex;justify-content:center;margin-bottom:14px">${avatarHTML(ME,S.pseudo,S.avatar_v,"xl")}</div><h2>Photo de profil</h2><p>Elle est visible par tes amis.</p><button class="btn" id="avPick">Choisir une photo</button> ${S.avatar_v>0?'<button class="btn alt" id="avDel">Retirer</button>':''}<div style="margin-top:12px"><button class="btn alt" id="close">Fermer</button></div></div>`;ov.classList.add("on");$("#close").onclick=closeOv;$("#avPick").onclick=()=>{closeOv();pickAvatar()};const d=$("#avDel");if(d)d.onclick=()=>{closeOv();removeAvatar()}};
   const show=S.showcase.map(id=>id&&S.col[id]?id:null);
   $("#vitrine").innerHTML=vitrineHTML(show,S.holo,true);
@@ -1162,7 +1277,7 @@ function renderProf(){
   const byR=R_ORDER.map(r=>{const L=CARDS.filter(c=>c.rar===r);return {r,n:L.reduce((a,c)=>a+rc(c),0),v:L.reduce((a,c)=>a+rc(c)*RAR[c.rar].dup,0)}}).filter(x=>x.n);
   $("#recyR").innerHTML=byR.length>1?byR.map(x=>`<button type="button" class="btn alt sm recyr" data-rr="${x.r}"><span ${rcls(x.r)}>${RAR[x.r].name}</span> ×${x.n} · +${x.v} ${BAG}</button>`).join(""):"";
   $("#dupTxt").innerHTML=dups?`${dups} doublon${dups>1?"s":""} en stock. Garde-les pour les échanges, ou recycle-les contre ${val} ${BAG}.`:"Aucun doublon à recycler pour l'instant.";
-  if(hubN)$("#dupTxt").innerHTML+=` <span style="color:var(--mut)">🔒 ${hubN} carte${hubN>1?"s":""} protégée${hubN>1?"s":""} (proposée${hubN>1?"s":""} dans un échange ou le hub).</span>`;
+  if(hubN)$("#dupTxt").innerHTML+=` <span style="color:var(--mut)">${hubN} carte${hubN>1?"s":""} protégée${hubN>1?"s":""} (proposée${hubN>1?"s":""} dans un échange ou le hub).</span>`;
   $("#recycleAll").disabled=!dups;
   $("#kpis").innerHTML=statsKPI(S.col,S.holo,S.packs);
   $("#rarBars").innerHTML=R_ORDER.filter(r=>CARDS.some(c=>c.rar===r)).map(r=>{const all=CARDS.filter(c=>c.rar===r),o=all.filter(c=>S.col[c.id]).length;
@@ -1174,9 +1289,7 @@ function renderAll(){renderShop();renderLast();renderCol();renderProf()}
 
 /* ---------- OPENING ---------- */
 const ov=$("#ov");
-(function(){const pr=$("#promo");let hid=false;try{hid=sessionStorage.getItem("tf_promo_x")==="1"}catch(e){}
-  if(hid)pr.remove();else{document.body.classList.add("haspromo");
-    $("#promoX").onclick=e=>{e.preventDefault();e.stopPropagation();pr.remove();document.body.classList.remove("haspromo");try{sessionStorage.setItem("tf_promo_x","1")}catch(e){}}}})();
+
 const closeOv=()=>{ov.classList.remove("on");ov.innerHTML=""};
 let LB=[],lbSort="score";
 const LB_SORTS={score:["Score",r=>r.score,r=>`${r.score} pts`],cards:["Cartes",r=>r.distinct_cards*1e4+r.total_cards,r=>`${r.distinct_cards}/${CARDS.length}`],sets:["Éditions",r=>(r.nb_sets||0)*1e4+r.distinct_cards,r=>`${r.nb_sets||0} éd.`],rare:["Raretés",r=>r.nb_u*1e9+r.nb_s*1e6+r.nb_l*1e3+r.nb_m,r=>""]};
@@ -1189,7 +1302,7 @@ function renderLB(){
   document.querySelectorAll("#lbTabs button").forEach(b=>b.classList.toggle("on",b.dataset.k===lbSort));
 }
 async function showLB(){
-  ov.innerHTML=`<div class="dinfo lbbox"><h2>🏆 Classement global</h2><div class="filters" id="lbTabs">${Object.entries(LB_SORTS).map(([k,[l]])=>`<button data-k="${k}">${l}</button>`).join("")}</div><div id="lbList"><p class="note">Chargement…</p></div><p class="note lbhelp">Score : chaque carte différente rapporte selon sa rareté (C 1 · PC 2 · R 4 · É 8 · M 15 · L 30 · S 60 · U 100), +5 par holo.</p><button class="btn alt" id="close">Fermer</button></div>`;
+  ov.innerHTML=`<div class="dinfo lbbox"><h2>Classement global</h2><div class="filters" id="lbTabs">${Object.entries(LB_SORTS).map(([k,[l]])=>`<button data-k="${k}">${l}</button>`).join("")}</div><div id="lbList"><p class="note">Chargement…</p></div><p class="note lbhelp">Score : chaque carte différente rapporte selon sa rareté (C 1 · PC 2 · R 4 · É 8 · M 15 · L 30 · S 60 · U 100), +5 par holo.</p><button class="btn alt" id="close">Fermer</button></div>`;
   ov.classList.add("on");$("#close").onclick=closeOv;
   $("#lbTabs").onclick=e=>{const k=e.target.dataset.k;if(k){lbSort=k;renderLB()}};
   try{LB=await rpc("leaderboard")||[];renderLB()}catch(e){$("#lbList").innerHTML=`<p class="note">Classement indisponible.</p>`}
@@ -1200,7 +1313,7 @@ let HUB=[],hubTab="all",hubMiss=false;
 const rarTag=c=>`<span ${rcls(c.rar)} style="font-weight:700">${RAR[c.rar].name}</span>`;
 async function showHub(tab){
   if(tab)hubTab=tab;
-  ov.innerHTML=`<div class="fview"><div class="phead"><div style="flex:1"><h2>🔄 Hub d'échange</h2><small>Les cartes que les joueurs proposent à l'échange. Fais une offre, le joueur l'accepte ou la refuse dans ses échanges.</small></div><button class="btn alt sm" id="close">✕</button></div>
+  ov.innerHTML=`<div class="fview"><div class="phead"><div style="flex:1"><h2>Hub d'échange</h2><small>Les cartes que les joueurs proposent à l'échange. Fais une offre, le joueur l'accepte ou la refuse dans ses échanges.</small></div><button class="btn alt sm" id="close">✕</button></div>
     <div class="ovact" style="justify-content:center;margin:12px 0"><button class="btn" id="hubNew">＋ Mettre une carte dans le hub</button></div>
     <div class="filters"><button data-h="all" class="${hubTab==="all"?"on":""}">Annonces</button><button data-h="mine" class="${hubTab==="mine"?"on":""}">Mes annonces</button>${hubTab==="all"?`<button id="hubMiss" class="${hubMiss?"on":""}">Qui me manquent</button>`:""}</div>
     <div id="hubList"><p class="note">Chargement…</p></div></div>`;
@@ -1269,11 +1382,11 @@ async function hubOffer(l){
     doneLabel:{text:"Envoyer l'offre"},
     onDone:async sel=>{try{await rpc("listing_offer",{p_id:l.id,p_give:Object.entries(sel).map(([id,qty])=>({id,qty}))});toast("Offre envoyée à "+l.pseudo);SOCIAL.names[l.user_id]=l.pseudo;loadSocial();showHub("all")}catch(e){showHub("all")}}});
 }
-$("#hubBtn").onclick=()=>showHub("all");
+$("#hubBtn").onclick=showTrades;
 /* ---------- STATS GLOBALES ---------- */
 const fmtN=n=>Number(n||0).toLocaleString("fr-FR");
 async function showStats(){
-  ov.innerHTML=`<div class="fview"><div class="phead"><div style="flex:1"><h2>📊 Stats du jeu</h2><small>Tous les joueurs, depuis le lancement</small></div><button class="btn alt sm" id="close">✕</button></div><div id="stBody"><p class="note">Chargement…</p></div></div>`;
+  ov.innerHTML=`<div class="fview"><div class="phead"><div style="flex:1"><h2>Stats du jeu</h2><small>Tous les joueurs, depuis le lancement</small></div><button class="btn alt sm" id="close">✕</button></div><div id="stBody"><p class="note">Chargement…</p></div></div>`;
   ov.classList.add("on");ov.scrollTop=0;$("#close").onclick=closeOv;
   let d;try{d=await rpc("global_stats")}catch(e){$("#stBody").innerHTML=`<p class="note">Stats indisponibles.</p>`;return}
   if(!d){$("#stBody").innerHTML=`<p class="note">Stats indisponibles.</p>`;return}
@@ -1443,7 +1556,7 @@ function showDetail(id){
   ov.innerHTML=`<div class="detail">${tiltCard(cardHTML(c,{holo:!!S.holo[id],locked:!n}),cface?cardHTML(c,{holo:!!S.holo[id],champFace:true}):"")}</div>
     <div class="dinfo"><h2>${esc(cName(c,!n))}</h2>
     <p>${infoLine(c)}${n&&c.champ?`<br>Champion : <b>${esc(c.champ)}</b>`:""}${cface?`<br><small>Touche la carte pour voir la face champion</small>`:""}<br>${RAR[c.rar].name}${n?` · possédée ×${n}`:""}${S.holo[id]?" · ✨ holo":""}</p>${c.rar==="S"?`<p class="note" id="sstock">Édition limitée : 3 exemplaires seulement.</p>`:""}
-    ${n?`<button class="btn" id="vit">${S.showcase.includes(id)?"★ En vitrine":"Mettre en vitrine"}</button> ${n>(1+(S.listed&&S.listed.has(id)?1:0)+((S.inTrade||{})[id]||0))?`<button class="btn alt" id="recy">Recycler 1 doublon (+${RAR[c.rar].dup} ${BAG})</button>`:n>1?`<p class="note">🔒 Doublon réservé (échange en attente ou hub)</p>`:""}`
+    ${n?`<button class="btn" id="vit">${S.showcase.includes(id)?"En vitrine":"Mettre en vitrine"}</button> ${n>(1+(S.listed&&S.listed.has(id)?1:0)+((S.inTrade||{})[id]||0))?`<button class="btn alt" id="recy">Recycler 1 doublon (+${RAR[c.rar].dup} ${BAG})</button>`:n>1?`<p class="note">Doublon réservé (échange en attente ou hub)</p>`:""}`
       :c.rar==="U"?`<p class="note" id="uowner">Exemplaire unique : une seule personne peut l'avoir.</p>`:`<p class="note">Pas encore obtenue : ouvre des paquets ou échange-la avec un ami.</p>`}
     <button class="btn alt" id="close">Fermer</button>
     ${vers.length>1?`<div class="sect">${esc(c.name)} : ${vers.filter(v=>S.col[v.id]).length}/${vers.length} versions</div>
@@ -1524,19 +1637,33 @@ function renderFriends(){
   const b=$("#navBadge");b.textContent=n;b.style.display=n?"":"none";
   let h="";
   if(inReq.length)h+=`<div class="sect">Demandes d'ami reçues</div>${inReq.map(f=>`<div class="frow">${avatarHTML(f.id,f.pseudo,f.avatar_v,"s")}<b>${esc(f.pseudo)}</b><span style="flex:1"></span><button class="btn sm" data-fa="${f.id}">Accepter</button><button class="btn alt sm" data-fd="${f.id}">✕</button></div>`).join("")}`;
-  if(inT.length)h+=`<div class="sect">Échanges reçus</div>${inT.map(tradeHTML).join("")}`;
-  if(outT.length)h+=`<div class="sect">Échanges envoyés</div>${outT.map(tradeHTML).join("")}`;
+  const tb=$("#tradeBadge");tb.textContent=inT.length;tb.style.display=inT.length?"":"none";
   h+=`<details class="frdet" id="frDet"${frOpen?" open":""}><summary class="sect">Mes amis (${friends.length})<span class="frchev">▾</span></summary>`;
   h+=friends.length?friends.map(f=>`<div class="frow click" data-fp="${f.id}">${avatarHTML(f.id,f.pseudo,f.avatar_v,"s")}<div style="flex:1;min-width:0"><b>${esc(f.pseudo)}</b><small>${f.uniques}/${CARDS.length} cartes</small></div><span class="chev">›</span></div>`).join("")
     :`<p class="note">Ajoute tes potes avec leur pseudo pour voir leur collection et échanger des cartes.</p>`;
   h+=`</details>`;
   if(outReq.length)h+=`<div class="sect">Demandes envoyées</div>${outReq.map(f=>`<div class="frow">${avatarHTML(f.id,f.pseudo,f.avatar_v,"s")}<b>${esc(f.pseudo)}</b><span style="flex:1"></span><small>en attente</small><button class="btn alt sm" data-fr="${f.id}">Annuler</button></div>`).join("")}`;
-  if(hist.length)h+=`<div class="sect">Historique des échanges</div>${hist.map(tradeHTML).join("")}`;
   $("#friendList").innerHTML=h;
+  if(ov.classList.contains("on")&&$("#trList"))drawTrades();
   const d=$("#frDet");if(d)d.addEventListener("toggle",()=>{frOpen=d.open});
 }
 async function act(fn){try{await fn();await Promise.all([loadSocial(),refresh()])}catch(e){}}
-$("#friendList").addEventListener("click",e=>{
+function drawTrades(){
+  const T=SOCIAL.trades||[], inT=T.filter(t=>t.status==="pending"&&t.to_user===ME), outT=T.filter(t=>t.status==="pending"&&t.from_user===ME), hist=T.filter(t=>t.status!=="pending").slice(0,10);
+  let h="";
+  if(inT.length)h+=`<div class="sect">Échanges reçus</div>${inT.map(tradeHTML).join("")}`;
+  if(outT.length)h+=`<div class="sect">Échanges envoyés</div>${outT.map(tradeHTML).join("")}`;
+  if(hist.length)h+=`<div class="sect">Historique</div>${hist.map(tradeHTML).join("")}`;
+  $("#trList").innerHTML=h||`<p class="note">Aucun échange pour l'instant. Propose une carte depuis la collection d'un ami, ou passe par le hub.</p>`;
+}
+function showTrades(){
+  ov.innerHTML=`<div class="fview"><div class="phead"><div style="flex:1"><h2>Échanges</h2><small>Tes propositions et celles de tes amis</small></div><button class="btn alt sm" id="close">Fermer</button></div>
+    <button class="btn" id="goHub" type="button" style="width:100%;margin:12px 0 4px">Hub d'échange</button><div id="trList"></div></div>`;
+  ov.classList.add("on");ov.scrollTop=0;$("#close").onclick=closeOv;$("#goHub").onclick=()=>showHub("all");
+  $("#trList").addEventListener("click",friendClick);drawTrades();
+}
+$("#friendList").addEventListener("click",e=>friendClick(e));
+function friendClick(e){
   const d=e.target.closest("[data-fa],[data-fd],[data-fr],[data-fp],[data-acc],[data-dec],[data-can],.tc");if(!d)return;
   const ds=d.dataset;
   if(ds.fa)act(()=>rpc("friend_respond",{p_other:ds.fa,p_accept:true}).then(()=>toast("Ami ajouté !")));
@@ -1547,7 +1674,7 @@ $("#friendList").addEventListener("click",e=>{
   else if(ds.dec)act(()=>rpc("trade_respond",{p_trade:+ds.dec,p_accept:false}));
   else if(ds.can)act(()=>rpc("trade_cancel",{p_trade:+ds.can}));
   else if(d.classList.contains("tc"))zoomCard(d.dataset.id);
-});
+}
 let ALLP=null,ALLP_T=0;
 async function loadAllP(){if(ALLP&&Date.now()-ALLP_T<60000)return ALLP;const {data}=await sb.from("profiles").select("id,pseudo,avatar_v");ALLP=data||[];ALLP_T=Date.now();return ALLP}
 async function renderSugg(){
@@ -1642,13 +1769,86 @@ function tradeBuilder(F){
   ov.classList.add("on");draw();ov.scrollTop=0;
 }
 
+/* ---------- TOP 3 (Communauté) ---------- */
+let TOP3_T=0;
+async function loadTop3(){
+  if(Date.now()-TOP3_T<60000)return;TOP3_T=Date.now();
+  try{
+    const lb=(await rpc("leaderboard")||[]).sort((a,b)=>b.score-a.score).slice(0,3);
+    const {data}=await sb.from("profiles").select("id,showcase").in("id",lb.map(x=>x.id));
+    const sc=Object.fromEntries((data||[]).map(p=>[p.id,p.showcase||[]]));
+    $("#top3").innerHTML=lb.map((p,i)=>`<div class="t3 r${i+1}" data-fp="${p.id}"><div class="t3h"><span class="rk">${i+1}</span>${avatarHTML(p.id,p.pseudo,p.avatar_v,"s")}<b>${esc(p.pseudo)}</b><span class="pts">${p.score.toLocaleString("fr-FR")} pts</span></div>
+      <div class="t3v">${(sc[p.id].concat([null,null,null]).slice(0,3)).map(id=>`<div class="t3c">${id&&BY_ID[id]?cardHTML(BY_ID[id],{}):`<div class="empty"></div>`}</div>`).join("")}</div></div>`).join("")||`<p class="note">Pas encore de classement.</p>`;
+    $("#top3").querySelectorAll("[data-fp]").forEach(el=>el.onclick=()=>el.dataset.fp===ME?switchTab("prof"):showFriend(el.dataset.fp));
+  }catch(e){TOP3_T=0;$("#top3").innerHTML=`<p class="note">Classement indisponible.</p>`}
+}
+
+/* ---------- PIOCHE MIRACLE ---------- */
+let W={stock:3,tick:null,packs:[],open:true},W_T=0;
+const W_MS=6*H;
+function renderWonderTile(){
+  const el=$("#wonderTxt");if(!el)return;
+  if(!W.tick)return;
+  const hm=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/H),m=Math.ceil(ms%H/60000);return (h?h+" h ":"")+m+" min"};
+  el.textContent=W.stock>=3?"3 pioches · MAX":`${W.stock}/3 · +1 dans ${hm(Date.parse(W.tick)+W_MS-now())}`;
+  const ws=$("#wStock");if(ws){ws.innerHTML=Array.from({length:3},(_,i)=>`<i class="${i<W.stock?"f":""}">${PK_IC}</i>`).join("");
+    $("#wMax").style.visibility=W.stock>=3?"":"hidden";$("#wTimer").textContent=W.stock>=3?"":"+1 dans "+fmt(Date.parse(W.tick)+W_MS-now())}
+}
+async function loadWonder(force){
+  if(!ME)return;
+  if(!force&&Date.now()-W_T<20000){drawWonder();return}
+  try{const r=await rpc("wonder_list");W=r;W_T=Date.now();drawWonder()}catch(e){}
+}
+function drawWonder(){
+  renderWonderTile();
+  const L=$("#wList");if(!L)return;
+  L.innerHTML=W.packs.length?W.packs.map(p=>`<button class="wpack" data-w="${p.id}" type="button"><div class="wh">${avatarHTML(p.owner,p.pseudo,p.avatar_v,"s")}<b>${esc(p.pseudo)}</b></div>
+    <div class="wfan">${p.cards.filter(c=>BY_ID[c.id]).map((c,i)=>`<div class="wc" style="--i:${i}">${cardHTML(BY_ID[c.id],{})}</div>`).join("")}</div></button>`).join("")
+    :`<p class="note">Aucun paquet disponible pour l'instant : reviens quand d'autres joueurs auront ouvert des paquets.</p>`;
+  L.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>wonderPick(W.packs.find(p=>p.id==b.dataset.w)));
+}
+function wonderPick(p){
+  if(!W.open){toast("La pioche miracle ouvre le 14 décembre.");return}
+  if(W.stock<1){toast("Plus de pioche : la prochaine arrive dans "+fmt(Date.parse(W.tick)+W_MS-now()));return}
+  const cards=p.cards.filter(c=>BY_ID[c.id]);
+  ov.innerHTML=`<div class="wstage"><h2>Paquet de ${esc(p.pseudo)}</h2><p class="note" id="wHint">Mémorise bien…</p>
+    <div class="wgrid" id="wGrid">${cards.map((c,i)=>`<div class="wf" data-i="${i}"><div class="wfi"><div class="wfa">${cardHTML(BY_ID[c.id],{})}</div><div class="wfb"></div></div></div>`).join("")}</div>
+    <div class="ovact"><button class="btn alt" id="close">Annuler</button></div></div>`;
+  ov.classList.add("on");$("#close").onclick=closeOv;
+  const grid=$("#wGrid"),slots=[...grid.children];let busyW=false;
+  setTimeout(()=>{slots.forEach(el=>el.classList.add("down"));
+    setTimeout(()=>{grid.classList.add("shuffle");setTimeout(()=>{grid.classList.remove("shuffle");$("#wHint").textContent="Choisis une carte";
+      slots.forEach(el=>el.onclick=async()=>{
+        if(busyW)return;busyW=true;$("#close").disabled=true;
+        try{
+          const r=await rpc("wonder_pick",{p_pack:p.id});
+          const rest=r.cards.map(c=>c.id);rest.splice(r.index,1);
+          el.querySelector(".wfa").innerHTML=cardHTML(BY_ID[r.id],{});el.classList.add("got");el.classList.remove("down");
+          $("#wHint").innerHTML=`Tu pioches <b>${esc(BY_ID[r.id].name)}</b>${r.isNew?' <span class="newb">NOUVEAU</span>':""}`;
+          setTimeout(()=>{let k=0;slots.filter(x=>x!==el).forEach(x=>{const id=rest[k++];if(BY_ID[id])x.querySelector(".wfa").innerHTML=cardHTML(BY_ID[id],{});x.classList.add("rest");x.classList.remove("down")})},900);
+          $("#close").textContent="Super";$("#close").disabled=false;$("#close").onclick=()=>{closeOv();W_T=0;loadWonder(true);refresh()};
+        }catch(e){busyW=false;$("#close").disabled=false}
+      })},900)},450)},1400);
+}
+setInterval(()=>{if(ME&&W.tick)renderWonderTile()},1000);
+
 /* ---------- NAV / EVENTS ---------- */
+let curTab="shop",lastTab="shop";
 function switchTab(v){
-  document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x.dataset.v===v));
+  if(v==="last")v=lastTab;
+  if(v!=="prof")lastTab=v;curTab=v;
+  const navV={store:"shop",wonder:"shop",prof:""}[v]??v;
+  document.querySelectorAll("nav.tabs button").forEach(x=>x.classList.toggle("on",x.dataset.v===navV));
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));
   scrollTo(0,0);
-  if(v==="friends")loadSocial();
+  if(v==="friends"){loadSocial();loadTop3()}
+  if(v==="wonder")loadWonder();
 }
+document.addEventListener("click",e=>{const b=e.target.closest("[data-back]");if(b&&b.closest("main")&&!b.closest("#v-combat"))switchTab(b.dataset.back)});
+$("#meBtn").onclick=()=>switchTab("prof");
+$("#goStore").onclick=()=>switchTab("store");
+$("#goWonder").onclick=()=>switchTab("wonder");
+$("#ratesBtn").onclick=()=>{const r=$("#ratesBox");r.style.display=r.style.display==="none"?"":"none";if(r.style.display==="")r.scrollIntoView({behavior:"smooth",block:"nearest"})};
 document.querySelectorAll("nav.tabs button").forEach(b=>b.onclick=()=>switchTab(b.dataset.v));
 $("#openHourly").onclick=()=>openPack("hourly");
 $("#buyClassic").onclick=()=>openPack("classic");
@@ -1658,13 +1858,13 @@ document.addEventListener("click",e=>{const s=e.target.closest("main .slot");if(
 $("#recyR").addEventListener("click",async e=>{
   const b=e.target.closest("[data-rr]");if(!b||b.disabled)return;const r=b.dataset.rr;
   document.querySelectorAll("#recyR button").forEach(x=>x.disabled=true);
-  try{const g=await rpc("recycle_all",{p_rar:r});await refresh();toast(`${RAR[r].name} recyclées : +${g} 🗑️`)}
+  try{const g=await rpc("recycle_all",{p_rar:r});await refresh();toast(`${RAR[r].name} recyclées : +${g} déchets`)}
   catch(err){}finally{renderProf()}
 });
 $("#recycleAll").addEventListener("click",async e=>{
   const b=e.currentTarget;if(b.disabled)return;
   b.disabled=true;b.textContent="Recyclage…";
-  try{const g=await rpc("recycle_all");await refresh();toast(`Doublons recyclés : +${g} 🗑️`)}
+  try{const g=await rpc("recycle_all");await refresh();toast(`Doublons recyclés : +${g} déchets`)}
   catch(err){$("#dupTxt").textContent="Erreur : "+((err&&err.message)||err)}
   finally{b.textContent="Recycler tous les doublons";renderProf()}
 });
@@ -1756,7 +1956,7 @@ async function qAnswer(i,el){
   if(r.done){
     QZP=null;
     qov().innerHTML=`<div class="qz"><h2>Quiz terminé !</h2><div class="big">${r.score} / ${r.n}</div>
-      <p>${r.reward>0?`Tu gagnes <b style="color:var(--txt)">${r.reward} déchets</b> 🗑️`:"Pas de sans-faute, pas de récompense cette fois…"}</p>
+      <p>${r.reward>0?`Tu gagnes <b style="color:var(--txt)">${r.reward} déchets</b>`:"Pas de sans-faute, pas de récompense cette fois…"}</p>
       <div class="ovact"><button class="btn" id="qOk">Fermer</button></div></div>`;
     document.getElementById("qOk").onclick=()=>{qClose();refresh()};
   }else{QZP.step=r.step;qShow()}
@@ -1777,6 +1977,6 @@ function qAbandon(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)qAbandon()});
 window.addEventListener("pagehide",qAbandon);
 </script>
-<script src="combat.js?v=6"></script>
+<script src="combat.js?v=7"></script>
 </body>
 </html>

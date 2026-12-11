@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "4";
+const VERSION = "5";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -13,6 +13,15 @@ const ROLE_DE = ["au top", "en jungle", "au mid", "en ADC", "en support"];
 const TURN_MS = 30000;
 const ROSTERS = ["nt1", "nt2", "nt3", "nt4", "nt5", "nt6", "ntpo", "ga", "lyon", "moon", "ouat", "tfnx", "2r2t", "basr", "bb"];
 const SKILL: Record<string, number> = { C: 0.35, R: 0.55, P: 0.7, E: 0.85 };
+// Mode histoire (Mathieu, 11/12) : 4 chapitres, difficulté croissante, chaque combat se débloque en battant le précédent.
+const STORY = [
+  { name: "Noob City", diff: "Facile", skill: 0.3, sets: ["tfnx", "moon", "2r2t", "bb", "ouat"] },
+  { name: "Raccoon City", diff: "Moyen", skill: 0.5, sets: ["nt1", "nt2", "nt3", "nt4", "nt5", "basr"] },
+  { name: "LAN", diff: "Difficile", skill: 0.7, sets: ["ga", "lyon"] },
+  { name: "Nexus Tour", diff: "GLHF", skill: 0.9, sets: ["nt6", "ntpo"] },
+];
+const STORY_ORDER = STORY.flatMap((c) => c.sets);
+const storySkill = (set: string) => STORY.find((c) => c.sets.includes(set))?.skill ?? 0.5;
 const PASSIVE: Record<string, string> = { "ceo-toto": "dice", "signed-toto": "dice", "ceo-vincc": "ban5", "signed-vincc": "ban5", "ceo-momo": "swap", "signed-momo": "swap" };
 const REWARD = { solo: 25, daily: 30, challenge: [0, 0, 5, 10, 25, 50, 100] }; // challenge : par nombre de victoires sur 6
 
@@ -212,11 +221,11 @@ function simulate(st: any, r: any, blueWin: boolean, pBlue: number) {
   const de = (n: string) => (/^[AEIOUYÉÈ]/i.test(n) ? "d'" : "de ") + n; // « l'équipe d'Aurora »
   const jit = (p: number[], d = 4) => [Math.round(p[0] + (rnd() - 0.5) * d), Math.round(p[1] + (rnd() - 0.5) * d)];
   const LANE_DE = ["au top", "dans la jungle", "au mid", "en bot", "en bot"];
-  const killEv = (t: number, s: string, killers: number[], victims: number[], at: number[], label = "") => {
+  const killEv = (t: number, s: string, killers: number[], victims: number[], at: number[], label = "", hidden = false) => {
     const o = other(s); k[s] += victims.length;
     const v = victims.map((x) => nm(o, x)), a = killers.map((x) => nm(s, x));
     ev.push({ t, type: "kill", side: s, x: at[0], y: at[1], actors: killers.map((x) => roles[s][x]), victims: victims.map((x) => roles[o][x]),
-      text: label || `${a[0]}${a.length > 1 ? ` et ${a[1]}` : ""} ${a.length > 1 ? "éliminent" : "élimine"} ${v.join(", ")}` });
+      text: label || `${a[0]}${a.length > 1 ? ` et ${a[1]}` : ""} ${a.length > 1 ? "éliminent" : "élimine"} ${v.join(", ")}`, hidden });
   };
   // first blood : plus probable dans la voie la plus déséquilibrée
   const lanes = [0, 2, 3], wts = lanes.map((l) => 1 + Math.abs(adv[l]));
@@ -227,20 +236,21 @@ function simulate(st: any, r: any, blueWin: boolean, pBlue: number) {
     const kil = fl === 3 ? [3, 4] : gank ? [fl, 1] : [fl]; killEv(t, s, kil.slice(0, fl === 3 ? 1 + (rnd() < .5 ? 1 : 0) : kil.length), [fl === 3 ? 3 : fl], jit(LANE_PT[fl]));
     ev[ev.length - 1].text = `First blood ${LANE_DE[fl]} ! ` + ev[ev.length - 1].text; void o; }
   // escarmouches de début de partie
-  for (let i = 0, n = ri(2, 4); i < n; i++) { const t = ri(tFB + 1, 14), l = [0, 2, 3, 1][ri(0, 3)], s = side(t, l === 1 ? 0 : adv[l] * 0.03);
-    const at = l === 1 ? jit(rnd() < 0.5 ? [33, 64] : [64, 35], 8) : jit(LANE_PT[l]); killEv(t, s, l === 1 ? [1] : [l, 1], [l === 4 ? 4 : l], at); }
+  // (on ne les montre pas : elles font juste monter le score de kills)
+  for (let i = 0, n = ri(5, 9); i < n; i++) { const t = ri(tFB + 1, 28), l = [0, 2, 3, 1][ri(0, 3)], s = side(t, l === 1 ? 0 : adv[l] * 0.03);
+    const at = l === 1 ? jit(rnd() < 0.5 ? [33, 64] : [64, 35], 8) : jit(LANE_PT[l]); killEv(t, s, l === 1 ? [1] : [l, 1], [l === 4 ? 4 : l], at, "", true); }
   // objectifs
   const drag = (t: number) => { const s = side(t); ev.push({ t, type: "dragon", side: s, x: 67, y: 70, actors: [1, 3, 4].map((ro) => roles[s][ro]), text: `Dragon pour ${nm(s, 1)} et son équipe` }); };
   drag(ri(6, 7)); drag(ri(12, 13));
   { const t = ri(8, 10), s = side(t); ev.push({ t, type: "herald", side: s, x: 33, y: 30, actors: [0, 1, 2].map((ro) => roles[s][ro]), text: `Héraut pris par ${nm(s, 1)}` });
     ev.push({ t: t + 2, type: "tower", side: s, x: s === "B" ? 60 : 40, y: s === "B" ? 40 : 60, actors: [1, 2].map((ro) => roles[s][ro]), text: `Le Héraut fait tomber la tour du mid` }); }
-  for (let i = 0, n = ri(2, 3); i < n; i++) { const t = ri(13, 18), s = side(t), l = [0, 2, 3][ri(0, 2)], o = other(s);
+  for (let i = 0, n = 1; i < n; i++) { const t = ri(13, 16), s = side(t), l = [0, 3][ri(0, 1)], o = other(s);
     const at = l === 0 ? (o === "R" ? [30, 10] : [10, 70]) : l === 2 ? (o === "R" ? [62, 38] : [38, 62]) : (o === "R" ? [90, 30] : [70, 90]);
     ev.push({ t, type: "tower", side: s, x: at[0], y: at[1], actors: [l, l === 3 ? 4 : 1].map((ro) => roles[s][ro]), text: `Tour ${l === 0 ? "du top" : l === 2 ? "du mid" : "du bot"} détruite par ${nm(s, l)}` }); }
   drag(ri(18, 19));
   // teamfight de milieu de partie
   { const t = ri(20, 22), s = side(t), o = other(s), dead = [0, 1, 2, 3, 4].sort(() => rnd() - 0.5).slice(0, ri(2, 4));
-    if (rnd() < 0.6) killEv(t, o, [ri(0, 4)], [ri(0, 4)], jit([60, 42], 6));
+    if (rnd() < 0.6) killEv(t, o, [ri(0, 4)], [ri(0, 4)], jit([60, 42], 6), "", true);
     killEv(t, s, [2, 3], dead, jit([58, 44], 6), `Teamfight à la rivière gagné par l'équipe ${de(nm(s, 2))} (${dead.length} kills)`); }
   // Nashor puis fin de partie
   const tb = ri(24, 27), sb = rnd() < 0.85 ? W : L;
@@ -248,13 +258,15 @@ function simulate(st: any, r: any, blueWin: boolean, pBlue: number) {
   if (sb === L) { const t = tb + 2; killEv(t, W, [2, 3], [0, 1, 2].slice(0, ri(2, 3)), jit([50, 50], 8), `Le Nashor ne suffit pas : l'équipe ${de(nm(W, 2))} gagne le combat suivant`); }
   const base = W === "B" ? [88, 12] : [12, 88], te = tb + ri(4, 7);
   ev.push({ t: te - 2, type: "tower", side: W, x: W === "B" ? 80 : 20, y: W === "B" ? 20 : 80, actors: [0, 1, 2, 3, 4].map((ro) => roles[W][ro]), text: `Inhibiteur détruit` });
-  { const dead = [0, 1, 2, 3, 4].sort(() => rnd() - 0.5).slice(0, ri(3, 5)); if (rnd() < 0.5) killEv(te - 1, L, [ri(0, 4)], [ri(0, 4)], jit(base, 6));
-    killEv(te - 1, W, [3, 2], dead, jit(base, 6), `Ace${dead.length === 5 ? " !" : ""} : l'équipe ${de(nm(W, 3))} remporte le dernier teamfight`); }
+  { const dead = [0, 1, 2, 3, 4]; if (rnd() < 0.5) killEv(te - 1, L, [ri(0, 4)], [ri(0, 4)], jit(base, 6), "", true);
+    killEv(te - 1, W, [3, 2], dead, jit(base, 6), `Ace ! L'équipe ${de(nm(W, 3))} remporte le dernier teamfight`); }
   ev.push({ t: te, type: "nexus", side: W, x: base[0], y: base[1], actors: [0, 1, 2, 3, 4].map((ro) => roles[W][ro]), text: `Nexus détruit !` });
   ev.sort((a, b) => a.t - b.t);
   // score cumulé
   const sc = { B: 0, R: 0 }; for (const e of ev) { if (e.type === "kill") sc[e.side as "B" | "R"] += e.victims.length; e.k = { B: sc.B, R: sc.R }; }
-  return { len: te, events: ev, blue: roles.B, red: roles.R, blueWin };
+  // seuls les temps forts sont joués : first blood, objectifs, teamfights, ace, Nexus
+  const shown = ev.filter((e) => !e.hidden).map((e) => { delete e.hidden; return e; });
+  return { len: te, events: shown, blue: roles.B, red: roles.R, blueWin };
 }
 
 // ---------- résultat ----------
@@ -407,6 +419,10 @@ async function handle(uid: string, b: any) {
       return {
         deck, passives: PASSIVE, rewards: REWARD,
         solo: ROSTERS.map((s) => ({ set: s, name: SETS[s]?.short, rar: SETS[s]?.rar, beaten: keys.has("solo:" + s) })),
+        story: STORY.map((c) => ({ name: c.name, diff: c.diff, fights: c.sets.map((s) => {
+          const i = STORY_ORDER.indexOf(s);
+          return { set: s, name: SETS[s]?.short, beaten: keys.has("solo:" + s), open: i === 0 || keys.has("solo:" + STORY_ORDER[i - 1]) };
+        }) })),
         daily: { played: !!daily.data?.length, win: daily.data?.[0]?.win ?? null },
         challenge: { run: run.data?.[0] || null, rewardedToday: keys.has("challenge:" + day), opps: run.data?.[0]?.opps || null },
         current: cur.data?.[0] || null,
@@ -422,8 +438,13 @@ async function handle(uid: string, b: any) {
       const { data: cur } = await sb.from("combat_matches").select("*").eq("user_id", uid).eq("status", "playing").limit(1);
       if (cur?.length) fail("Tu as déjà un combat en cours.");
       if (b.mode === "solo") {
-        if (!ROSTERS.includes(b.set)) fail("Roster inconnu.");
-        return await newMatch(uid, "solo", b.set, SETS[b.set].short, rosterScript(b.set).team, SKILL[SETS[b.set].rar] || 0.5, null, rosterScript(b.set));
+        if (!STORY_ORDER.includes(b.set)) fail("Roster inconnu.");
+        const i = STORY_ORDER.indexOf(b.set);
+        if (i > 0) {
+          const { data: prev } = await sb.from("combat_rewards").select("key").eq("user_id", uid).eq("key", "solo:" + STORY_ORDER[i - 1]).limit(1);
+          if (!prev?.length) fail("Bats d'abord le combat précédent du mode histoire.");
+        }
+        return await newMatch(uid, "solo", b.set, SETS[b.set].short, rosterScript(b.set).team, storySkill(b.set), null, rosterScript(b.set));
       }
       if (b.mode === "daily") {
         const { data: done } = await sb.from("combat_matches").select("id").eq("user_id", uid).eq("mode", "daily").eq("day", day).limit(1);

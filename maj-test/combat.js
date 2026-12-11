@@ -104,25 +104,59 @@
     const d = HOME.deck, n = d.cards.length;
     const okDeck = n >= 15 && n <= 20;
     const ch = HOME.challenge, run = ch.run;
-    el.innerHTML = `<div class="vban"><h2>Combat</h2><i>⚔️</i></div>
-      ${HOME.current ? `<div class="cmode" style="border-color:var(--gold)"><h3 class="disp">Combat en cours</h3><p>Reprends là où tu t'étais arrêté.</p><button class="btn" id="cResume">Reprendre</button></div>` : ""}
-      <div class="cmode"><h3 class="disp">⚔️ Ton deck</h3><p>${okDeck ? `${n} cartes${d.special ? ` · carte spéciale : ${esc(C(d.special).name)} (${PASSIVE_TXT[HOME.passives[d.special]]})` : ""}` : "Compose un deck de 15 à 20 cartes League of Legends (au moins 2 par poste) pour jouer."}</p>
-        <button class="btn${okDeck ? " alt" : ""}" id="cDeck">${okDeck ? "Modifier le deck" : "Créer mon deck"}</button></div>
-      <div class="cmode"><h3 class="disp">🛡️ Solo · Affronte les rosters</h3><p>La compo du roster est déjà faite (ses 5 titulaires) et il n'y a pas de bans : choisis tes 5 champions avec ta main. Bats chaque roster une première fois pour gagner ${HOME.rewards.solo} déchets.</p>
-        <div class="rgrid">${HOME.solo.map(r => `<button class="rbtn${r.beaten ? " ok" : ""}" data-set="${r.set}">${esc(r.name || r.set)}<small>${r.beaten ? "✓ battu" : RAR_TXT[r.rar] || ""}</small></button>`).join("")}</div></div>
-      <div class="cmode"><h3 class="disp">📅 Combat du jour</h3><p>Ton deck contre l'équipe du jour, la même pour tout le monde. Un essai par jour · victoire = ${HOME.rewards.daily} déchets.</p>
-        <div class="cbar">Composition cachée : 5 champions, dans un ordre de pick fixé selon ton side.</div>
-        <div style="margin-top:10px">${HOME.daily.played ? `<span class="cbar">${HOME.daily.win === true ? "✅ Gagné aujourd'hui !" : HOME.daily.win === false ? "❌ Perdu aujourd'hui. Reviens demain !" : "Combat du jour en cours."}</span>` : `<button class="btn" id="cDaily">Jouer</button>`}</div></div>
-      <div class="cmode"><h3 class="disp">🏆 Challenge · Nexus Tour</h3><p>6 matchs à la suite contre des rosters (compo déjà faite, pas de bans), de plus en plus durs. Récompense une fois par jour, au premier run terminé : 6-0 = 100 · 5-1 = 50 · 4-2 = 25 · 3-3 = 10 · 2-4 = 5 déchets.</p>
-        ${run ? `<div class="cbar">Run en cours : match <b>${run.stage + 1}/6</b> · <b>${run.wins}</b> victoire${run.wins > 1 ? "s" : ""} · <b>${run.losses}</b> défaite${run.losses > 1 ? "s" : ""} · prochain adversaire <b>${esc(SET_BY[run.opps[run.stage]]?.short || "")}</b></div>` : ""}
-        <div class="cbar" style="margin-top:4px">${ch.rewardedToday ? "Récompense du jour déjà touchée : tu peux rejouer pour le plaisir." : "Récompense du jour encore disponible."}</div>
-        <div style="margin-top:10px"><button class="btn" id="cChal">${run ? "Match suivant" : "Lancer un run"}</button></div></div>`;
+    drawHome();
+  }
+  // trois écrans : accueil (deck, solo, en ligne) → solo (combat du jour, challenge, histoire) → histoire (chapitres)
+  let page = "home";
+  const IC = {
+    deck: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="11" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/></svg>',
+    solo: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/></svg>',
+    online: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 3 2.6 15 0 18M12 3c-2.6 3-2.6 15 0 18"/></svg>',
+    day: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    chal: '<svg viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4M12 13v4M8 21h8M9 17h6"/></svg>',
+    story: '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></svg>',
+    lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+    back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  };
+  function drawHome() {
+    const el = $("#v-combat");
+    const d = HOME.deck, n = d.cards.length, okDeck = n >= 15 && n <= 20;
+    const ch = HOME.challenge, run = ch.run;
     const need = f => () => { if (!okDeck) { toast("Crée d'abord ton deck."); return openDeck(); } f(); };
-    $("#cDeck").onclick = openDeck;
+    const go = p => { page = p; drawHome(); scrollTo(0, 0); };
+    const head = (t, back) => `<div class="vtitle">${back ? `<button class="vback" data-back="${back}" aria-label="Retour">${IC.back}</button>` : ""}<h2>${t}</h2></div>`;
+    const cur = HOME.current ? `<div class="cmode cur"><h3 class="disp">Combat en cours</h3><p>Reprends là où tu t'étais arrêté.</p><button class="btn" id="cResume">Reprendre</button></div>` : "";
+    if (page === "home") {
+      el.innerHTML = head("Combat") + cur + `
+        <button class="mtile" id="cDeck"><span class="mi">${IC.deck}</span><span class="mt"><b>Mon deck</b><small>${okDeck ? `${n} cartes${d.special ? ` · ${esc(C(d.special).name)}` : ""}` : "À créer : 15 à 20 cartes LoL"}</small></span></button>
+        <button class="mtile big" id="cSolo"><span class="mi">${IC.solo}</span><span class="mt"><b>Solo</b><small>Combat du jour · Challenge · Mode histoire</small></span></button>
+        <button class="mtile off" id="cOnline"><span class="mi">${IC.online}</span><span class="mt"><b>En ligne</b><small>Bientôt : affronte tes amis</small></span></button>`;
+      $("#cDeck").onclick = openDeck;
+      $("#cSolo").onclick = () => go("solo");
+      $("#cOnline").onclick = () => toast("Le mode en ligne arrive bientôt.");
+    } else if (page === "solo") {
+      el.innerHTML = head("Solo", "home") + cur + `
+        <div class="cmode"><h3 class="disp">Combat du jour</h3><p>Ton deck contre l'équipe du jour, la même pour tout le monde. Composition cachée, un essai par jour. Victoire : ${HOME.rewards.daily} déchets.</p>
+          <div style="margin-top:10px">${HOME.daily.played ? `<span class="cbar">${HOME.daily.win === true ? "Gagné aujourd'hui." : HOME.daily.win === false ? "Perdu aujourd'hui. Reviens demain." : "Combat du jour en cours."}</span>` : `<button class="btn" id="cDaily">Jouer</button>`}</div></div>
+        <div class="cmode"><h3 class="disp">Challenge</h3><p>6 matchs à la suite contre des rosters, de plus en plus durs. Récompense une fois par jour : 6-0 = 100 · 5-1 = 50 · 4-2 = 25 · 3-3 = 10 · 2-4 = 5 déchets.</p>
+          ${run ? `<div class="cbar">Run en cours : match <b>${run.stage + 1}/6</b> · <b>${run.wins}</b> V · <b>${run.losses}</b> D · prochain adversaire <b>${esc(SET_BY[run.opps[run.stage]]?.short || "")}</b></div>` : ""}
+          <div class="cbar" style="margin-top:4px">${ch.rewardedToday ? "Récompense du jour déjà touchée." : "Récompense du jour encore disponible."}</div>
+          <div style="margin-top:10px"><button class="btn" id="cChal">${run ? "Match suivant" : "Lancer un run"}</button></div></div>
+        <button class="mtile" id="cStory"><span class="mi">${IC.story}</span><span class="mt"><b>Mode histoire</b><small>4 chapitres, de Noob City au Nexus Tour</small></span></button>`;
+      if ($("#cDaily")) $("#cDaily").onclick = need(() => start({ mode: "daily" }));
+      $("#cChal").onclick = need(() => start({ mode: "challenge" }));
+      $("#cStory").onclick = () => go("story");
+    } else {
+      const story = HOME.story || [];
+      el.innerHTML = head("Mode histoire", "solo") + cur + `<p class="note" style="margin:-4px 2px 12px">Bats chaque roster pour débloquer le suivant. 1re victoire contre un roster : ${HOME.rewards.solo} déchets.</p>` +
+        story.map((c, i) => { const done = c.fights.filter(f => f.beaten).length;
+          return `<div class="cmode chap"><div class="chead"><span class="cn">Chapitre ${i + 1}</span><span class="cd d${i}">${esc(c.diff)}</span></div><h3 class="disp">${esc(c.name)}</h3>
+            <div class="cbar">${done}/${c.fights.length}</div>
+            <div class="rgrid">${c.fights.map(f => `<button class="rbtn${f.beaten ? " ok" : ""}${f.open ? "" : " lk"}" data-set="${f.set}" ${f.open ? "" : "disabled"}>${f.open ? "" : IC.lock}${esc(f.name || f.set)}</button>`).join("")}</div></div>`; }).join("");
+      el.querySelectorAll(".rbtn:not(.lk)").forEach(b => b.onclick = need(() => start({ mode: "solo", set: b.dataset.set })));
+    }
+    el.querySelectorAll("[data-back]").forEach(b => b.onclick = () => go(b.dataset.back));
     if ($("#cResume")) $("#cResume").onclick = () => openMatch(HOME.current.id);
-    el.querySelectorAll(".rbtn").forEach(b => b.onclick = need(() => start({ mode: "solo", set: b.dataset.set })));
-    if ($("#cDaily")) $("#cDaily").onclick = need(() => start({ mode: "daily" }));
-    $("#cChal").onclick = need(() => start({ mode: "challenge" }));
   }
 
   // ---------- deck ----------
@@ -339,8 +373,7 @@
       for (const id of e.victims || []) { const ro = roleOf(o, id); if (ro < 0) continue; place(o, ro, [e.x + (Math.random() - .5) * 5, e.y + (Math.random() - .5) * 5], true); deadUntil[o][ro] = e.t + 2.4; }
       const fx = document.createElement("i"); fx.className = "boom " + e.type + (sKey === "B" ? " b" : " r"); fx.style.left = e.x + "%"; fx.style.top = e.y + "%"; $("#fx").appendChild(fx); setTimeout(() => fx.remove(), 1400);
       $("#simK").textContent = `${e.k.B} - ${e.k.R}`;
-      const ic = { kill: "⚔️", dragon: "🐉", herald: "🦀", tower: "🏰", baron: "🟣", nexus: "💥" }[e.type] || "•";
-      feed.insertAdjacentHTML("afterbegin", `<div class="fe ${sKey === "B" ? "b" : "r"}"><span>${String(Math.floor(e.t)).padStart(2, "0")}'</span>${ic} ${esc(e.text)}</div>`);
+      feed.insertAdjacentHTML("afterbegin", `<div class="fe ${sKey === "B" ? "b" : "r"} ${e.type}"><span>${String(Math.floor(e.t)).padStart(2, "0")}'</span><i class="dot"></i>${esc(e.text)}</div>`);
       while (feed.children.length > 4) feed.lastChild.remove();
     }
     function frame(ts) {
@@ -368,8 +401,8 @@
     const bl = M.blue ? M.myRoles : M.oppRoles, rd = M.blue ? M.oppRoles : M.myRoles;
     box.innerHTML = `<div class="cres"><div class="big ${r.win ? "w" : "l"}">${r.win ? "VICTOIRE" : "DÉFAITE"}</div>
       <p style="font-size:15px">${esc(s.head)}</p>
-      ${s.plus.length ? `<ul>${s.plus.map(x => `<li>✅ ${esc(x)}</li>`).join("")}</ul>` : ""}
-      ${s.minus.length ? `<ul>${s.minus.map(x => `<li>❌ ${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${s.plus.length ? `<ul>${s.plus.map(x => `<li class="pl">${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${s.minus.length ? `<ul>${s.minus.map(x => `<li class="mn">${esc(x)}</li>`).join("")}</ul>` : ""}
       ${r.reward ? `<p style="font-size:18px;font-weight:800;color:#7de3ff">+${r.reward} déchets</p>` : ""}
       ${run ? `<div class="series" style="margin:10px auto">${[0, 1, 2, 3, 4, 5].map(i => { const c = (run.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "✓" : "✗") : "·"}</b></div>`; }).join("")}</div>` : ""}
       ${run ? `<p class="cbar" style="justify-content:center">Challenge : ${run.wins} victoire${run.wins > 1 ? "s" : ""} · ${run.losses} défaite${run.losses > 1 ? "s" : ""}${run.done ? " · run terminé !" : ` · match ${run.stage + 1}/6 ensuite`}</p>` : ""}
@@ -391,7 +424,7 @@
       document.body.insertAdjacentHTML("beforeend", `<div id="cbt"><div class="in"></div></div>`);
     }
     if (!b) {
-      document.querySelector("nav.tabs").insertAdjacentHTML("beforeend", `<button data-v="combat"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg></span>Combat</button>`);
+      document.querySelector("nav.tabs").insertAdjacentHTML("beforeend", `<button data-v="combat"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg></span></button>`);
       b = document.querySelector('nav.tabs button[data-v="combat"]');
       b.onclick = () => { switchTab("combat"); loadHome(); };
     }
