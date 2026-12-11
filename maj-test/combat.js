@@ -456,9 +456,6 @@
     const r = M.result, s = r.summary, run = r.run;
     const bl = M.blue ? M.myRoles : M.oppRoles, rd = M.blue ? M.oppRoles : M.myRoles;
     box.innerHTML = `<div class="cres"><div class="big ${r.win ? "w" : "l"}">${r.win ? "VICTOIRE" : "DÉFAITE"}</div>
-      <p style="font-size:15px">${esc(s.head)}</p>
-      ${s.plus.length ? `<ul>${s.plus.map(x => `<li class="pl">${esc(x)}</li>`).join("")}</ul>` : ""}
-      ${s.minus.length ? `<ul>${s.minus.map(x => `<li class="mn">${esc(x)}</li>`).join("")}</ul>` : ""}
       ${(r.decisions || []).length ? `<div class="sect" style="max-width:460px;margin:14px auto 0">Tes décisions</div><ul class="decl">${r.decisions.map(x => `<li class="${x.ok === true ? "pl" : x.ok === false ? "mn" : "nt"}"><small>${esc(x.title)}</small> ${esc(x.choice)}${x.ok === true ? " : réussi" : x.ok === false ? " : raté" : ""}</li>`).join("")}</ul>` : ""}
       ${r.reward ? `<p style="font-size:18px;font-weight:800;color:#fbb03b">+${r.reward} déchets</p>` : ""}
       ${run ? `<div class="series" style="margin:10px auto">${[0, 1, 2, 3, 4, 5].map(i => { const c = (run.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "V" : "D") : "·"}</b></div>`; }).join("")}</div>` : ""}
