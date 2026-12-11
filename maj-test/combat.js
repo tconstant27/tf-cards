@@ -4,9 +4,30 @@
   const ROLES = ["Top", "Jungle", "Mid", "ADC", "Support"];
   const PASSIVE_TXT = { dice: "Dé pipé : plus de chances de faire 4, 5 ou 6", side80: "80 % de chances de gagner le pile ou face", ban5: "5 bans au lieu de 3", swap: "Une fois par partie, change toute ta main" };
   const RAR_TXT = { C: "Facile", R: "Moyen", P: "Difficile", E: "Très difficile" };
-  let HOME = null, M = null, timer = null, busy = false, deckSel = null, deckSpecial = null;
+  let HOME = null, M = null, timer = null, busy = false, deckSel = null, deckSpecial = null, deckPlan = null, G = null;
+  // Plan de jeu (façon Football Manager) : enregistré avec le deck
+  const PLAN = [
+    ["tempo", "Tempo", [["early", "Early agressif"], ["mid", "Équilibré"], ["late", "Scaling"]], "Early : plus fort avant 15 min, moins après. Scaling : l'inverse."],
+    ["lane", "Voie prioritaire", [[0, "Top"], [2, "Mid"], [3, "Bot"]], "Là où joue ton jungler. Choisis une voie qui gagne son face-à-face."],
+    ["obj", "Objectifs", [["drakes", "Dragons"], ["mix", "Équilibré"], ["baron", "Héraut et Baron"]], "Donne un bonus sur les objectifs choisis."],
+    ["fight", "Style de jeu", [["team", "Teamfight"], ["mix", "Équilibré"], ["split", "Split push"]], "Teamfight : pour les compos à contrôle. Split : pour les compos mobiles."],
+    ["engage", "Approche", [["engage", "Engage"], ["mix", "Équilibré"], ["poke", "Poke"]], "Engage : pour les compos à contrôle. Poke : pour les compos à dégâts."],
+  ];
+  const PLAN_DEF = { tempo: "mid", lane: 2, obj: "mix", fight: "mix", engage: "mix" };
+  const planTxt = p => PLAN.map(([k, , opts]) => (opts.find(o => o[0] === p[k]) || opts[1])[1]).filter((x, i) => i === 1 || x !== "Équilibré").join(" · ");
 
   const css = `
+  .dec{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0d0c0bb8;backdrop-filter:blur(2px);z-index:5;padding:10px}.dec.on{display:flex}
+  .dbox{width:100%;max-width:440px;background:linear-gradient(180deg,#2c2926,#1d1b19);border:1px solid #fbb03b66;border-radius:16px;padding:14px;box-shadow:0 14px 40px #000a}
+  .dbox>small{font:700 12px "Saira Condensed",Rajdhani,Inter;letter-spacing:2px;text-transform:uppercase;color:#fbb03b}.dbox p{margin:4px 0 10px;font-size:14.5px;line-height:1.35;color:#f7f6f5}
+  .dopts{display:flex;flex-direction:column;gap:7px}.dopt{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:#3a3733;border:1px solid #ffffff14;border-radius:12px;padding:10px 12px;color:#f7f6f5;cursor:pointer}
+  .dopt b{font:700 16px "Saira Condensed",Rajdhani,Inter}.dopt small{color:#b5b0a8;font-size:11.5px;white-space:nowrap}.dopt:hover{border-color:#fbb03b}.dopt.sel{background:#fbb03b;color:#3a2200}.dopt.sel small{color:#3a2200}
+  .dtime{height:4px;border-radius:2px;background:#ffffff14;margin-top:10px;overflow:hidden}.dtime i{display:block;height:100%;width:100%;background:#fbb03b;transition:width .25s linear}
+  .plan{background:var(--panel);border-radius:14px;padding:10px 12px}.prow{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid #ffffff10}.prow:last-of-type{border-bottom:0}
+  .prow .pl b{font:700 15px "Saira Condensed",Rajdhani,Inter;display:block}.prow .pl small{color:var(--mut);font-size:11.5px}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#121110;border-radius:999px;padding:3px}.seg button{border:0;border-radius:999px;padding:7px 4px;background:none;color:#b5b0a8;font:600 12.5px Inter;cursor:pointer}
+  .seg button.on{background:linear-gradient(180deg,#fcce85,#fbb03b);color:#3a2200}
+  .decl{text-align:left;max-width:460px;margin:6px auto;padding:0;list-style:none}.decl li{padding:5px 0;border-bottom:1px solid #ffffff10;font-size:14px}.cres .decl li::before{content:none}.decl li{border-left:3px solid #6b665f;padding-left:9px!important;margin-bottom:4px}.decl li.pl{border-left-color:#4cd07d}.decl li.mn{border-left-color:#ff6b6b}.decl li small{display:block;color:var(--mut);font-size:11px;letter-spacing:1px;text-transform:uppercase}
   #v-combat .cmode{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
   #v-combat .cmode h3{margin:0 0 4px;font-size:20px}#v-combat .cmode p{margin:0 0 10px;color:var(--mut);font-size:13px}
   .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
@@ -128,7 +149,7 @@
     const cur = HOME.current ? `<div class="cmode cur"><h3 class="disp">Combat en cours</h3><p>Reprends là où tu t'étais arrêté.</p><button class="btn" id="cResume">Reprendre</button></div>` : "";
     if (page === "home") {
       el.innerHTML = head("Combat") + cur + `
-        <button class="mtile" id="cDeck"><span class="mi">${IC.deck}</span><span class="mt"><b>Mon deck</b><small>${okDeck ? `${n} cartes${d.special ? ` · ${esc(C(d.special).name)}` : ""}` : "À créer : 15 à 20 cartes LoL"}</small></span></button>
+        <button class="mtile" id="cDeck"><span class="mi">${IC.deck}</span><span class="mt"><b>Mon deck</b><small>${okDeck ? `${n} cartes${d.special ? ` · ${esc(C(d.special).name)}` : ""}<br>Plan : ${planTxt({ ...PLAN_DEF, ...(d.plan || {}) })}` : "À créer : 15 à 20 cartes LoL et ton plan de jeu"}</small></span></button>
         <button class="mtile big" id="cSolo"><span class="mi">${IC.solo}</span><span class="mt"><b>Solo</b><small>Combat du jour · Challenge · Mode histoire</small></span></button>
         <button class="mtile off" id="cOnline"><span class="mi">${IC.online}</span><span class="mt"><b>En ligne</b><small>Bientôt : affronte tes amis</small></span></button>`;
       $("#cDeck").onclick = openDeck;
@@ -163,6 +184,7 @@
   function openDeck() {
     deckSel = new Set((HOME && HOME.deck.cards || []).filter(id => S.col[id]));
     deckSpecial = HOME && HOME.deck.special && S.col[HOME.deck.special] ? HOME.deck.special : null;
+    deckPlan = { ...PLAN_DEF, ...(HOME && HOME.deck.plan || {}) };
     drawDeck();
     $("#cbt").classList.add("on");
   }
@@ -175,13 +197,17 @@
       <div class="cbar" style="margin:6px 0">${ROLES.map((r, i) => `${r} <b style="color:${cnt(i) >= 2 ? "#4cd07d" : "#ff8a8a"}">${cnt(i)}</b>`).join(" · ")} · Remplaçants <b>${[...deckSel].filter(id => roleIdx(id) < 0).length}</b></div>
       <button class="btn" id="dSave" ${ok ? "" : "disabled style='opacity:.5'"}>Enregistrer</button></div>
       <p class="note" style="color:var(--mut);font-size:13px">15 à 20 cartes LoL, au moins 2 par poste. Un champion ne peut être joué qu'une fois par draft : attention aux doublons (Volibear, Pyke, Nidalee…).</p>
+      <div class="sect">Plan de jeu</div>
+      <div class="plan">${PLAN.map(([k, lab, opts, help]) => `<div class="prow"><div class="pl"><b>${lab}</b><small>${help}</small></div><div class="seg">${opts.map(([v, t]) => `<button type="button" class="${deckPlan[k] === v ? "on" : ""}" data-pk="${k}" data-pv="${v}">${t}</button>`).join("")}</div></div>`).join("")}
+        <p class="cbar" style="margin-top:6px">Le plan compte un peu dès le début du match s'il colle à ta compo, et il aide certaines décisions en jeu.</p></div>
       <div class="sect">Carte spéciale (passif)</div>
       ${specials.length ? `<div class="dgrid">${specials.map(id => `<div class="dcard sp${deckSpecial === id ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id] })}<div class="cbar" style="justify-content:center;text-align:center">${PASSIVE_TXT[HOME.passives[id]]}</div></div>`).join("")}</div>` : `<p class="cbar">Tu n'as pas encore de carte avec un passif (CEO toto, Vincc, Momo ou leurs signées).</p>`}
       ${ROLES.concat(["Sub"]).map((r, i) => { const ids = own.filter(id => (i < 5 ? roleIdx(id) === i : roleIdx(id) < 0)); return ids.length ? `<div class="sect">${i < 5 ? r : "Remplaçants"}</div><div class="dgrid">${ids.map(id => `<div class="dcard dc${deckSel.has(id) ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id], champFace: true })}</div>`).join("")}</div>` : ""; }).join("")}`;
     $("#dClose").onclick = () => { $("#cbt").classList.remove("on"); };
     $("#cbt").querySelectorAll(".dc").forEach(x => x.onclick = () => { const id = x.dataset.id; if (deckSel.has(id)) deckSel.delete(id); else if (deckSel.size < 20) deckSel.add(id); else toast("20 cartes maximum."); drawDeck(); });
+    $("#cbt").querySelectorAll("[data-pk]").forEach(x => x.onclick = () => { const k = x.dataset.pk; deckPlan[k] = k === "lane" ? +x.dataset.pv : x.dataset.pv; drawDeck(); });
     $("#cbt").querySelectorAll(".sp").forEach(x => x.onclick = () => { deckSpecial = deckSpecial === x.dataset.id ? null : x.dataset.id; drawDeck(); });
-    $("#dSave").onclick = async () => { if (!ok) return; try { await call({ action: "save_deck", cards: [...deckSel], special: deckSpecial }); toast("Deck enregistré !"); $("#cbt").classList.remove("on"); loadHome(); } catch (e) { } };
+    $("#dSave").onclick = async () => { if (!ok) return; try { await call({ action: "save_deck", cards: [...deckSel], special: deckSpecial, plan: deckPlan }); toast("Deck enregistré !"); $("#cbt").classList.remove("on"); loadHome(); } catch (e) { } };
   }
 
   // ---------- match (affichage inspiré de Drafter) ----------
@@ -247,6 +273,7 @@
     if (!M) return;
     clockOff = M.now - Date.now();
     if (M.phase === "done") return drawResult(box);
+    if (M.phase === "game") return playSim(box);
     const close = `<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="x" id="mClose" style="background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:12px">Quitter</button></div>`;
     if (M.phase === "roles") return drawRoles(box, close);
     const t = M.turn, mine = t && t.mine;
@@ -352,48 +379,77 @@
     <g fill="#ff5a5a" stroke="#4a0b0b" stroke-width=".5">${[[38,10],[60,10],[90,38],[90,60],[70,30],[60,40]].map(p => `<rect x="${p[0]-1.6}" y="${p[1]-1.6}" width="3.2" height="3.2" rx=".6"/>`).join("")}</g></svg>`;
   const SPOT = { B: [[10, 24], [28, 66], [44, 56], [78, 90], [72, 88]], R: [[24, 10], [72, 34], [56, 44], [90, 78], [88, 72]] };
   const MID = { B: [[30, 40], [38, 58], [44, 54], [56, 70], [52, 66]], R: [[44, 20], [62, 42], [56, 46], [70, 56], [66, 52]] };
+  // Le match se joue étape par étape : le serveur envoie les événements jusqu'à la prochaine décision.
+  function gameData() { return M.phase === "game" ? { ...M.game, len: null } : { events: M.result.sim.events, blue: M.result.sim.blue, red: M.result.sim.red, pending: null, len: M.result.sim.len }; }
   function playSim(box) {
-    const sim = M.result.sim, side = { B: sim.blue, R: sim.red };
+    const data = gameData();
+    if (G && G.id === M.id && document.getElementById("map")) { G.data = data; G.paused = false; G.waiting = false; $("#dec").innerHTML = ""; $("#dec").classList.remove("on"); return; }
+    if (G) G.stop = true;
+    const side = { B: data.blue, R: data.red };
     const meB = M.blue, nameB = meB ? "Toi" : esc(M.opp.name), nameR = meB ? esc(M.opp.name) : "Toi";
-    const series = M.result.run ? `<div class="series">${[0, 1, 2, 3, 4, 5].map(i => { const c = (M.result.run.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}${i === (M.result.run.results || "").length - 1 ? " cur" : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "✓" : "✗") : "·"}</b></div>`; }).join("")}</div>` : "";
+    const runR = M.result && M.result.run;
+    const series = runR ? `<div class="series">${[0, 1, 2, 3, 4, 5].map(i => { const c = (runR.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}${i === (runR.results || "").length - 1 ? " cur" : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "V" : "D") : "·"}</b></div>`; }).join("")}</div>` : "";
     box.innerHTML = `<div class="simtop"><div class="tb"><b>${nameB}</b><small>BLUE</small></div><div class="tc"><b id="simK">0 - 0</b><small id="simT">00:00</small></div><div class="tr"><b>${nameR}</b><small>RED</small></div></div>
-      ${series}<div class="map" id="map">${MAP_SVG}${["B", "R"].map(s => side[s].map((id, ro) => `<div class="tok ${s === "B" ? "b" : "r"}" id="tk${s}${ro}"><img src="${champUrl(C(id).champ)}" alt=""><span>${esc(C(id).name)}</span></div>`).join("")).join("")}<div class="fx" id="fx"></div></div>
+      ${series}<div class="map" id="map">${MAP_SVG}${["B", "R"].map(s => side[s].map((id, ro) => `<div class="tok ${s === "B" ? "b" : "r"}" id="tk${s}${ro}"><img src="${champUrl(C(id).champ)}" alt=""><span>${esc(C(id).name)}</span></div>`).join("")).join("")}<div class="fx" id="fx"></div><div class="dec" id="dec"></div></div>
       <div class="feed" id="feed"></div><div class="cact" style="justify-content:center"><button class="btn alt" id="simSkip">Passer</button></div>`;
+    const P = G = { id: M.id, data, t: 0, idx: 0, paused: false, waiting: false, stop: false };
     const place = (s, ro, p, dead) => { const el = $("#tk" + s + ro); if (!el) return; el.style.left = p[0] + "%"; el.style.top = p[1] + "%"; el.classList.toggle("dead", !!dead); };
     const deadUntil = { B: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] }, busyUntil = { B: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] };
     const home = (s, ro, t) => { const a = (t < 14 ? SPOT : MID)[s][ro]; return [a[0] + Math.sin(t * 1.7 + ro) * 2.5, a[1] + Math.cos(t * 1.3 + ro * 2) * 2.5]; };
     for (const s of ["B", "R"]) for (let ro = 0; ro < 5; ro++) place(s, ro, s === "B" ? [10, 90] : [90, 10]);
     const SPEED = 1000; // 1 minute de jeu = 1 s
-    let t0 = null, idx = 0, stop = false, raf = null, lastTick = -1;
+    let last = null, lastTick = -1;
     const feed = $("#feed");
     const roleOf = (s, id) => side[s].indexOf(id);
-    function fire(e) {
+    function fire(e, quiet) {
       const sKey = e.side, o = sKey === "B" ? "R" : "B";
       for (const id of e.actors || []) { const ro = roleOf(sKey, id); if (ro < 0 || deadUntil[sKey][ro] > e.t) continue; busyUntil[sKey][ro] = e.t + 1.6; place(sKey, ro, [e.x + (Math.random() - .5) * 6, e.y + (Math.random() - .5) * 6]); }
       for (const id of e.victims || []) { const ro = roleOf(o, id); if (ro < 0) continue; place(o, ro, [e.x + (Math.random() - .5) * 5, e.y + (Math.random() - .5) * 5], true); deadUntil[o][ro] = e.t + 2.4; }
-      const fx = document.createElement("i"); fx.className = "boom " + e.type + (sKey === "B" ? " b" : " r"); fx.style.left = e.x + "%"; fx.style.top = e.y + "%"; $("#fx").appendChild(fx); setTimeout(() => fx.remove(), 1400);
+      if (!quiet) { const fx = document.createElement("i"); fx.className = "boom " + e.type + (sKey === "B" ? " b" : " r"); fx.style.left = e.x + "%"; fx.style.top = e.y + "%"; $("#fx").appendChild(fx); setTimeout(() => fx.remove(), 1400); }
       $("#simK").textContent = `${e.k.B} - ${e.k.R}`;
       feed.insertAdjacentHTML("afterbegin", `<div class="fe ${sKey === "B" ? "b" : "r"} ${e.type}"><span>${String(Math.floor(e.t)).padStart(2, "0")}'</span><i class="dot"></i>${esc(e.text)}</div>`);
       while (feed.children.length > 4) feed.lastChild.remove();
     }
+    function decision(d) {
+      P.paused = true;
+      const el = $("#dec"); let left = 20, done = false;
+      el.innerHTML = `<div class="dbox"><small>${esc(d.title)} · ${String(Math.floor(d.t)).padStart(2, "0")}'</small><p>${esc(d.text)}</p>
+        <div class="dopts">${d.options.map(o => `<button type="button" class="dopt" data-o="${o.id}"><b>${esc(o.label)}</b><small>${esc(o.hint || "")}</small></button>`).join("")}</div><div class="dtime"><i id="decBar"></i></div></div>`;
+      el.classList.add("on");
+      const pick = id => { if (done) return; done = true; clearInterval(tm); P.waiting = true; el.querySelectorAll(".dopt").forEach(b => { b.disabled = true; b.classList.toggle("sel", b.dataset.o === id); }); act({ kind: "decide", option: id }); };
+      el.querySelectorAll(".dopt").forEach(b => b.onclick = () => pick(b.dataset.o));
+      const tm = setInterval(() => { left -= 0.25; const bar = $("#decBar"); if (bar) bar.style.width = (left / 20 * 100) + "%"; if (left <= 0) pick(d.options[d.def].id); if (P.stop) clearInterval(tm); }, 250);
+    }
     function frame(ts) {
-      if (stop) return;
-      if (t0 === null) t0 = ts;
-      const t = (ts - t0) / SPEED;
-      while (idx < sim.events.length && sim.events[idx].t <= t) fire(sim.events[idx++]);
-      $("#simT").textContent = `${String(Math.floor(Math.min(t, sim.len))).padStart(2, "0")}:${String(Math.floor((t % 1) * 60)).padStart(2, "0")}`;
+      if (P.stop) return;
+      if (last === null) last = ts;
+      const dt = (ts - last) / SPEED; last = ts;
+      const D = P.data, pend = D.pending;
+      if (!P.paused) {
+        P.t += dt;
+        if (pend && P.t >= pend.t) P.t = pend.t;
+        while (P.idx < D.events.length && D.events[P.idx].t <= P.t) fire(D.events[P.idx++]);
+        if (pend && P.t >= pend.t && P.idx >= D.events.length) decision(pend);
+      }
+      const t = P.t;
+      $("#simT").textContent = `${String(Math.floor(t)).padStart(2, "0")}:${String(Math.floor((t % 1) * 60)).padStart(2, "0")}`;
       if (Math.floor(t * 2) !== lastTick) { lastTick = Math.floor(t * 2);
         for (const s of ["B", "R"]) for (let ro = 0; ro < 5; ro++) {
           if (deadUntil[s][ro] > t) { if (deadUntil[s][ro] - t < 1.6) place(s, ro, s === "B" ? [10, 90] : [90, 10], true); continue; }
           if (busyUntil[s][ro] > t) continue;
           place(s, ro, home(s, ro, t));
         } }
-      if (t > sim.len + 1.8) return end();
-      raf = requestAnimationFrame(frame);
+      if (D.len != null && !pend && P.idx >= D.events.length && t > D.len + 1.8) return end();
+      requestAnimationFrame(frame);
     }
-    function end() { stop = true; cancelAnimationFrame(raf); M._simDone = true; drawResult(box); }
-    $("#simSkip").onclick = end;
-    setTimeout(() => { raf = requestAnimationFrame(frame); }, 400);
+    function end() { P.stop = true; M._simDone = true; G = null; drawResult(box); }
+    $("#simSkip").onclick = () => { // avance jusqu'à la prochaine décision, ou jusqu'à la fin
+      const D = P.data; if (P.paused) return;
+      const until = D.pending ? D.pending.t : Infinity;
+      while (P.idx < D.events.length && D.events[P.idx].t <= until) fire(D.events[P.idx++], true);
+      if (D.pending) P.t = D.pending.t; else if (D.len != null) end();
+    };
+    setTimeout(() => requestAnimationFrame(frame), 400);
   }
   function drawResult(box) {
     if (M.result.sim && !M._simDone) return playSim(box);
@@ -403,8 +459,9 @@
       <p style="font-size:15px">${esc(s.head)}</p>
       ${s.plus.length ? `<ul>${s.plus.map(x => `<li class="pl">${esc(x)}</li>`).join("")}</ul>` : ""}
       ${s.minus.length ? `<ul>${s.minus.map(x => `<li class="mn">${esc(x)}</li>`).join("")}</ul>` : ""}
-      ${r.reward ? `<p style="font-size:18px;font-weight:800;color:#7de3ff">+${r.reward} déchets</p>` : ""}
-      ${run ? `<div class="series" style="margin:10px auto">${[0, 1, 2, 3, 4, 5].map(i => { const c = (run.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "✓" : "✗") : "·"}</b></div>`; }).join("")}</div>` : ""}
+      ${(r.decisions || []).length ? `<div class="sect" style="max-width:460px;margin:14px auto 0">Tes décisions</div><ul class="decl">${r.decisions.map(x => `<li class="${x.ok === true ? "pl" : x.ok === false ? "mn" : "nt"}"><small>${esc(x.title)}</small> ${esc(x.choice)}${x.ok === true ? " : réussi" : x.ok === false ? " : raté" : ""}</li>`).join("")}</ul>` : ""}
+      ${r.reward ? `<p style="font-size:18px;font-weight:800;color:#fbb03b">+${r.reward} déchets</p>` : ""}
+      ${run ? `<div class="series" style="margin:10px auto">${[0, 1, 2, 3, 4, 5].map(i => { const c = (run.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "V" : "D") : "·"}</b></div>`; }).join("")}</div>` : ""}
       ${run ? `<p class="cbar" style="justify-content:center">Challenge : ${run.wins} victoire${run.wins > 1 ? "s" : ""} · ${run.losses} défaite${run.losses > 1 ? "s" : ""}${run.done ? " · run terminé !" : ` · match ${run.stage + 1}/6 ensuite`}</p>` : ""}
       <div class="dtop" style="margin-top:10px"><div class="tb"><b>${M.blue ? "Toi" : esc(M.opp.name)}</b><small>BLUE SIDE</small></div><div class="tc"></div><div class="tr"><b>${M.blue ? esc(M.opp.name) : "Toi"}</b><small>RED SIDE</small></div></div>
       <div class="dboard" style="text-align:left">${finalCol(bl, false)}${finalCol(rd, true)}</div>
