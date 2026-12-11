@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>TF Cards — TEST MAJ</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1c1a18">
+<meta name="theme-color" content="#fcce85">
 <link rel="manifest" href="../manifest.webmanifest?v=3">
 <link rel="icon" type="image/png" href="../img/icon-192.png?v=3">
 <link rel="apple-touch-icon" href="../img/icon-192.png?v=3">
@@ -629,6 +629,113 @@ body.haspromo{padding-bottom:170px}
 .slot.sel .card{outline-color:var(--gold)}
 .qz .qc button{background:linear-gradient(180deg,#34312d,#262422);border:1px solid #ffffff12;box-shadow:0 3px 0 #0e0d0c,inset 0 1px 0 #ffffff14}
 @media (prefers-reduced-motion:reduce){.slot,.btn,nav.tabs button{transition:none}}
+
+/* =========================================================
+   V2 (11/12) — ambiance « TCG Pocket » aux couleurs Triforce
+   Clair et doux : fond crème avec bandeau ambré en biais, tuiles blanches arrondies qui flottent,
+   pilules, icônes au trait, paquet mis en vitrine avec reflet. Les cartes et l'arène de combat restent sombres.
+   ========================================================= */
+:root{--bg:#f4f2ef;--panel:#ffffff;--panel2:#f3f1ee;--line:#e4e0da;--txt:#262626;--mut:#7a746c;
+  --soft:0 1px 2px #2626260d,0 8px 24px #784a0714,0 18px 40px #2626260a;--soft-in:inset 0 2px 6px #26262614,inset 0 -1px 0 #fff}
+html{background:var(--bg)}
+body{color:var(--txt);background:
+  linear-gradient(172deg,#fde4ba 0,#fcce85 210px,#fbb03b00 211px),
+  linear-gradient(180deg,#fef5e6 0,#f7f6f5 380px,#f1efec 100%)!important;background-attachment:scroll!important}
+body::before{content:"";position:fixed;left:-10%;right:-10%;top:-40px;height:250px;z-index:0;pointer-events:none;
+  background:linear-gradient(172deg,#fbb03b 0,#fcce85 60%,transparent 61%);opacity:.55;transform:skewY(-4deg)}
+body::after{display:none}
+.card{color:#fff}
+/* en-tête */
+header.top{position:relative;background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+header.top::after{display:none}
+.brand h1{background:none!important;-webkit-background-clip:initial;background-clip:initial;color:#262626!important;filter:none!important;text-shadow:0 1px 0 #fff8}
+.brand small{color:#784a07!important;opacity:1}
+.logo img{filter:drop-shadow(0 4px 8px #784a0740)!important}
+.shards{background:#fffffff0!important;border:1px solid #ffffff!important;box-shadow:var(--soft)!important;color:#262626}
+.shards b{color:#de8e14!important;text-shadow:none!important}
+/* tuiles blanches */
+.packcard,.rates,.panel,.kpi,.ach,.frow,.trade,.phead,.vitrine,.authbox,.qz,.stk,#v-combat .cmode{
+  background:linear-gradient(180deg,#ffffff,#fbfaf8)!important;border:1px solid #ffffff!important;box-shadow:var(--soft)!important;color:var(--txt);border-radius:24px!important}
+.packcard::before,.panel::before,#v-combat .cmode::before{background:radial-gradient(360px 120px at 15% -30px,#fbb03b1f,transparent 70%)!important}
+.packcard h3,.panel h3,.rates h3,#v-combat .cmode h3,.phead h2{color:#262626!important;text-shadow:none!important}
+.kpi b{color:#de8e14!important;text-shadow:none!important}
+.vitrine{background:radial-gradient(420px 200px at 50% 115%,#fbb03b33,transparent 70%),linear-gradient(180deg,#fff,#fbfaf8)!important}
+.ach.ready{box-shadow:var(--soft),0 0 0 2px #fbb03b!important}
+.rates .row{border-bottom:1px solid #26262610}
+/* titres */
+.sect{color:#784a07!important}.sect::after{background:linear-gradient(90deg,#fbb03b88,transparent)!important}
+.sethead{border-bottom:1px solid #26262614!important}.sethead b{color:#262626!important}
+/* bandeaux en biais (comme « Communauté ») */
+.vban{position:relative;margin:4px -16px 18px;height:86px;overflow:hidden}
+.vban::before{content:"";position:absolute;left:-5%;right:-5%;top:14px;height:58px;transform:rotate(-4deg);
+  background:linear-gradient(90deg,#fbb03b,#fcce85 55%,#fde4ba);box-shadow:0 10px 24px #de8e1433,inset 0 1px 0 #ffffffaa}
+.vban h2{position:absolute;left:22px;top:22px;font:800 40px Rajdhani,Inter;letter-spacing:1px;color:#fff;transform:rotate(-4deg);
+  text-shadow:0 3px 0 #de8e14,0 6px 14px #784a0755}
+.vban i{position:absolute;right:22px;top:26px;transform:rotate(-4deg);font-style:normal;font-size:34px;filter:drop-shadow(0 4px 6px #784a0744)}
+/* boutons : pilules */
+.btn{border-radius:999px!important;padding:11px 22px;background:linear-gradient(180deg,#fcce85,#fbb03b 55%,#f3a52c)!important;color:#3a2200!important;
+  border:1px solid #fde4ba!important;box-shadow:0 4px 0 #de8e14,0 10px 20px #de8e1444,inset 0 1px 0 #fff9!important;text-shadow:0 1px 0 #ffffff80!important}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #de8e14,0 4px 8px #de8e1433,inset 0 1px 0 #fff9!important}
+.btn.alt{background:#fff!important;color:#262626!important;border:1px solid #fff!important;box-shadow:0 3px 0 #e4e0da,var(--soft)!important;text-shadow:none!important}
+.btn.alt:active{box-shadow:0 1px 0 #e4e0da,var(--soft)!important}
+.btn:disabled{background:#ece9e4!important;color:#a8a29a!important;box-shadow:0 3px 0 #ddd8d1!important;border-color:#f3f1ee!important}
+/* champs */
+.search input,#hubSearch,.authbox input,#addInput,.phead input{background:#efece8!important;color:#262626!important;border:1px solid #fff!important;box-shadow:var(--soft-in)!important;border-radius:999px!important;padding-left:18px!important}
+.filters button{background:#fff!important;color:#6b665f!important;border:1px solid #fff!important;box-shadow:0 2px 0 #e4e0da,0 4px 10px #2626260d!important;border-radius:999px}
+.filters button.on{background:#262626!important;color:#fff!important;box-shadow:0 2px 0 #000,0 6px 14px #26262633!important;border-color:#262626!important}
+.bar{background:#e9e5df!important;box-shadow:var(--soft-in)!important}
+.bar i{background:linear-gradient(90deg,#fbb03b,#fcce85,#fbb03b)!important;box-shadow:0 0 10px #fbb03b66!important}
+.stock i{background:#e9e5df!important;box-shadow:var(--soft-in)!important}
+.timer,.note,.packcard p,.panel p,.rates .row span:first-child{color:var(--mut)}
+/* Paquets : le paquet en vitrine, avec son reflet */
+#v-shop .packcard{flex-direction:column;text-align:center;padding:26px 18px 22px;overflow:visible}
+#v-shop .packthumb{width:min(190px,52vw);margin:4px auto 34px;-webkit-box-reflect:below 6px linear-gradient(transparent 62%,#ffffff70);animation:floaty 3.6s ease-in-out infinite;filter:drop-shadow(0 18px 22px #784a0740)}
+@keyframes floaty{50%{transform:translateY(-8px) rotate(-1deg)}}
+#v-shop .packcard h3{font-size:24px}#v-shop .packcard .stock{justify-content:center}
+#v-shop #openHourly{font-size:17px;padding:13px 46px}
+#v-store .packcard{flex-direction:row}
+/* Collection : les cartes manquantes deviennent des emplacements numérotés */
+.card.locked{filter:none!important;background:linear-gradient(180deg,#f1eee9,#e9e5df)!important;border:none!important;box-shadow:var(--soft-in),0 1px 0 #fff!important}
+.card.locked>*:not(.foot){display:none!important}.card.locked .foot{background:none;position:absolute;inset:0;padding:0;display:grid;place-items:center}
+.card.locked .foot>*{display:none}.card.locked .foot .num{display:block;margin:0;padding:0}
+.card.locked .foot .num span:last-child{display:none}.card.locked .foot .num span:first-child{font:700 17cqw Rajdhani,Inter;color:#cfc9c0;letter-spacing:0;text-shadow:0 1px 0 #fff}
+.slot::after{background:radial-gradient(#784a0726,transparent 70%)!important}
+.badge.cnt{background:#fff;color:#262626;border:1px solid #fff;box-shadow:0 2px 6px #2626261f}
+.badge.ver{background:#fff;color:#de8e14;border-color:#fbb03b}
+.empty{background:#efece8!important;border:2px dashed #d6d1ca!important;color:#a8a29a;box-shadow:var(--soft-in)!important}
+/* barre du bas blanche, icônes au trait */
+nav.tabs{left:0!important;right:0!important;bottom:0!important;transform:none!important;width:auto!important;border-radius:22px 22px 0 0!important;padding:6px 6px calc(6px + env(safe-area-inset-bottom))!important;
+  background:#ffffffee!important;border:none!important;box-shadow:0 -6px 24px #2626261a,inset 0 1px 0 #fff!important}
+nav.tabs button{color:#9a948b!important;background:none!important;box-shadow:none!important;font-size:10.5px}
+nav.tabs button .ic{display:grid;place-items:center;width:46px;height:34px;border-radius:14px;filter:none!important;transition:background .2s,transform .2s}
+nav.tabs button .ic svg{width:25px;height:25px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button.on{color:#262626!important}
+nav.tabs button.on .ic{background:linear-gradient(180deg,#fcce85,#fbb03b);color:#3a2200;box-shadow:0 4px 10px #de8e1455,inset 0 1px 0 #fff9;transform:translateY(-3px)}
+nav.tabs button.on .ic svg{stroke-width:2.3}
+body{padding-bottom:96px!important}body.haspromo{padding-bottom:160px!important}
+.promo{bottom:calc(76px + env(safe-area-inset-bottom))!important}
+#navBadge,.navb{box-shadow:0 0 0 2px #fff!important}
+/* surcouches claires (ouverture, zoom) */
+.ov,.zoom{background:radial-gradient(600px 420px at 50% 35%,#ffffff,#f4f2efee 70%)!important;color:#262626}
+.ov .hint,.ov .counter{color:#6b665f}
+.toast{background:#262626!important;color:#fff;border:none!important;border-radius:999px!important;box-shadow:0 10px 30px #2626264d!important;padding:12px 22px}
+.flip .back{background:repeating-linear-gradient(45deg,#2a2724 0 10px,#1f1d1b 10px 20px)}
+.avatar:not(:has(img)){background:linear-gradient(135deg,#fcce85,#fbb03b 55%,#de8e14)!important;color:#3a2200!important}
+.avatar{box-shadow:0 0 0 4px #fff,0 0 0 7px #fbb03b,0 8px 18px #784a0733!important}
+.phead small{color:var(--mut)}
+.lbrow.me{background:#fbb03b26}
+.tradebar{background:#ffffffee!important;color:#262626;border-top:1px solid #e4e0da!important;box-shadow:0 -8px 24px #2626261a!important}
+.qz .qc button{background:#fff!important;color:#262626!important;border:1px solid #fff!important;box-shadow:0 3px 0 #e4e0da,var(--soft)!important}
+.shopclosed{background:#ff3d7114!important;color:#a4123f!important;border-color:#ff3d7144!important}.shopclosed b{color:#a4123f!important}
+.card.locked::before,.card.locked::after{display:none!important}
+.rarhead{text-shadow:none!important;border-bottom-width:3px;filter:saturate(1.2) brightness(.85)}
+body::before{opacity:.35}
+/* le mode combat garde son arène sombre */
+#cbt{--txt:#f7f6f5;--mut:#b5b0a8;--panel:#262626;--panel2:#302d2a;--line:#4a4742;color:var(--txt)}
+#cbt .btn.alt{background:linear-gradient(180deg,#3a3733,#2a2826)!important;color:#f7f6f5!important;border-color:#ffffff14!important;box-shadow:0 4px 0 #11100f,0 8px 18px #0008!important}
+#v-combat .cbar{color:var(--mut)}#v-combat .cbar b{color:#262626}
+#v-combat .rbtn{background:#fff!important;color:#262626;border:1px solid #fff!important;box-shadow:0 3px 0 #e4e0da,var(--soft)!important;border-radius:16px}
+#v-combat .rbtn small{color:var(--mut)}#v-combat .rbtn.ok{box-shadow:0 3px 0 #4cd07d,var(--soft),0 0 0 2px #4cd07d!important}
 </style>
 </head>
 <body>
@@ -659,12 +766,14 @@ body.haspromo{padding-bottom:170px}
     <div class="last" id="lastPull"></div>
   </section>
   <section class="view" id="v-col">
+    <div class="vban"><h2>Collection</h2><i>📚</i></div>
     <div class="colhead"><div class="prog"><div class="disp" style="font-size:20px" id="colTxt"></div><div class="bar"><i id="colBar"></i></div></div></div>
     <div class="search"><input id="colSearch" type="search" placeholder="🔍 Rechercher un joueur, une édition, un poste…" autocomplete="off"></div>
     <div class="filters" id="filters"></div>
     <div id="grid"></div>
   </section>
   <section class="view" id="v-store">
+    <div class="vban"><h2>Boutique</h2><i>🛍️</i></div>
     <div class="panel" style="margin-top:0;display:flex;align-items:center;justify-content:space-between"><div><h3 class="disp">Tes déchets</h3><p style="margin:2px 0 0">Recycle tes doublons dans ton profil pour en gagner.</p></div><div class="disp" style="font-size:28px;color:#7de3ff;white-space:nowrap;margin-left:12px"><img class="bag" src="../img/bag.png?v=3" alt=""> <span id="storeShards">0</span></div></div>
     <div class="sect">Paquets</div>
     <div class="packs">
@@ -679,6 +788,7 @@ body.haspromo{padding-bottom:170px}
     </div>
   </section>
   <section class="view" id="v-friends">
+    <div class="vban"><h2>Communauté</h2><i>🤝</i></div>
     <div class="lbrowbtn"><button class="btn lbbtn" id="lbBtn" type="button">🏆 Classement</button><button class="btn lbbtn" id="hubBtn" type="button">🔄 Hub d'échange</button></div>
     <button class="btn alt lbbtn" id="statBtn" type="button" style="width:100%;margin:-4px 0 12px">📊 Stats du jeu</button>
     <form id="addForm" class="panel" style="margin-top:0"><h3 class="disp">Ajouter un ami</h3><p>Commence à taper son pseudo, puis choisis-le dans la liste.</p>
@@ -686,6 +796,7 @@ body.haspromo{padding-bottom:170px}
     <div id="friendList"></div>
   </section>
   <section class="view" id="v-prof">
+    <div class="vban"><h2>Profil</h2><i>🦝</i></div>
     <div class="phead" id="phead"></div>
     <div class="sect">Vitrine</div>
     <div class="vitrine" id="vitrine"></div>
@@ -707,11 +818,11 @@ body.haspromo{padding-bottom:170px}
   <button type="button" class="px" id="promoX" aria-label="Masquer la publicité">✕</button>
 </a>
 <nav class="tabs">
-  <button class="on" data-v="shop"><span class="ic">🎁</span>Paquets</button>
-  <button data-v="col"><span class="ic">📚</span>Collection</button>
-  <button data-v="store"><span class="ic">🛒</span>Boutique</button>
-  <button data-v="friends"><span class="ic">🤝</span>Amis<span id="navBadge" style="display:none"></span></button>
-  <button data-v="prof"><span class="ic">🦝</span>Profil<span id="profBadge" class="navb" style="display:none"></span></button>
+  <button class="on" data-v="shop"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 9h16v11H4z"/><path d="M2 9l3-5h14l3 5"/><path d="M12 9v11"/></svg></span>Paquets</button>
+  <button data-v="col"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="13" height="17" rx="2"/><path d="M8 7h5M8 11h5"/><path d="M20 6v14a2 2 0 0 1-2 2H8"/></svg></span>Collection</button>
+  <button data-v="store"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>Boutique</button>
+  <button data-v="friends"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><circle cx="17" cy="7" r="2.6"/><path d="M16 12.8c2.6.2 4.4 2 5 4.8"/></svg></span>Amis<span id="navBadge" style="display:none"></span></button>
+  <button data-v="prof"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.2 4.2-6.5 8-6.5s7 2.3 8 6.5"/></svg></span>Profil<span id="profBadge" class="navb" style="display:none"></span></button>
 </nav>
 </div>
 <div class="ov" id="ov"></div>
@@ -1666,6 +1777,6 @@ function qAbandon(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)qAbandon()});
 window.addEventListener("pagehide",qAbandon);
 </script>
-<script src="combat.js?v=5"></script>
+<script src="combat.js?v=6"></script>
 </body>
 </html>

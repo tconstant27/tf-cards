@@ -104,7 +104,7 @@
     const d = HOME.deck, n = d.cards.length;
     const okDeck = n >= 15 && n <= 20;
     const ch = HOME.challenge, run = ch.run;
-    el.innerHTML = `
+    el.innerHTML = `<div class="vban"><h2>Combat</h2><i>⚔️</i></div>
       ${HOME.current ? `<div class="cmode" style="border-color:var(--gold)"><h3 class="disp">Combat en cours</h3><p>Reprends là où tu t'étais arrêté.</p><button class="btn" id="cResume">Reprendre</button></div>` : ""}
       <div class="cmode"><h3 class="disp">⚔️ Ton deck</h3><p>${okDeck ? `${n} cartes${d.special ? ` · carte spéciale : ${esc(C(d.special).name)} (${PASSIVE_TXT[HOME.passives[d.special]]})` : ""}` : "Compose un deck de 15 à 20 cartes League of Legends (au moins 2 par poste) pour jouer."}</p>
         <button class="btn${okDeck ? " alt" : ""}" id="cDeck">${okDeck ? "Modifier le deck" : "Créer mon deck"}</button></div>
@@ -391,7 +391,7 @@
       document.body.insertAdjacentHTML("beforeend", `<div id="cbt"><div class="in"></div></div>`);
     }
     if (!b) {
-      document.querySelector("nav.tabs").insertAdjacentHTML("beforeend", `<button data-v="combat"><span class="ic">⚔️</span>Combat</button>`);
+      document.querySelector("nav.tabs").insertAdjacentHTML("beforeend", `<button data-v="combat"><span class="ic"><svg viewBox="0 0 24 24"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6M16 16l4 4M19 21l2-2"/><path d="M9.5 17.5 21 6V3h-3L6.5 14.5"/><path d="M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg></span>Combat</button>`);
       b = document.querySelector('nav.tabs button[data-v="combat"]');
       b.onclick = () => { switchTab("combat"); loadHome(); };
     }
