@@ -60,7 +60,27 @@
   .rfree{display:flex;gap:6px;flex-wrap:wrap;min-height:120px;padding:6px 0}.rchip{width:78px;container-type:inline-size;touch-action:none;cursor:grab}.rchip.sel{filter:drop-shadow(0 0 8px var(--gold))}
   .rzones{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.rzone{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:5px;min-height:150px;text-align:center}.rzone.hov{border-color:var(--gold);background:#f7a8231a}
   .rz{font:700 12px Rajdhani,Inter;letter-spacing:1px;margin-bottom:4px}.rzone .rchip{width:100%}.rempty{font-size:10px;color:var(--mut);padding-top:40px}.rwarn{font-size:10px;color:#ff8a8a;margin-top:3px}
-  .rghost{position:fixed;width:80px;z-index:90;pointer-events:none;opacity:.9;container-type:inline-size}`;
+  .rghost{position:fixed;width:80px;z-index:90;pointer-events:none;opacity:.9;container-type:inline-size}
+  .simtop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin:4px 0 8px}.simtop small{display:block;font-size:10px;letter-spacing:2px;color:var(--mut)}
+  .simtop .tb{border-left:4px solid #3fa7ff;padding-left:8px}.simtop .tr{border-right:4px solid #ff5a5a;padding-right:8px;text-align:right}.simtop b{font:700 16px Rajdhani,Inter}
+  .simtop .tc{text-align:center}.simtop .tc b{font:700 30px Rajdhani,Inter;color:var(--gold);letter-spacing:2px}
+  .series{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:0 0 8px;max-width:460px}.series .sb{border-radius:9px;background:#ffffff0a;border:1px solid #ffffff14;text-align:center;padding:4px 0}
+  .series .sb small{display:block;font:700 10px Rajdhani;letter-spacing:1px;color:var(--mut)}.series .sb b{font-size:13px}.series .sb.w{background:#4cd07d22;border-color:#4cd07d88;color:#8ff0b0}.series .sb.l{background:#ff5a5a1f;border-color:#ff5a5a77;color:#ff9a9a}.series .sb.cur{box-shadow:0 0 0 2px var(--gold)}
+  .map{position:relative;width:min(100%,460px);aspect-ratio:1;margin:0 auto;border-radius:18px;box-shadow:0 14px 40px #000c,inset 0 0 0 1px #ffffff14;overflow:hidden;background:#1a1916}
+  .map::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 40px #000a;border-radius:18px}
+  .mapsvg{position:absolute;inset:0;width:100%;height:100%}
+  .tok{position:absolute;width:11%;aspect-ratio:1;transform:translate(-50%,-50%);transition:left .9s cubic-bezier(.4,.1,.3,1),top .9s cubic-bezier(.4,.1,.3,1),filter .3s,opacity .3s;z-index:2}
+  .tok img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:50% 14%;border:2.5px solid #3fa7ff;box-shadow:0 3px 8px #000c,0 0 10px #3fa7ff66;background:#111}
+  .tok.r img{border-color:#ff5a5a;box-shadow:0 3px 8px #000c,0 0 10px #ff5a5a66}
+  .tok span{position:absolute;left:50%;top:100%;transform:translateX(-50%);font:700 9px Rajdhani,Inter;white-space:nowrap;background:#000b;padding:0 4px;border-radius:4px;margin-top:1px}
+  .tok.dead{filter:grayscale(1) brightness(.5);opacity:.75}.tok.dead::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;color:#ff5a5a;font:800 18px Inter;text-shadow:0 0 6px #000}
+  .fx{position:absolute;inset:0;pointer-events:none;z-index:3}
+  .boom{position:absolute;width:16%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;animation:boom 1.3s ease-out forwards;background:radial-gradient(circle,#fff 0,#fbb03b 25%,transparent 65%)}
+  .boom.b{background:radial-gradient(circle,#fff 0,#3fa7ff 28%,transparent 65%)}.boom.r{background:radial-gradient(circle,#fff 0,#ff5a5a 28%,transparent 65%)}
+  .boom.dragon,.boom.baron,.boom.nexus{width:28%}.boom.nexus{width:50%}
+  @keyframes boom{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}100%{transform:translate(-50%,-50%) scale(1.4);opacity:0}}
+  .feed{max-width:460px;margin:10px auto;min-height:118px}.fe{font-size:13px;padding:6px 10px;margin-bottom:4px;border-radius:10px;background:#ffffff0a;border-left:3px solid #3fa7ff;animation:feIn .35s ease-out}
+  .fe.r{border-left-color:#ff5a5a}.fe span{color:var(--mut);font:700 12px Rajdhani;margin-right:6px}@keyframes feIn{from{opacity:0;transform:translateY(-6px)}}`;
   document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`);
 
   async function call(body) {
@@ -280,7 +300,70 @@
   function finalCol(roles, red, name) {
     return `<div class="dcol">${ROLES.map((r, i) => { const id = roles && roles[i], c = id && C(id); return `<div class="pslot${red ? " red" : ""}" ${c ? `style="background-image:linear-gradient(${red ? "270deg" : "90deg"},#171615 8%,#17161500 70%),url('${splash(c.champ)}')"` : ""}><span class="pl">${r}</span><span class="pn"><b>${c ? esc(c.champ) : "—"}</b><small>${c ? esc(c.name) : ""}</small></span></div>`; }).join("")}</div>`;
   }
+  // ---------- match engine : la partie rejouée sur la carte vue de dessus ----------
+  const MAP_SVG = `<svg viewBox="0 0 100 100" class="mapsvg" aria-hidden="true">
+    <defs><radialGradient id="mjg" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#3b3a2c"/><stop offset="1" stop-color="#22211b"/></radialGradient>
+    <pattern id="mtx" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="1.5" cy="1.5" r=".5" fill="#ffffff08"/></pattern></defs>
+    <rect x="1" y="1" width="98" height="98" rx="7" fill="url(#mjg)"/><rect x="1" y="1" width="98" height="98" rx="7" fill="url(#mtx)"/>
+    <path d="M16 16 L84 84" stroke="#2f7fa0" stroke-width="11" stroke-linecap="round" opacity=".55"/>
+    <path d="M16 16 L84 84" stroke="#58b6d8" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+    <g fill="none" stroke="#b9ab8c" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" opacity=".9">
+      <path d="M10 86 L10 10 L86 10"/><path d="M14 90 L90 90 L90 14"/><path d="M15 85 L85 15"/></g>
+    <g fill="none" stroke="#e7dcc0" stroke-width="1" opacity=".25"><path d="M10 86 L10 10 L86 10"/><path d="M14 90 L90 90 L90 14"/><path d="M15 85 L85 15"/></g>
+    <g fill="#00000040"><circle cx="30" cy="40" r="3"/><circle cx="40" cy="74" r="3"/><circle cx="22" cy="62" r="2.5"/><circle cx="70" cy="60" r="3"/><circle cx="60" cy="26" r="3"/><circle cx="78" cy="38" r="2.5"/></g>
+    <circle cx="33" cy="31" r="4.5" fill="#6a4bb0" opacity=".5" stroke="#b99cff" stroke-width=".6"/><circle cx="67" cy="69" r="4.5" fill="#b0562f" opacity=".5" stroke="#ffb27d" stroke-width=".6"/>
+    <circle cx="10" cy="90" r="11" fill="#1c6fd1" opacity=".35"/><circle cx="10" cy="90" r="5" fill="#3fa7ff" stroke="#cfe8ff" stroke-width="1"/>
+    <circle cx="90" cy="10" r="11" fill="#c92a2a" opacity=".35"/><circle cx="90" cy="10" r="5" fill="#ff5a5a" stroke="#ffd6d6" stroke-width="1"/>
+    <g fill="#3fa7ff" stroke="#0b2a4a" stroke-width=".5">${[[10,62],[10,40],[24,90],[46,90],[30,70],[40,60]].map(p => `<rect x="${p[0]-1.6}" y="${p[1]-1.6}" width="3.2" height="3.2" rx=".6"/>`).join("")}</g>
+    <g fill="#ff5a5a" stroke="#4a0b0b" stroke-width=".5">${[[38,10],[60,10],[90,38],[90,60],[70,30],[60,40]].map(p => `<rect x="${p[0]-1.6}" y="${p[1]-1.6}" width="3.2" height="3.2" rx=".6"/>`).join("")}</g></svg>`;
+  const SPOT = { B: [[10, 24], [28, 66], [44, 56], [78, 90], [72, 88]], R: [[24, 10], [72, 34], [56, 44], [90, 78], [88, 72]] };
+  const MID = { B: [[30, 40], [38, 58], [44, 54], [56, 70], [52, 66]], R: [[44, 20], [62, 42], [56, 46], [70, 56], [66, 52]] };
+  function playSim(box) {
+    const sim = M.result.sim, side = { B: sim.blue, R: sim.red };
+    const meB = M.blue, nameB = meB ? "Toi" : esc(M.opp.name), nameR = meB ? esc(M.opp.name) : "Toi";
+    const series = M.result.run ? `<div class="series">${[0, 1, 2, 3, 4, 5].map(i => { const c = (M.result.run.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}${i === (M.result.run.results || "").length - 1 ? " cur" : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "✓" : "✗") : "·"}</b></div>`; }).join("")}</div>` : "";
+    box.innerHTML = `<div class="simtop"><div class="tb"><b>${nameB}</b><small>BLUE</small></div><div class="tc"><b id="simK">0 - 0</b><small id="simT">00:00</small></div><div class="tr"><b>${nameR}</b><small>RED</small></div></div>
+      ${series}<div class="map" id="map">${MAP_SVG}${["B", "R"].map(s => side[s].map((id, ro) => `<div class="tok ${s === "B" ? "b" : "r"}" id="tk${s}${ro}"><img src="${champUrl(C(id).champ)}" alt=""><span>${esc(C(id).name)}</span></div>`).join("")).join("")}<div class="fx" id="fx"></div></div>
+      <div class="feed" id="feed"></div><div class="cact" style="justify-content:center"><button class="btn alt" id="simSkip">Passer</button></div>`;
+    const place = (s, ro, p, dead) => { const el = $("#tk" + s + ro); if (!el) return; el.style.left = p[0] + "%"; el.style.top = p[1] + "%"; el.classList.toggle("dead", !!dead); };
+    const deadUntil = { B: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] }, busyUntil = { B: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] };
+    const home = (s, ro, t) => { const a = (t < 14 ? SPOT : MID)[s][ro]; return [a[0] + Math.sin(t * 1.7 + ro) * 2.5, a[1] + Math.cos(t * 1.3 + ro * 2) * 2.5]; };
+    for (const s of ["B", "R"]) for (let ro = 0; ro < 5; ro++) place(s, ro, s === "B" ? [10, 90] : [90, 10]);
+    const SPEED = 1000; // 1 minute de jeu = 1 s
+    let t0 = null, idx = 0, stop = false, raf = null, lastTick = -1;
+    const feed = $("#feed");
+    const roleOf = (s, id) => side[s].indexOf(id);
+    function fire(e) {
+      const sKey = e.side, o = sKey === "B" ? "R" : "B";
+      for (const id of e.actors || []) { const ro = roleOf(sKey, id); if (ro < 0 || deadUntil[sKey][ro] > e.t) continue; busyUntil[sKey][ro] = e.t + 1.6; place(sKey, ro, [e.x + (Math.random() - .5) * 6, e.y + (Math.random() - .5) * 6]); }
+      for (const id of e.victims || []) { const ro = roleOf(o, id); if (ro < 0) continue; place(o, ro, [e.x + (Math.random() - .5) * 5, e.y + (Math.random() - .5) * 5], true); deadUntil[o][ro] = e.t + 2.4; }
+      const fx = document.createElement("i"); fx.className = "boom " + e.type + (sKey === "B" ? " b" : " r"); fx.style.left = e.x + "%"; fx.style.top = e.y + "%"; $("#fx").appendChild(fx); setTimeout(() => fx.remove(), 1400);
+      $("#simK").textContent = `${e.k.B} - ${e.k.R}`;
+      const ic = { kill: "⚔️", dragon: "🐉", herald: "🦀", tower: "🏰", baron: "🟣", nexus: "💥" }[e.type] || "•";
+      feed.insertAdjacentHTML("afterbegin", `<div class="fe ${sKey === "B" ? "b" : "r"}"><span>${String(Math.floor(e.t)).padStart(2, "0")}'</span>${ic} ${esc(e.text)}</div>`);
+      while (feed.children.length > 4) feed.lastChild.remove();
+    }
+    function frame(ts) {
+      if (stop) return;
+      if (t0 === null) t0 = ts;
+      const t = (ts - t0) / SPEED;
+      while (idx < sim.events.length && sim.events[idx].t <= t) fire(sim.events[idx++]);
+      $("#simT").textContent = `${String(Math.floor(Math.min(t, sim.len))).padStart(2, "0")}:${String(Math.floor((t % 1) * 60)).padStart(2, "0")}`;
+      if (Math.floor(t * 2) !== lastTick) { lastTick = Math.floor(t * 2);
+        for (const s of ["B", "R"]) for (let ro = 0; ro < 5; ro++) {
+          if (deadUntil[s][ro] > t) { if (deadUntil[s][ro] - t < 1.6) place(s, ro, s === "B" ? [10, 90] : [90, 10], true); continue; }
+          if (busyUntil[s][ro] > t) continue;
+          place(s, ro, home(s, ro, t));
+        } }
+      if (t > sim.len + 1.8) return end();
+      raf = requestAnimationFrame(frame);
+    }
+    function end() { stop = true; cancelAnimationFrame(raf); M._simDone = true; drawResult(box); }
+    $("#simSkip").onclick = end;
+    setTimeout(() => { raf = requestAnimationFrame(frame); }, 400);
+  }
   function drawResult(box) {
+    if (M.result.sim && !M._simDone) return playSim(box);
     const r = M.result, s = r.summary, run = r.run;
     const bl = M.blue ? M.myRoles : M.oppRoles, rd = M.blue ? M.oppRoles : M.myRoles;
     box.innerHTML = `<div class="cres"><div class="big ${r.win ? "w" : "l"}">${r.win ? "VICTOIRE" : "DÉFAITE"}</div>
@@ -288,6 +371,7 @@
       ${s.plus.length ? `<ul>${s.plus.map(x => `<li>✅ ${esc(x)}</li>`).join("")}</ul>` : ""}
       ${s.minus.length ? `<ul>${s.minus.map(x => `<li>❌ ${esc(x)}</li>`).join("")}</ul>` : ""}
       ${r.reward ? `<p style="font-size:18px;font-weight:800;color:#7de3ff">+${r.reward} déchets</p>` : ""}
+      ${run ? `<div class="series" style="margin:10px auto">${[0, 1, 2, 3, 4, 5].map(i => { const c = (run.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "✓" : "✗") : "·"}</b></div>`; }).join("")}</div>` : ""}
       ${run ? `<p class="cbar" style="justify-content:center">Challenge : ${run.wins} victoire${run.wins > 1 ? "s" : ""} · ${run.losses} défaite${run.losses > 1 ? "s" : ""}${run.done ? " · run terminé !" : ` · match ${run.stage + 1}/6 ensuite`}</p>` : ""}
       <div class="dtop" style="margin-top:10px"><div class="tb"><b>${M.blue ? "Toi" : esc(M.opp.name)}</b><small>BLUE SIDE</small></div><div class="tc"></div><div class="tr"><b>${M.blue ? esc(M.opp.name) : "Toi"}</b><small>RED SIDE</small></div></div>
       <div class="dboard" style="text-align:left">${finalCol(bl, false)}${finalCol(rd, true)}</div>

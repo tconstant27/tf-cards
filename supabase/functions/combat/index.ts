@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "3";
+const VERSION = "4";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -192,6 +192,71 @@ function timeoutCheck(st: any) {
   advance(st);
 }
 
+
+// ---------- match engine (Mathieu, 11/12) ----------
+// Le vainqueur est déjà tiré. On fabrique une partie crédible (≈ 30 min de jeu) qui mène à ce résultat :
+// les duels de voie décident où tombent les premiers kills, le favori prend plus souvent dragons et tours,
+// et une draft serrée donne parfois un retour (comeback). Coordonnées 0-100, Blue en bas à gauche.
+const LANE_PT: Record<number, number[]> = { 0: [13, 16], 2: [50, 50], 3: [84, 87], 4: [84, 87] };
+function simulate(st: any, r: any, blueWin: boolean, pBlue: number) {
+  const B = st.blue === "p" ? "p" : "b", R = B === "p" ? "b" : "p";
+  const roles: any = { B: st[B].roles, R: st[R].roles };
+  const W = blueWin ? "B" : "R", L = blueWin ? "R" : "B", other = (s: string) => (s === "B" ? "R" : "B");
+  const adv = [0, 0, 0, 0, 0]; // avantage de voie pour Blue, en points de %
+  for (const m of r.matchups.list) if (m.lane) adv[m.a.role] = T.ratingToPct(m.rating);
+  const close = Math.abs(pBlue - 0.5) < 0.12, comeback = close && Math.random() < 0.3;
+  const ev: any[] = [], k: any = { B: 0, R: 0 }, rnd = Math.random, ri = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
+  const lead = (t: number) => (comeback ? (t < 17 ? -0.17 : 0.25) : 0.12 + Math.abs(pBlue - 0.5) * 0.6); // bonus du vainqueur final
+  const side = (t: number, blueBonus = 0) => { const pW = Math.min(0.92, Math.max(0.08, 0.5 + lead(t) + (W === "B" ? blueBonus : -blueBonus))); return rnd() < pW ? W : L; };
+  const nm = (s: string, ro: number) => cname(roles[s][ro]);
+  const de = (n: string) => (/^[AEIOUYÉÈ]/i.test(n) ? "d'" : "de ") + n; // « l'équipe d'Aurora »
+  const jit = (p: number[], d = 4) => [Math.round(p[0] + (rnd() - 0.5) * d), Math.round(p[1] + (rnd() - 0.5) * d)];
+  const LANE_DE = ["au top", "dans la jungle", "au mid", "en bot", "en bot"];
+  const killEv = (t: number, s: string, killers: number[], victims: number[], at: number[], label = "") => {
+    const o = other(s); k[s] += victims.length;
+    const v = victims.map((x) => nm(o, x)), a = killers.map((x) => nm(s, x));
+    ev.push({ t, type: "kill", side: s, x: at[0], y: at[1], actors: killers.map((x) => roles[s][x]), victims: victims.map((x) => roles[o][x]),
+      text: label || `${a[0]}${a.length > 1 ? ` et ${a[1]}` : ""} ${a.length > 1 ? "éliminent" : "élimine"} ${v.join(", ")}` });
+  };
+  // first blood : plus probable dans la voie la plus déséquilibrée
+  const lanes = [0, 2, 3], wts = lanes.map((l) => 1 + Math.abs(adv[l]));
+  let x = rnd() * wts.reduce((a, b) => a + b, 0), fl = lanes[0];
+  for (let i = 0; i < lanes.length; i++) { x -= wts[i]; if (x < 0) { fl = lanes[i]; break; } }
+  const tFB = ri(3, 6);
+  { const t = tFB, s = side(t, adv[fl] * 0.04), o = other(s), gank = rnd() < 0.35;
+    const kil = fl === 3 ? [3, 4] : gank ? [fl, 1] : [fl]; killEv(t, s, kil.slice(0, fl === 3 ? 1 + (rnd() < .5 ? 1 : 0) : kil.length), [fl === 3 ? 3 : fl], jit(LANE_PT[fl]));
+    ev[ev.length - 1].text = `First blood ${LANE_DE[fl]} ! ` + ev[ev.length - 1].text; void o; }
+  // escarmouches de début de partie
+  for (let i = 0, n = ri(2, 4); i < n; i++) { const t = ri(tFB + 1, 14), l = [0, 2, 3, 1][ri(0, 3)], s = side(t, l === 1 ? 0 : adv[l] * 0.03);
+    const at = l === 1 ? jit(rnd() < 0.5 ? [33, 64] : [64, 35], 8) : jit(LANE_PT[l]); killEv(t, s, l === 1 ? [1] : [l, 1], [l === 4 ? 4 : l], at); }
+  // objectifs
+  const drag = (t: number) => { const s = side(t); ev.push({ t, type: "dragon", side: s, x: 67, y: 70, actors: [1, 3, 4].map((ro) => roles[s][ro]), text: `Dragon pour ${nm(s, 1)} et son équipe` }); };
+  drag(ri(6, 7)); drag(ri(12, 13));
+  { const t = ri(8, 10), s = side(t); ev.push({ t, type: "herald", side: s, x: 33, y: 30, actors: [0, 1, 2].map((ro) => roles[s][ro]), text: `Héraut pris par ${nm(s, 1)}` });
+    ev.push({ t: t + 2, type: "tower", side: s, x: s === "B" ? 60 : 40, y: s === "B" ? 40 : 60, actors: [1, 2].map((ro) => roles[s][ro]), text: `Le Héraut fait tomber la tour du mid` }); }
+  for (let i = 0, n = ri(2, 3); i < n; i++) { const t = ri(13, 18), s = side(t), l = [0, 2, 3][ri(0, 2)], o = other(s);
+    const at = l === 0 ? (o === "R" ? [30, 10] : [10, 70]) : l === 2 ? (o === "R" ? [62, 38] : [38, 62]) : (o === "R" ? [90, 30] : [70, 90]);
+    ev.push({ t, type: "tower", side: s, x: at[0], y: at[1], actors: [l, l === 3 ? 4 : 1].map((ro) => roles[s][ro]), text: `Tour ${l === 0 ? "du top" : l === 2 ? "du mid" : "du bot"} détruite par ${nm(s, l)}` }); }
+  drag(ri(18, 19));
+  // teamfight de milieu de partie
+  { const t = ri(20, 22), s = side(t), o = other(s), dead = [0, 1, 2, 3, 4].sort(() => rnd() - 0.5).slice(0, ri(2, 4));
+    if (rnd() < 0.6) killEv(t, o, [ri(0, 4)], [ri(0, 4)], jit([60, 42], 6));
+    killEv(t, s, [2, 3], dead, jit([58, 44], 6), `Teamfight à la rivière gagné par l'équipe ${de(nm(s, 2))} (${dead.length} kills)`); }
+  // Nashor puis fin de partie
+  const tb = ri(24, 27), sb = rnd() < 0.85 ? W : L;
+  ev.push({ t: tb, type: "baron", side: sb, x: 33, y: 30, actors: [0, 1, 2, 3, 4].map((ro) => roles[sb][ro]), text: `Baron Nashor pour l'équipe ${de(nm(sb, 1))}` });
+  if (sb === L) { const t = tb + 2; killEv(t, W, [2, 3], [0, 1, 2].slice(0, ri(2, 3)), jit([50, 50], 8), `Le Nashor ne suffit pas : l'équipe ${de(nm(W, 2))} gagne le combat suivant`); }
+  const base = W === "B" ? [88, 12] : [12, 88], te = tb + ri(4, 7);
+  ev.push({ t: te - 2, type: "tower", side: W, x: W === "B" ? 80 : 20, y: W === "B" ? 20 : 80, actors: [0, 1, 2, 3, 4].map((ro) => roles[W][ro]), text: `Inhibiteur détruit` });
+  { const dead = [0, 1, 2, 3, 4].sort(() => rnd() - 0.5).slice(0, ri(3, 5)); if (rnd() < 0.5) killEv(te - 1, L, [ri(0, 4)], [ri(0, 4)], jit(base, 6));
+    killEv(te - 1, W, [3, 2], dead, jit(base, 6), `Ace${dead.length === 5 ? " !" : ""} : l'équipe ${de(nm(W, 3))} remporte le dernier teamfight`); }
+  ev.push({ t: te, type: "nexus", side: W, x: base[0], y: base[1], actors: [0, 1, 2, 3, 4].map((ro) => roles[W][ro]), text: `Nexus détruit !` });
+  ev.sort((a, b) => a.t - b.t);
+  // score cumulé
+  const sc = { B: 0, R: 0 }; for (const e of ev) { if (e.type === "kill") sc[e.side as "B" | "R"] += e.victims.length; e.k = { B: sc.B, R: sc.R }; }
+  return { len: te, events: ev, blue: roles.B, red: roles.R, blueWin };
+}
+
 // ---------- résultat ----------
 function editionBonus(st: any, who: string) {
   const n: Record<string, number> = {};
@@ -210,7 +275,8 @@ function finish(st: any) {
   const pP = st.blue === "p" ? pBlue : 1 - pBlue;
   const win = Math.random() < pP;
   st.phase = "done";
-  st.result = { win, pP, summary: summary(st, r, st.blue === "p" ? 1 : -1, pP, st.blue === "p" ? eb : er, st.blue === "p" ? er : eb) };
+  const sim = simulate(st, r, st.blue === "p" ? win : !win, pBlue);
+  st.result = { win, pP, sim, summary: summary(st, r, st.blue === "p" ? 1 : -1, pP, st.blue === "p" ? eb : er, st.blue === "p" ? er : eb) };
 }
 function summary(st: any, r: any, sg: number, pP: number, myEd: any, opEd: any) {
   const P = (x: number) => T.ratingToPct(x) * sg, items: [number, string][] = [];
@@ -256,7 +322,7 @@ function view(m: any) {
     deckLeft: st.p.deck.length, swap: st.passive === "swap" && !st.p.swap, mull: st.p.mull,
     bans: st.bans, picks: { p: st.p.picks, b: st.b.picks }, from: Object.fromEntries(st.log.filter((l: any) => l.t === "pick").map((l: any) => [l.card, l.from])),
     myRoles: st.p.roles || null, oppRoles: done ? st.b.roles : null,
-    log: st.log, result: done ? { win: st.result.win, summary: st.result.summary, reward: m.reward || 0, run: st.run || null } : null,
+    log: st.log, result: done ? { win: st.result.win, sim: st.result.sim || null, summary: st.result.summary, reward: m.reward || 0, run: st.run || null } : null,
   };
 }
 
@@ -281,10 +347,10 @@ async function save(uid: string, m: any) {
     if (m.mode === "daily" && st.result.win) reward = await giveReward(uid, "daily:" + m.day, REWARD.daily);
     if (m.mode === "challenge" && m.run_id) {
       const { data: run } = await sb.from("combat_runs").select("*").eq("id", m.run_id).single();
-      const r = { stage: run!.stage + 1, wins: run!.wins + (st.result.win ? 1 : 0), losses: run!.losses + (st.result.win ? 0 : 1), status: run!.stage + 1 >= 6 ? "done" : "playing", reward: 0 };
+      const r: any = { results: (run!.results || "") + (st.result.win ? "W" : "L"), stage: run!.stage + 1, wins: run!.wins + (st.result.win ? 1 : 0), losses: run!.losses + (st.result.win ? 0 : 1), status: run!.stage + 1 >= 6 ? "done" : "playing", reward: 0 };
       if (r.status === "done") { reward = await giveReward(uid, "challenge:" + parisDay(), REWARD.challenge[r.wins]); r.reward = reward; }
       await sb.from("combat_runs").update(r).eq("id", m.run_id);
-      st.run = { stage: r.stage, wins: r.wins, losses: r.losses, done: r.status === "done" };
+      st.run = { stage: r.stage, wins: r.wins, losses: r.losses, done: r.status === "done", results: r.results };
     }
     upd.reward = reward; m.reward = reward; m.status = "done";
   }
