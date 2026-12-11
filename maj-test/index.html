@@ -731,8 +731,29 @@ body{padding-bottom:96px!important}body.haspromo{padding-bottom:160px!important}
 .rarhead{text-shadow:none!important;border-bottom-width:3px;filter:saturate(1.2) brightness(.85)}
 body::before{opacity:.35}
 /* le mode combat garde son arène sombre */
-#cbt{--txt:#f7f6f5;--mut:#b5b0a8;--panel:#262626;--panel2:#302d2a;--line:#4a4742;color:var(--txt)}
-#cbt .btn.alt{background:linear-gradient(180deg,#3a3733,#2a2826)!important;color:#f7f6f5!important;border-color:#ffffff14!important;box-shadow:0 4px 0 #11100f,0 8px 18px #0008!important}
+#cbt{--txt:#262626;--mut:#6b665f;--panel:#fff;--panel2:#efece8;--line:#e4e0da;color:var(--txt);
+  background:linear-gradient(172deg,#fde4ba 0,#fcce85 160px,#fbb03b00 161px),linear-gradient(180deg,#fef5e6 0,#f7f6f5 360px,#f1efec 100%)!important}
+#cbt h2,#cbt h3,#cbt .disp{font-family:var(--tf)!important}
+#cbt .dhead{background:#f7f6f5f2!important;border-radius:0 0 18px 18px}
+#cbt .dturn,#cbt .tcol,#cbt .plan,#cbt .cturn{background:#fff!important;border:1px solid #fff!important;box-shadow:var(--soft)!important;border-radius:16px!important}
+#cbt .dturn.mine{box-shadow:var(--soft),0 0 0 2px #fbb03b!important}
+#cbt .rzone{background:#fff!important;border:2px dashed #e4e0da!important;box-shadow:var(--soft)}#cbt .rzone.hov{border-color:#fbb03b!important;background:#fef5e6!important}
+#cbt .x,#cbt .ctop .x{background:#fff!important;color:#262626;border:1px solid #fff;box-shadow:var(--soft);border-radius:999px!important}
+#cbt .seg{background:#efece8!important;box-shadow:var(--soft-in)}#cbt .seg button{color:#6b665f!important}#cbt .seg button.on{color:#3a2200!important}
+#cbt .prow{border-bottom-color:#26262612!important}
+#cbt .cchamp{background:#fff!important;box-shadow:0 2px 6px #26262614}#cbt .cchamp span{color:#262626}
+#cbt .bsq{background:#efece8!important}
+#cbt .banq{background:#efece8!important;border:1px solid #fff!important;box-shadow:var(--soft-in)!important;border-radius:999px!important;padding-left:16px!important}
+#cbt .pslot .pl{color:#e9e5df}#cbt .pslot .pn b{color:#fff}#cbt .pslot:not([style*="url"]){background:#e9e5df!important;box-shadow:var(--soft-in)!important}#cbt .pslot:not([style*="url"]) .pn b{text-shadow:none;color:#262626}
+#cbt .series .sb{background:#fff!important;border-color:#fff!important;box-shadow:var(--soft)}#cbt .series .sb.w{background:#e3f8ea!important;color:#1f8a4c!important}#cbt .series .sb.l{background:#ffe9e5!important;color:#c0392b!important}
+#cbt .fe{background:#fff!important;box-shadow:0 2px 8px #2626260f;color:#262626}
+#cbt .dbox{background:#fff!important;border:1px solid #fff!important;box-shadow:0 18px 40px #26262640!important}#cbt .dbox p{color:#262626!important}#cbt .dbox>small{color:#de8e14!important}
+#cbt .dopt{background:#f3f1ee!important;color:#262626!important;border:1px solid #fff!important;box-shadow:0 2px 0 #e4e0da}#cbt .dopt small{color:#8f8a82!important}#cbt .dopt.sel{background:linear-gradient(180deg,#fcce85,#fbb03b)!important;color:#3a2200!important}
+#cbt .dec{background:#26262666!important}#cbt .dtime{background:#efece8!important}
+#cbt .cres li,#cbt .decl li{border-bottom-color:#26262612!important}#cbt .cres .big.w{color:#1fa35a}#cbt .cres .big.l{color:#e04a3a}
+#cbt .dice small,#cbt .coinTxt{color:#262626}#cbt .die{box-shadow:0 0 0 4px #3fa7ff,0 10px 26px #26262633}#cbt .die.red{box-shadow:0 0 0 4px #ff5a5a,0 10px 26px #26262633}
+#cbt .map{box-shadow:0 14px 34px #26262640}
+#cbt .hand .hcard{opacity:.45}#cbt .hand .hcard.ok{opacity:1}
 #v-combat .cbar{color:var(--mut)}#v-combat .cbar b{color:#262626}
 #v-combat .rbtn{background:#fff!important;color:#262626;border:1px solid #fff!important;box-shadow:0 3px 0 #e4e0da,var(--soft)!important;border-radius:16px}
 #v-combat .rbtn small{color:var(--mut)}#v-combat .rbtn.ok{box-shadow:0 3px 0 #4cd07d,var(--soft),0 0 0 2px #4cd07d!important}
@@ -806,6 +827,12 @@ body{padding-bottom:88px!important}
 .wgrid.shuffle .wf:nth-child(odd){transform:translateX(30%) rotate(4deg)}.wgrid.shuffle .wf:nth-child(even){transform:translateX(-30%) rotate(-4deg)}
 .wf.got{transform:scale(1.12);z-index:2}.wf.got .card{box-shadow:0 0 0 3px #fbb03b,0 10px 26px #de8e1466}
 .wf.rest{opacity:.45}
+.wh{background:#fff;border-radius:999px;padding:4px 10px 4px 4px;box-shadow:0 2px 8px #26262612}.wh b{flex:1;min-width:0}
+.wdone{font:700 11px var(--tf);text-transform:uppercase;letter-spacing:1px;color:#8f8a82}
+.wpack.done{opacity:.5;filter:grayscale(.6)}
+.wren{grid-column:1/-1;margin:-2px 2px 0!important;font-weight:600}
+.wband{display:inline-flex;align-items:center;gap:8px;background:#fff;border-radius:999px;padding:5px 16px 5px 5px;box-shadow:var(--soft);margin-bottom:6px}.wband b{font:800 20px var(--tf);text-transform:uppercase}
+.wband .avatar.s{width:32px;height:32px;font-size:14px;border-radius:50%;box-shadow:0 0 0 2px #fbb03b!important}.wband .avatar.s *{border-radius:50%}
 .newb{display:inline-block;background:#fbb03b;color:#3a2200;font:800 11px var(--tf);letter-spacing:1px;padding:2px 8px;border-radius:999px;vertical-align:middle}
 /* Communauté */
 .top3{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
@@ -872,7 +899,7 @@ body{padding-bottom:88px!important}
   </section>
   <section class="view" id="v-wonder">
     <div class="vtitle"><button class="vback" data-back="shop" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Pioche miracle</h2></div>
-    <p class="note" style="margin:-4px 2px 10px">Choisis un paquet ouvert par un autre joueur : ses 5 cartes sont mélangées face cachée, tu en pioches une au hasard. 1 pioche toutes les 6 h, 3 en réserve au maximum.</p>
+    <p class="note" style="margin:-4px 2px 10px">Chaque jour, 4 paquets ouverts par d'autres joueurs. Choisis-en un : ses 5 cartes sont mélangées face cachée et tu en pioches une au hasard. 1 pioche toutes les 6 h, 3 en réserve au maximum.</p>
     <div class="pstock wst"><span class="pk" id="wStock"></span><b id="wMax">MAX</b><span class="timer" id="wTimer"></span></div>
     <div id="wList" class="wlist"></div>
   </section>
@@ -964,18 +991,18 @@ const SETS = [
   {id:"nt1",champs:["Jayce", "Viego", "Sylas", "Ezreal", "Yuumi"],name:"Nexus Tour · Étape 1",short:"NT É1",game:"LOL",rar:"C",t1:"#1f5a8a",t2:"#06121f",pos:true,p:["Lelandre","Moyalys","Dex","Morro","VroumVroum"]},
   {id:"nt2",champs:["Aurora", "Zaahen", "Viktor", "Kai'Sa", "Pyke"],name:"Nexus Tour · Étape 2",short:"NT É2",game:"LOL",rar:"C",t1:"#1f6a8a",t2:"#06141f",pos:true,p:["Stayn","Nika","Dex","Morro","Nono"]},
   {id:"nt3",champs:["Garen", "Naafiri", "Tristana", "Aphelios", "Rell"],name:"Nexus Tour · Étape 3",short:"NT É3",game:"LOL",rar:"C",t1:"#1f7a8a",t2:"#061a1f",pos:true,p:["Stayn","Nika","Dex","Morro","Nono"]},
-  {id:"nt4",subChamps:{"Eckos":"Pantheon"},champs:["Sion", "Nidalee", "Ahri", "Yunara", "Nautilus"],name:"Nexus Tour · Étape 4",short:"NT É4",game:"LOL",rar:"C",t1:"#1f8a7e",t2:"#061f1a",pos:true,p:["Host","Nika","K0zZ","Morro","Nono"],sub:["Eckos"]},
+  {id:"nt4",subChamps:{"Eckos":"Pantheon"},subRoles:{"Eckos":"Top"},champs:["Sion", "Nidalee", "Ahri", "Yunara", "Nautilus"],name:"Nexus Tour · Étape 4",short:"NT É4",game:"LOL",rar:"C",t1:"#1f8a7e",t2:"#061f1a",pos:true,p:["Host","Nika","K0zZ","Morro","Nono"],sub:["Eckos"]},
   {id:"nt5",champs:["Shen", "Lee Sin", "Orianna", "Caitlyn", "Bard"],name:"Nexus Tour · Étape 5",short:"NT É5",game:"LOL",rar:"C",t1:"#1f8a62",t2:"#061f14",pos:true,p:["Host","Nika","K0zZ","Clemeragon","Nono"]},
   {id:"nt6",champs:["Gnar", "Kha'Zix", "Ryze", "Zeri", "Karma"],name:"Nexus Tour · Étape 6",short:"NT É6",game:"LOL",rar:"C",t1:"#2a8a4a",t2:"#081f0e",pos:true,p:["Clawser","Nika","K0zZ","Spouk","Nono"]},
   {id:"ntpo",champs:["Rumble", "Qiyana", "Cassiopeia", "Ziggs", "Galio"],name:"Nexus Tour · Playoffs",short:"PLAYOFFS NT",game:"LOL",rar:"E",t1:"#0f3fa8",t2:"#030a24",pos:true,p:["Clawser","Nika","K0zZ","Spouk","Nono"]},
   {id:"ga",champs:["Mordekaiser","Graves","Akali","Lucian","Rakan"],name:"Gamers Assembly",short:"GA LOL",game:"LOL",rar:"R",t1:"#8a1f6a",t2:"#1f0618",pos:true,p:["Stayn","Nika","Dex","Morro","Nono"]},
   {id:"lyon",champs:["Poppy","Trundle","Aurelion Sol","Gragas","Pyke"],name:"League of Legends LES",short:"LES LOL",game:"LOL",rar:"R",t1:"#b0242f",t2:"#24060a",pos:true,p:["Clawser","Nika","Batou","Obli","Nono"]},
   {id:"moon",champs:["Volibear", "Brand", "Taliyah", "Miss Fortune", "Neeko"],name:"Triforce Moon",short:"MOON",game:"LOL",rar:"P",t1:"#3a3a7a",t2:"#0a0a1f",p:["Taher","Vincc","Jerem","Toto","Momo"]},
-  {id:"ouat",champs:["Urgot","Nidalee","Malzahar","Varus","Séraphine"],subChamps:{"Taher":"Volibear","Vincc":"Cho'Gath"},name:"Triforce Moon · OUAT Winners",short:"OUAT",game:"LOL",rar:"E",win:true,t1:"#5a4ab0",t2:"#120c2a",p:["Fazz","Momo","Hiero","Toto","Jerem"],sub:["Taher","Vincc"]},
+  {id:"ouat",champs:["Urgot","Nidalee","Malzahar","Varus","Séraphine"],subChamps:{"Taher":"Volibear","Vincc":"Cho'Gath"},subRoles:{"Taher":"Top","Vincc":"Jungle"},name:"Triforce Moon · OUAT Winners",short:"OUAT",game:"LOL",rar:"E",win:true,t1:"#5a4ab0",t2:"#120c2a",p:["Fazz","Momo","Hiero","Toto","Jerem"],sub:["Taher","Vincc"]},
   {id:"tfnx",champs:["Yone", "Volibear", "Lissandra", "Ashe", "Braum"],name:"TFNX",short:"TFNX",game:"LOL",rar:"P",t1:"#5a2a8a",t2:"#14061f",p:["YNS","Taher","Azorus","Norma","Truc Much"]},
   {id:"2r2t",champs:["Rek'Sai", "Volibear", "Azir", "Jinx", "Blitzcrank"],name:"2R2T",short:"2R2T",game:"LOL",rar:"P",t1:"#8a5a1f",t2:"#1f1206",p:["Kazzers","Taher","Norma","Vatix","Azorus"]},
-  {id:"basr",champs:["Ambessa","Wukong","Veigar","Xayah","Thresh"],subChamps:{"Rwt":"Hecarim","Zodra":"Ornn"},name:"BASR Winners",short:"BASR",game:"LOL",rar:"E",win:true,t1:"#a8781a",t2:"#241804",p:["Paardje","Galapix","Zorka","Degemic","Knockerz"],sub:["Rwt","Zodra"]},
-  {id:"bb",champs:["K'Santé", "Gwen", "Malphite", "Jhin", "Xerath"],subChamps:{"Momo":"Xin Zhao","Taher":"Volibear","Jerem":"Alistar"},name:"Black Bulls",short:"BBL",game:"LOL",rar:"P",t1:"#3a3a3a",t2:"#0a0a0a",p:["Ozan","Nika","Nana","Toto","Nono"],sub:["Taher","Jerem","Momo"]},
+  {id:"basr",champs:["Ambessa","Wukong","Veigar","Xayah","Thresh"],subChamps:{"Rwt":"Hecarim","Zodra":"Ornn"},subRoles:{"Rwt":"Jungle","Zodra":"Top"},name:"BASR Winners",short:"BASR",game:"LOL",rar:"E",win:true,t1:"#a8781a",t2:"#241804",p:["Paardje","Galapix","Zorka","Degemic","Knockerz"],sub:["Rwt","Zodra"]},
+  {id:"bb",champs:["K'Santé", "Gwen", "Malphite", "Jhin", "Xerath"],subChamps:{"Momo":"Xin Zhao","Taher":"Volibear","Jerem":"Alistar"},subRoles:{"Momo":"Jungle","Taher":"Top","Jerem":"Support"},name:"Black Bulls",short:"BBL",game:"LOL",rar:"P",t1:"#3a3a3a",t2:"#0a0a0a",p:["Ozan","Nika","Nana","Toto","Nono"],sub:["Taher","Jerem","Momo"]},
   {id:"les",name:"Valorant LES",short:"LES VALO",game:"VAL",rar:"R",t1:"#c23040",t2:"#24060a",p:["Hardwel","Haon","Sofydep","Onyxz","Robin"]},
   {id:"ssbu",subRoles:{"Myst":"Caster"},name:"Smash Ultimate",short:"SSBU",game:"SSBU",rar:"R",t1:"#c2621a",t2:"#200e02",p:["Kazzers","MonnaieBison30","Raclo"],sub:["Myst"]},
   {id:"ceo",noset:true,name:"CEO",short:"CEO",game:"STAFF",rar:"L",raw:true,t1:"#1a1a1a",t2:"#000000",p:["Momo","Vincc","toto","VTM"],keys:["momo","vincc","toto","vtm"],roles:["CEO","CEO","CEO","CEOs"]},
@@ -997,7 +1024,7 @@ SETS.forEach(s=>{
     const role=isSub?((s.subRoles||{})[name]||"Sub"):s.roles?s.roles[i]:(s.game==="LOL"?POS[i]:(s.game==="VAL"?"Joueur Valorant":s.game==="SSBU"?"Joueur Smash":s.game==="STAFF"?"CEO":"Titulaire"));
     const key=s.keys&&!isSub?s.keys[i]:pkey(name);
     CARDS.push({id:s.id+"-"+key,set:s.id,name,player:s.keys&&!isSub?s.id+"-"+key:pkey(name),rar,role,champ:isSub?((s.subChamps||{})[name]||""):(s.champs?s.champs[i]:""),sub:isSub,num:CARDS.filter(c=>c.set===s.id).length+1,size:s.p.length+(s.sub||[]).length,
-      icon:s.win?"🏆":GAMES[s.game].icon,init:(s.raw?(x=>x):(x=>x.toUpperCase()))(name.replace(/[^A-Za-z0-9À-ÿ]/g,"").slice(0,2))});
+      icon:GAMES[s.game].icon,init:(s.raw?(x=>x):(x=>x.toUpperCase()))(name.replace(/[^A-Za-z0-9À-ÿ]/g,"").slice(0,2))});
   };
   s.p.forEach((n,i)=>add(n,i,false));(s.sub||[]).forEach(n=>add(n,0,true));
 });
@@ -1036,7 +1063,7 @@ function cardHTML(c,{holo=false,locked=false,champFace=false}={}){
   const t=SET_BY[c.set],NM=cName(c,locked),cf=champFace&&!!c.champ;
   return `<div class="card ${c.rar}${t.raw?" raw":""}${holo?" holo":""}${locked?" locked":""}${t.win?" win":""}" style="--t1:${t.t1};--t2:${t.t2}">
     <div class="hdr"><div class="rl">${RAR[c.rar].name}</div></div>
-    ${!cf&&TEAM_PHOTOS[c.id]?`<div class="ph tph">${TEAM_PHOTOS[c.id].map(f=>`<img src="../img/${f}.jpg?v=${IMG_V}" alt="" loading="lazy">`).join("")}</div>`:!cf&&WIDE.has(c.id)?`<div class="ph phw${WZOOM.has(c.id)?" zm":""}"><img class="bgb" src="../img/${PHOTOS[c.id]}.jpg?v=${IMG_V}" alt="" loading="lazy"><img class="fg" src="../img/${PHOTOS[c.id]}.jpg?v=${IMG_V}" alt="" loading="lazy"></div>`:!cf&&PHOTOS[c.id]?`<img class="ph${PHOTOS[c.id].endsWith(".png")?" cut":""}" src="../img/${PHOTOS[c.id].includes(".")?PHOTOS[c.id]:PHOTOS[c.id]+".jpg"}?v=${IMG_V}" alt="" loading="lazy">`:`${c.champ?`<img class="ph champbg" src="${champUrl(c.champ)}" alt="" loading="lazy" onerror="this.remove()">`:roleSvg(c.role,"rbg")}<div class="art${c.champ?" noart":""}"><em>${locked?"🔒":(ROLE_SVG[c.role]&&!SET_BY[c.set].win?roleSvg(c.role,"ric"):c.icon)}</em></div>`}
+    ${!cf&&TEAM_PHOTOS[c.id]?`<div class="ph tph">${TEAM_PHOTOS[c.id].map(f=>`<img src="../img/${f}.jpg?v=${IMG_V}" alt="" loading="lazy">`).join("")}</div>`:!cf&&WIDE.has(c.id)?`<div class="ph phw${WZOOM.has(c.id)?" zm":""}"><img class="bgb" src="../img/${PHOTOS[c.id]}.jpg?v=${IMG_V}" alt="" loading="lazy"><img class="fg" src="../img/${PHOTOS[c.id]}.jpg?v=${IMG_V}" alt="" loading="lazy"></div>`:!cf&&PHOTOS[c.id]?`<img class="ph${PHOTOS[c.id].endsWith(".png")?" cut":""}" src="../img/${PHOTOS[c.id].includes(".")?PHOTOS[c.id]:PHOTOS[c.id]+".jpg"}?v=${IMG_V}" alt="" loading="lazy">`:`${c.champ?`<img class="ph champbg" src="${champUrl(c.champ)}" alt="" loading="lazy" onerror="this.remove()">`:roleSvg(c.role,"rbg")}<div class="art${c.champ?" noart":""}"><em>${locked?"🔒":(ROLE_SVG[c.role]?roleSvg(c.role,"ric"):c.icon)}</em></div>`}
     ${c.rar==="S"&&!locked?`<i class="sig" style="--sm:url(../img/sig/${c.id.slice(7)}-r.png?v=${IMG_V})"></i>`:""}<div class="foot">${t.noset?"":`<div class="ed">${t.name}</div>`}<div class="nm" style="${NM.length>9?`font-size:${Math.max(7,108/NM.length)}cqw`:""}">${NM}</div><div class="role">${(!locked&&PHOTOS[c.id]&&ROLE_SVG[c.role]?roleSvg(c.role,"rin")+" ":"")+c.role}</div>
       <div class="num"><span>N° ${c.num}/${c.size}</span><span>${holo?"✨ HOLO":"TF CARDS"}</span></div></div>
   </div>`;
@@ -1802,16 +1829,17 @@ async function loadWonder(force){
 function drawWonder(){
   renderWonderTile();
   const L=$("#wList");if(!L)return;
-  L.innerHTML=W.packs.length?W.packs.map(p=>`<button class="wpack" data-w="${p.id}" type="button"><div class="wh">${avatarHTML(p.owner,p.pseudo,p.avatar_v,"s")}<b>${esc(p.pseudo)}</b></div>
+  const ren=W.renew?Date.parse(W.renew)-now():0,hm2=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/H),m=Math.floor(ms%H/60000);return (h?h+" h ":"")+m+" min"};
+  L.innerHTML=(W.renew?`<p class="note wren">Nouveaux paquets dans ${hm2(ren)}</p>`:"")+(W.packs.length?W.packs.map(p=>`<button class="wpack${p.picked?" done":""}" data-w="${p.id}" type="button"><div class="wh">${avatarHTML(p.owner,p.pseudo,p.avatar_v,"s")}<b>${esc(p.pseudo)}</b>${p.picked?`<small class="wdone">Pioché</small>`:""}</div>
     <div class="wfan">${p.cards.filter(c=>BY_ID[c.id]).map((c,i)=>`<div class="wc" style="--i:${i}">${cardHTML(BY_ID[c.id],{})}</div>`).join("")}</div></button>`).join("")
-    :`<p class="note">Aucun paquet disponible pour l'instant : reviens quand d'autres joueurs auront ouvert des paquets.</p>`;
-  L.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>wonderPick(W.packs.find(p=>p.id==b.dataset.w)));
+    :`<p class="note">Aucun paquet disponible pour l'instant : reviens quand d'autres joueurs auront ouvert des paquets.</p>`);
+  L.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{const p=W.packs.find(p=>p.id==b.dataset.w);if(p.picked){toast("Tu as déjà pioché dans ce paquet. Nouveaux paquets demain.");return}wonderPick(p)});
 }
 function wonderPick(p){
   if(!W.open){toast("La pioche miracle ouvre le 14 décembre.");return}
   if(W.stock<1){toast("Plus de pioche : la prochaine arrive dans "+fmt(Date.parse(W.tick)+W_MS-now()));return}
   const cards=p.cards.filter(c=>BY_ID[c.id]);
-  ov.innerHTML=`<div class="wstage"><h2>Paquet de ${esc(p.pseudo)}</h2><p class="note" id="wHint">Mémorise bien…</p>
+  ov.innerHTML=`<div class="wstage"><div class="wband">${avatarHTML(p.owner,p.pseudo,p.avatar_v,"s")}<b>${esc(p.pseudo)}</b></div><p class="note" id="wHint">Mémorise bien…</p>
     <div class="wgrid" id="wGrid">${cards.map((c,i)=>`<div class="wf" data-i="${i}"><div class="wfi"><div class="wfa">${cardHTML(BY_ID[c.id],{})}</div><div class="wfb"></div></div></div>`).join("")}</div>
     <div class="ovact"><button class="btn alt" id="close">Annuler</button></div></div>`;
   ov.classList.add("on");$("#close").onclick=closeOv;
@@ -1977,6 +2005,6 @@ function qAbandon(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)qAbandon()});
 window.addEventListener("pagehide",qAbandon);
 </script>
-<script src="combat.js?v=8"></script>
+<script src="combat.js?v=9"></script>
 </body>
 </html>

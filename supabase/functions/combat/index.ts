@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "6";
+const VERSION = "7";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -38,7 +38,7 @@ async function init() {
   for (const k in d.champ) { let b = 0, g = -1; for (const r in d.champ[k]) if (d.champ[k][r].m[0] > g) { g = d.champ[k][r].m[0]; b = +r; } MAINROLE[k] = b; }
   const { data: s } = await sb.from("sets").select("id,short,name,game,rar");
   for (const x of s!) SETS[x.id] = x;
-  const { data: cs } = await sb.from("cards").select("id,set_id,rar,player");
+  const { data: cs } = await sb.from("cards").select("id,set_id,rar,player,name");
   for (const x of cs!) CARD[x.id] = { ...x, game: SETS[x.set_id]?.game };
 }
 const lolCards = () => Object.keys(CH).filter((id) => CARD[id]);
@@ -48,7 +48,7 @@ const parisDay = () => new Date().toLocaleDateString("en-CA", { timeZone: "Europ
 function rngFrom(seed: string) { let h = 1779033703 ^ seed.length; for (let i = 0; i < seed.length; i++) { h = Math.imul(h ^ seed.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; }; }
 function shuffle<X>(a: X[], rnd = Math.random) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 const champ = (id: string) => CH[id][0];
-const cname = (id: string) => CH[id][2];
+const cname = (id: string) => CARD[id]?.name || CH[id][2]; // Mathieu (11/12) : on nomme la carte (Nika), pas le champion
 const json = (b: unknown, status = 200) => new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 class Oops extends Error {}
 const fail = (m: string) => { throw new Oops(m); };
