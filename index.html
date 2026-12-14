@@ -876,6 +876,13 @@ body{padding-bottom:88px!important}
 .p2soon{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 0 14px}
 .p2soon b{font:800 28px var(--tf);letter-spacing:1px;color:#262626}
 .p2soon span{font:700 22px var(--tf);letter-spacing:1px;color:#de8e14;font-variant-numeric:tabular-nums}
+details.drop{margin:12px 0;border-radius:18px;background:var(--panel,#fff);box-shadow:var(--e1,0 4px 14px #784a0714);overflow:hidden}
+details.drop>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:16px 18px;font:800 20px var(--tf,"Saira Condensed");text-transform:uppercase;letter-spacing:.5px;color:#262626}
+details.drop>summary::-webkit-details-marker{display:none}
+details.drop>summary span{font:600 14px Inter,sans-serif;color:#de8e14;letter-spacing:0;text-transform:none}
+details.drop>summary::after{content:"";margin-left:auto;width:9px;height:9px;border-right:2.5px solid #262626;border-bottom:2.5px solid #262626;transform:rotate(45deg);transition:transform .25s;margin-top:-4px}
+details.drop[open]>summary::after{transform:rotate(-135deg);margin-top:4px}
+details.drop>div{padding:0 14px 14px}
 #intro{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:#f4f2efd9;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;transition:opacity .35s;cursor:pointer}
 #intro.on{opacity:1}
 #intro .bub{position:absolute;max-width:min(320px,84vw);padding:18px 20px;border-radius:26px;background:#fff;box-shadow:0 14px 40px #784a0733,0 0 0 1px #00000008;font:500 16px/1.4 Inter,sans-serif;color:#262626;text-align:center;animation:bubIn .5s cubic-bezier(.2,1.4,.4,1) both,bubFloat 3.4s ease-in-out .5s infinite}
@@ -970,11 +977,10 @@ body{padding-bottom:88px!important}
     <div class="vitrine" id="vitrine"></div>
     <div class="sect">Statistiques</div>
     <div class="kpis" id="kpis"></div>
-    <div class="sect">Succès <span id="achCount" style="letter-spacing:0"></span></div>
-    <div id="achList"></div>
+    <details class="drop"><summary>Succès <span id="achCount"></span></summary><div id="achList"></div></details>
     <div class="panel"><h3 class="disp">Doublons</h3><p id="dupTxt"></p><button class="btn" id="recycleAll" type="button">Recycler tous les doublons</button><div id="recyR" class="recyr-row"></div></div>
-    <div class="panel raritybars"><h3 class="disp">Complétion par rareté</h3><div id="rarBars" style="margin-top:8px"></div></div>
-    <div class="panel raritybars"><h3 class="disp">Éditions complétées</h3><div id="setBars" style="margin-top:8px"></div></div>
+    <details class="drop raritybars"><summary>Complétion par rareté</summary><div id="rarBars"></div></details>
+    <details class="drop raritybars"><summary>Éditions complétées</summary><div id="setBars"></div></details>
     <div class="panel" id="installPanel"><h3 class="disp">Installer l'application</h3><p id="installTxt">Ajoute TF Cards à ton écran d'accueil pour l'ouvrir comme une vraie appli.</p><button class="btn" id="installBtn">Installer TF Cards</button></div>
     <div style="text-align:center;margin:24px 0"><button class="btn alt" id="logout">Se déconnecter</button></div>
   </section>
@@ -1246,6 +1252,7 @@ function renderAch(){
   const rows=Object.values(fams).map(l=>{l.sort((x,y)=>x.level-y.level);const cur=l.find(a=>!a.claimed);return {cur:cur||l[l.length-1],all:!cur,n:l.length}});
   const ready=rows.filter(r=>!r.all&&r.cur.progress>=r.cur.target);
   const b=$("#profBadge");b.textContent=ready.length;b.style.display=ready.length?"":"none";
+  const dd=$("#achList").closest("details");if(dd&&ready.length&&!dd.dataset.auto){dd.open=true;dd.dataset.auto=1} // succès à récupérer : on ouvre le menu
   $("#achCount").textContent=`${ACH.filter(a=>a.claimed).length}/${ACH.length}`;
   const order=r=>r.all?2:(r.cur.progress>=r.cur.target?0:1);
   const roman=["","I","II","III","IV","V"];
