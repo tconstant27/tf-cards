@@ -177,7 +177,7 @@
   .qt{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;color:#fff;margin-left:4px}.qt.good{background:#22a35a}.qt.ok{background:#8a837c}.qt.bad{background:#d33a3a}
   .qbub.good{background:#22a35a}.qbub.ok{background:#6b6560}.qbub.bad{background:#d33a3a}
   @keyframes qIn{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
-  .quitrun{display:block;margin:-4px auto 12px}.quitrun.warn{background:#d33a3a!important;color:#fff!important}
+  .quitrun{display:block;margin:-4px auto 12px}#cAband.warn,.quitrun.warn{background:#d33a3a!important;color:#fff!important}
   .feed{max-width:460px;margin:10px auto;min-height:118px}.fe{font-size:13px;padding:6px 10px;margin-bottom:4px;border-radius:10px;background:#ffffff0a;border-left:3px solid #3fa7ff;animation:feIn .35s ease-out}
   .fe.r{border-left-color:#ff5a5a}.fe span{color:var(--mut);font:700 12px "Saira Condensed",Rajdhani;margin-right:6px}@keyframes feIn{from{opacity:0;transform:translateY(-6px)}}`;
   document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`);
@@ -244,7 +244,7 @@
     const need = f => () => { if (!okDeck) { toast("Crée d'abord ton deck."); return openDeck(); } f(); };
     const go = p => { page = p; drawHome(); scrollTo(0, 0); };
     const head = (t, back) => `<div class="vtitle">${back ? `<button class="vback" data-back="${back}" aria-label="Retour">${IC.back}</button>` : ""}<h2>${t}</h2></div>`;
-    const cur = HOME.current ? `<div class="cmode cur"><h3 class="disp">Combat en cours</h3><button class="btn" id="cResume">Reprendre</button></div>` : "";
+    const cur = HOME.current ? `<div class="cmode cur"><h3 class="disp">Combat en cours</h3><div class="cact" style="justify-content:flex-start;gap:10px;margin-top:10px"><button class="btn" id="cResume">Reprendre</button><button class="btn alt" id="cAband">${HOME.current.mode === "challenge" ? "Abandonner la série" : "Abandonner"}</button></div></div>` : "";
     if (page === "home") {
       el.innerHTML = head("Combat") + cur + `
         <button class="mtile" id="cDeck"><span class="mi">${IC.deck}</span><span class="mt"><b>Mon deck</b><small>${okDeck ? `${n} cartes${d.special ? ` · ${esc(C(d.special).name)}` : ""}<br>Plan : ${planTxt({ ...PLAN_DEF, ...(d.plan || {}) })}` : "À créer : 15 à 20 cartes LoL et ton plan de jeu"}</small></span></button>
@@ -293,6 +293,15 @@
     }
     el.querySelectorAll("[data-back]").forEach(b => b.onclick = () => go(b.dataset.back));
     if ($("#cResume")) $("#cResume").onclick = () => openMatch(HOME.current.id);
+    if ($("#cAband")) $("#cAband").onclick = async () => { // deux appuis : le premier demande confirmation
+      const b = $("#cAband"); if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Confirmer l'abandon"; b.classList.add("warn"); return; }
+      b.disabled = true;
+      try {
+        if (HOME.current.mode === "challenge") { const r = await call({ action: "chal_quit" }); toast(r.reward ? `Série abandonnée : +${r.reward} déchets` : "Série abandonnée"); if (r.reward) { S.shards += r.reward; try { $("#shardCount").textContent = S.shards; } catch (e) { } } }
+        else { await call({ action: "abandon", id: HOME.current.id }); toast("Combat abandonné"); }
+        loadHome();
+      } catch (e) { b.disabled = false; }
+    };
     energyWire();
   }
 
