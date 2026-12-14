@@ -76,6 +76,14 @@
   .btn.sideb,.btn.sider{min-width:130px;font:800 18px "Saira Condensed",Inter!important;text-transform:uppercase;letter-spacing:1px}
   .sidetag{display:inline-block;font:800 24px "Saira Condensed",Inter;text-transform:uppercase;letter-spacing:1px;padding:8px 22px;border-radius:999px;color:#fff}.sidetag.b{background:#1c6fd1}.sidetag.r{background:#c92a2a}
   .tn{font-weight:700}.tn.b{color:#1c6fd1}.tn.r{color:#d33a3a}
+  #cbt .dhead{display:flex;flex-direction:column;gap:10px;padding:12px 12px 12px!important;margin:-14px -12px 8px;background:#f7f6f5!important;box-shadow:0 8px 18px #26262614;border-radius:0 0 22px 22px!important;position:sticky;top:-14px;z-index:5}
+  .dh1{display:flex;align-items:center;gap:10px}.dh1 h2{flex:1;margin:0;font-size:26px!important;text-transform:uppercase}
+  .dh1 .vback{width:40px;height:40px;border-radius:50%;border:0;background:#fff;box-shadow:0 2px 8px #26262618;display:grid;place-items:center;cursor:pointer}.dh1 .vback svg{width:20px;height:20px;fill:none;stroke:#262626;stroke-width:2.4}
+  .dcount{font:800 20px "Saira Condensed",Inter;padding:4px 14px;border-radius:999px;background:#efe9e0;color:#8f8a82}.dcount.ok{background:#fbb03b;color:#3a2200}
+  .dh2{display:flex;align-items:center;gap:10px}.drc{flex:1;display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+  .drc span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:12px;background:#fff;box-shadow:0 2px 6px #26262612}
+  .drc b{font:800 15px "Saira Condensed",Inter}.drc .ok b{color:#1fa35a}.drc .ko b{color:#e04a3a}.dri{width:18px;height:18px;color:#262626}
+  .dh2 .btn{white-space:nowrap}.dh2 .btn:disabled{opacity:.45}
   #v-combat .cmode{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
   #v-combat .cmode h3{margin:0 0 4px;font-size:20px}#v-combat .cmode p{margin:0 0 10px;color:var(--mut);font-size:13px}
   .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
@@ -214,7 +222,7 @@
     const need = f => () => { if (!okDeck) { toast("Crée d'abord ton deck."); return openDeck(); } f(); };
     const go = p => { page = p; drawHome(); scrollTo(0, 0); };
     const head = (t, back) => `<div class="vtitle">${back ? `<button class="vback" data-back="${back}" aria-label="Retour">${IC.back}</button>` : ""}<h2>${t}</h2></div>`;
-    const cur = HOME.current ? `<div class="cmode cur"><h3 class="disp">Combat en cours</h3><p>Reprends là où tu t'étais arrêté.</p><button class="btn" id="cResume">Reprendre</button></div>` : "";
+    const cur = HOME.current ? `<div class="cmode cur"><h3 class="disp">Combat en cours</h3><button class="btn" id="cResume">Reprendre</button></div>` : "";
     if (page === "home") {
       el.innerHTML = head("Combat") + cur + `
         <button class="mtile" id="cDeck"><span class="mi">${IC.deck}</span><span class="mt"><b>Mon deck</b><small>${okDeck ? `${n} cartes${d.special ? ` · ${esc(C(d.special).name)}` : ""}<br>Plan : ${planTxt({ ...PLAN_DEF, ...(d.plan || {}) })}` : "À créer : 15 à 20 cartes LoL et ton plan de jeu"}</small></span></button>
@@ -261,15 +269,12 @@
     const ok = deckSel.size >= 15 && deckSel.size <= 20 && ROLES.every((_, r) => cnt(r) >= 2);
     const rec = {}; // Mathieu (14/12) : plus aucune option conseillée, le joueur décide
     $("#cbt .in").innerHTML = `
-      <div class="dhead"><div class="ctop"><h2 class="disp">Mon deck · ${deckSel.size}/20</h2><button class="x" id="dClose">Fermer</button></div>
-      <div class="cbar" style="margin:6px 0">${ROLES.map((r, i) => `${r} <b style="color:${cnt(i) >= 2 ? "#4cd07d" : "#ff8a8a"}">${cnt(i)}</b>`).join(" · ")}</div>
-      <button class="btn" id="dSave" ${ok ? "" : "disabled style='opacity:.5'"}>Enregistrer</button></div>
-      <p class="note" style="color:var(--mut);font-size:13px">15 à 20 cartes LoL, au moins 2 par poste. Un champion ne peut être joué qu'une fois par draft : attention aux doublons (Volibear, Pyke, Nidalee…).</p>
+      <div class="dhead"><div class="dh1"><button class="vback" id="dClose" aria-label="Fermer">${IC.back}</button><h2 class="disp">Mon deck</h2><span class="dcount${deckSel.size >= 15 ? " ok" : ""}">${deckSel.size}/20</span></div>
+      <div class="dh2"><div class="drc">${ROLES.map((r, i) => `<span class="${cnt(i) >= 2 ? "ok" : "ko"}">${roleSvg(r, "dri")}<b>${cnt(i)}</b></span>`).join("")}</div>
+      <button class="btn" id="dSave" ${ok ? "" : "disabled"}>Enregistrer</button></div></div>
       <div class="sect">Plan de jeu</div>
-      <div class="plan">${PLAN.map(([k, lab, opts, help]) => `<div class="prow"><div class="pl"><b>${lab}</b>${help ? `<small>${help}</small>` : ""}</div><div class="seg">${opts.map(([v, t]) => `<button type="button" class="${deckPlan[k] === v ? "on" : ""}${rec[k] === v ? " rec" : ""}" data-pk="${k}" data-pv="${v}">${t}${rec[k] === v ? "<i>conseillé</i>" : ""}</button>`).join("")}</div></div>`).join("")}
-        <p class="cbar" style="margin-top:6px">« Conseillé » : ce qui colle le mieux aux champions de ton deck. Pendant le match, ce qui compte, ce sont les 5 champions joués et le plan adverse.</p></div>
-      <div class="sect">Carte spéciale (passif)</div>
-      ${specials.length ? `<div class="dgrid">${specials.map(id => `<div class="dcard sp${deckSpecial === id ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id] })}<div class="cbar" style="justify-content:center;text-align:center">${PASSIVE_TXT[HOME.passives[id]]}</div></div>`).join("")}</div>` : `<p class="cbar">Tu n'as pas encore de carte avec un passif (CEO toto, Vincc, Momo ou leurs signées).</p>`}
+      <div class="plan">${PLAN.map(([k, lab, opts, help]) => `<div class="prow"><div class="pl"><b>${lab}</b>${help ? `<small>${help}</small>` : ""}</div><div class="seg">${opts.map(([v, t]) => `<button type="button" class="${deckPlan[k] === v ? "on" : ""}${rec[k] === v ? " rec" : ""}" data-pk="${k}" data-pv="${v}">${t}${rec[k] === v ? "<i>conseillé</i>" : ""}</button>`).join("")}</div></div>`).join("")}</div>
+      ${specials.length ? `<div class="sect">Carte spéciale</div><div class="dgrid">${specials.map(id => `<div class="dcard sp${deckSpecial === id ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id] })}<div class="cbar" style="justify-content:center;text-align:center">${PASSIVE_TXT[HOME.passives[id]]}</div></div>`).join("")}</div>` : ""}
       ${ROLES.concat(["Sub"]).map((r, i) => { const ids = own.filter(id => (i < 5 ? roleIdx(id) === i : roleIdx(id) < 0)); return ids.length ? `<div class="sect">${i < 5 ? r : "Remplaçants"}</div><div class="dgrid">${ids.map(id => `<div class="dcard dc${deckSel.has(id) ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id], champFace: true })}</div>`).join("")}</div>` : ""; }).join("")}`;
     $("#dClose").onclick = () => { $("#cbt").classList.remove("on"); };
     $("#cbt").querySelectorAll(".dc").forEach(x => x.onclick = () => { const id = x.dataset.id; if (deckSel.has(id)) deckSel.delete(id); else if (deckSel.size < 20) deckSel.add(id); else toast("20 cartes maximum."); drawDeck(); });

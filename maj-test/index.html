@@ -901,7 +901,6 @@ body{padding-bottom:88px!important}
   </section>
   <section class="view" id="v-wonder">
     <div class="vtitle"><button class="vback" data-back="shop" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Pioche miracle</h2></div>
-    <p class="note" style="margin:-4px 2px 10px">4 paquets ouverts par d'autres joueurs. Choisis-en un et pioche une carte. 1 pioche toutes les 6 h.</p>
     <div class="pstock wst"><span class="pk" id="wStock"></span><span class="timer" id="wTimer"></span></div>
     <div id="wList" class="wlist"></div>
   </section>
@@ -914,7 +913,7 @@ body{padding-bottom:88px!important}
   </section>
   <section class="view" id="v-store">
     <div class="vtitle"><button class="vback" data-back="shop" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Boutique</h2></div>
-    <div class="panel" style="margin-top:0;display:flex;align-items:center;justify-content:space-between"><div><h3 class="disp">Tes déchets</h3><p style="margin:2px 0 0">Recycle tes doublons dans ton profil pour en gagner.</p></div><div class="disp" style="font-size:28px;color:#7de3ff;white-space:nowrap;margin-left:12px"><img class="bag" src="../img/bag.png?v=3" alt=""> <span id="storeShards">0</span></div></div>
+    <div class="panel" style="margin-top:0;display:flex;align-items:center;justify-content:space-between"><div><h3 class="disp">Tes déchets</h3></div><div class="disp" style="font-size:28px;color:#7de3ff;white-space:nowrap;margin-left:12px"><img class="bag" src="../img/bag.png?v=3" alt=""> <span id="storeShards">0</span></div></div>
     <div class="sect">Paquets</div>
     <div class="packs">
       <div class="packcard">
@@ -936,7 +935,7 @@ body{padding-bottom:88px!important}
       <button class="ctile" id="hubBtn" type="button"><span class="hi"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>Échanges<span id="tradeBadge" class="navb" style="display:none"></span></button>
       <button class="ctile" id="statBtn" type="button"><span class="hi"><svg viewBox="0 0 24 24"><path d="M4 19h16M7 16v-5M12 16V7M17 16v-8"/></svg></span>Stats du jeu</button>
     </div>
-    <form id="addForm" class="panel" style="margin-top:0"><h3 class="disp">Ajouter un ami</h3><p>Commence à taper son pseudo, puis choisis-le dans la liste.</p>
+    <form id="addForm" class="panel" style="margin-top:0"><h3 class="disp">Ajouter un ami</h3>
       <div class="addrow"><input id="addInput" placeholder="Pseudo" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="16"><button class="btn" type="submit">Ajouter</button></div><div id="sugg" class="sugg"></div></form>
     <div id="friendList"></div>
   </section>
@@ -1306,8 +1305,8 @@ function renderProf(){
   const keep=c=>1+(S.listed&&S.listed.has(c.id)?1:0)+((S.inTrade||{})[c.id]||0), rc=c=>Math.max(0,(S.col[c.id]||0)-keep(c)), dups=CARDS.reduce((a,c)=>a+rc(c),0), val=CARDS.reduce((a,c)=>a+rc(c)*RAR[c.rar].dup,0), hubN=CARDS.filter(c=>keep(c)>1&&(S.col[c.id]||0)>1).length;
   const byR=R_ORDER.map(r=>{const L=CARDS.filter(c=>c.rar===r);return {r,n:L.reduce((a,c)=>a+rc(c),0),v:L.reduce((a,c)=>a+rc(c)*RAR[c.rar].dup,0)}}).filter(x=>x.n);
   $("#recyR").innerHTML=byR.length>1?byR.map(x=>`<button type="button" class="btn alt sm recyr" data-rr="${x.r}"><span ${rcls(x.r)}>${RAR[x.r].name}</span> ×${x.n} · +${x.v} ${BAG}</button>`).join(""):"";
-  $("#dupTxt").innerHTML=dups?`${dups} doublon${dups>1?"s":""} en stock. Garde-les pour faire évoluer tes cartes ou pour les échanges, ou recycle-les contre ${val} ${BAG}.`:"Aucun doublon à recycler pour l'instant.";
-  if(hubN)$("#dupTxt").innerHTML+=` <span style="color:var(--mut)">${hubN} carte${hubN>1?"s":""} protégée${hubN>1?"s":""} (proposée${hubN>1?"s":""} dans un échange ou le hub).</span>`;
+  $("#dupTxt").innerHTML=dups?`${dups} doublon${dups>1?"s":""} · ${val} ${BAG}`:"Aucun doublon";
+  if(hubN)$("#dupTxt").innerHTML+=` <span style="color:var(--mut)">· ${hubN} en échange</span>`;
   $("#recycleAll").disabled=!dups;
   $("#kpis").innerHTML=statsKPI(S.col,S.holo,S.packs,S.stars);
   $("#rarBars").innerHTML=R_ORDER.filter(r=>CARDS.some(c=>c.rar===r)).map(r=>{const all=CARDS.filter(c=>c.rar===r),o=all.filter(c=>S.col[c.id]).length;
@@ -1602,9 +1601,9 @@ function showDetail(id){
   const cface=!!n&&hasChampFace(c);
   ov.innerHTML=`<div class="detail">${tiltCard(cardHTML(c,{holo:!!S.holo[id],locked:!n}),cface?cardHTML(c,{holo:!!S.holo[id],champFace:true}):"")}</div>
     <div class="dinfo"><h2>${esc(cName(c,!n))}</h2>
-    <p>${infoLine(c)}${n&&c.champ?`<br>Champion : <b>${esc(c.champ)}</b>`:""}${cface?`<br><small>Touche la carte pour voir la face champion</small>`:""}<br>${RAR[c.rar].name}${n?` · possédée ×${n}`:""}${S.holo[id]?" · ✨ holo":""}</p>${n?evoHTML(c,n):""}${c.rar==="S"?`<p class="note" id="sstock">Édition limitée : 3 exemplaires seulement.</p>`:""}
+    <p>${infoLine(c)}${n&&c.champ?`<br>Champion : <b>${esc(c.champ)}</b>`:""}<br>${RAR[c.rar].name}${n?` · possédée ×${n}`:""}${S.holo[id]?" · ✨ holo":""}</p>${n?evoHTML(c,n):""}${c.rar==="S"?`<p class="note" id="sstock">Édition limitée : 3 exemplaires seulement.</p>`:""}
     ${n?`<button class="btn" id="vit">${S.showcase.includes(id)?"En vitrine":"Mettre en vitrine"}</button> ${n>(1+(S.listed&&S.listed.has(id)?1:0)+((S.inTrade||{})[id]||0))?`<button class="btn alt" id="recy">Recycler 1 doublon (+${RAR[c.rar].dup} ${BAG})</button>`:n>1?`<p class="note">Doublon réservé (échange en attente ou hub)</p>`:""}`
-      :c.rar==="U"?`<p class="note" id="uowner">Exemplaire unique : une seule personne peut l'avoir.</p>`:`<p class="note">Pas encore obtenue : ouvre des paquets ou échange-la avec un ami.</p>`}
+      :c.rar==="U"?`<p class="note" id="uowner">Exemplaire unique : une seule personne peut l'avoir.</p>`:""}
     <button class="btn alt" id="close">Fermer</button>
     ${vers.length>1?`<div class="sect">${esc(c.name)} : ${vers.filter(v=>S.col[v.id]).length}/${vers.length} versions</div>
       <div class="vers">${vers.map(v=>`<div class="vslot${v.id===id?" cur":""}" data-v="${v.id}">${cardHTML(v,{holo:!!S.holo[v.id],locked:!S.col[v.id]})}</div>`).join("")}</div>`:""}
@@ -1688,7 +1687,7 @@ function renderFriends(){
   const tb=$("#tradeBadge");tb.textContent=inT.length;tb.style.display=inT.length?"":"none";
   h+=`<details class="frdet" id="frDet"${frOpen?" open":""}><summary class="sect">Mes amis (${friends.length})<span class="frchev">▾</span></summary>`;
   h+=friends.length?friends.map(f=>`<div class="frow click" data-fp="${f.id}">${avatarHTML(f.id,f.pseudo,f.avatar_v,"s")}<div style="flex:1;min-width:0"><b>${esc(f.pseudo)}</b><small>${f.uniques}/${CARDS.length} cartes</small></div><span class="chev">›</span></div>`).join("")
-    :`<p class="note">Ajoute tes potes avec leur pseudo pour voir leur collection et échanger des cartes.</p>`;
+    :`<p class="note">Aucun ami</p>`;
   h+=`</details>`;
   if(outReq.length)h+=`<div class="sect">Demandes envoyées</div>${outReq.map(f=>`<div class="frow">${avatarHTML(f.id,f.pseudo,f.avatar_v,"s")}<b>${esc(f.pseudo)}</b><span style="flex:1"></span><small>en attente</small><button class="btn alt sm" data-fr="${f.id}">Annuler</button></div>`).join("")}`;
   $("#friendList").innerHTML=h;
@@ -1702,7 +1701,7 @@ function drawTrades(){
   if(inT.length)h+=`<div class="sect">Échanges reçus</div>${inT.map(tradeHTML).join("")}`;
   if(outT.length)h+=`<div class="sect">Échanges envoyés</div>${outT.map(tradeHTML).join("")}`;
   if(hist.length)h+=`<div class="sect">Historique</div>${hist.map(tradeHTML).join("")}`;
-  $("#trList").innerHTML=h||`<p class="note">Aucun échange pour l'instant. Propose une carte depuis la collection d'un ami, ou passe par le hub.</p>`;
+  $("#trList").innerHTML=h||`<p class="note">Aucun échange</p>`;
 }
 function showTrades(){
   ov.innerHTML=`<div class="fview"><div class="phead"><div style="flex:1"><h2>Échanges</h2><small>Tes propositions et celles de tes amis</small></div><button class="btn alt sm" id="close">Fermer</button></div>
@@ -1745,7 +1744,7 @@ function zoomCard(id,{holo=false,locked=null}={}){
   const c=BY_ID[id];if(!c)return;
   const lk=locked===null?!S.col[id]:locked, z=$("#zoom");
   const cface=!lk&&hasChampFace(c);
-  z.innerHTML=`<div class="detail">${tiltCard(cardHTML(c,{holo,locked:lk}),cface?cardHTML(c,{holo,champFace:true}):"")}</div><div class="dinfo"><h2>${esc(cName(c,lk))}</h2><p>${infoLine(c)}${!lk&&c.champ?`<br>Champion : <b>${esc(c.champ)}</b>`:""}${cface?`<br><small>Touche la carte pour voir la face champion</small>`:""}<br>${RAR[c.rar].name}${S.col[id]?` · tu l'as ×${S.col[id]}`:" · tu ne l'as pas"}</p><button class="btn alt" id="zclose">Fermer</button></div>`;
+  z.innerHTML=`<div class="detail">${tiltCard(cardHTML(c,{holo,locked:lk}),cface?cardHTML(c,{holo,champFace:true}):"")}</div><div class="dinfo"><h2>${esc(cName(c,lk))}</h2><p>${infoLine(c)}${!lk&&c.champ?`<br>Champion : <b>${esc(c.champ)}</b>`:""}<br>${RAR[c.rar].name}${S.col[id]?` · tu l'as ×${S.col[id]}`:" · tu ne l'as pas"}</p><button class="btn alt" id="zclose">Fermer</button></div>`;
   z.classList.add("on");attachTilt(z.querySelector(".detail"));attachFlip(z.querySelector(".detail"));
   $("#zclose").onclick=()=>z.classList.remove("on");
   z.onclick=e=>{if(e.target===z)z.classList.remove("on")};
@@ -1860,7 +1859,7 @@ function drawWonder(){
   const ren=W.renew?Date.parse(W.renew)-now():0,hm2=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/H),m=Math.floor(ms%H/60000);return (h?h+" h ":"")+m+" min"};
   L.innerHTML=(W.renew?`<p class="note wren">Nouveaux paquets dans ${hm2(ren)}</p>`:"")+(W.packs.length?W.packs.map(p=>`<button class="wpack${p.picked?" done":""}" data-w="${p.id}" type="button"><div class="wh">${avatarHTML(p.owner,p.pseudo,p.avatar_v,"s")}<b>${esc(p.pseudo)}</b>${p.picked?`<small class="wdone">Pioché</small>`:""}</div>
     <div class="wfan">${p.cards.filter(c=>BY_ID[c.id]).map((c,i)=>`<div class="wc" style="--i:${i}">${cardHTML(BY_ID[c.id],{})}</div>`).join("")}</div></button>`).join("")
-    :`<p class="note">Aucun paquet disponible pour l'instant : reviens quand d'autres joueurs auront ouvert des paquets.</p>`);
+    :`<p class="note">Aucun paquet disponible</p>`);
   L.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{const p=W.packs.find(p=>p.id==b.dataset.w);if(p.picked){toast("Tu as déjà pioché dans ce paquet. Nouveaux paquets demain.");return}wonderPick(p)});
 }
 function wonderPick(p){
@@ -2034,6 +2033,6 @@ function qAbandon(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)qAbandon()});
 window.addEventListener("pagehide",qAbandon);
 </script>
-<script src="combat.js?v=18"></script>
+<script src="combat.js?v=19"></script>
 </body>
 </html>
