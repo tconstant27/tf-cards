@@ -584,7 +584,7 @@
   document.addEventListener("keyup", e => { if (e.key === "Tab" && $("#sboard")) $("#sboard").classList.remove("on"); });
   function playSim(box) {
     const data = gameData();
-    if (G && G.id === M.id && document.getElementById("map")) { G.data = data; G.paused = false; G.waiting = false; $("#dec").innerHTML = ""; $("#dec").classList.remove("on"); return; }
+    if (G && G.id === M.id && document.getElementById("map")) { G.data = data; G.paused = false; G.waiting = false; $("#dec").innerHTML = ""; $("#dec").classList.remove("on"); if (G.auto) G.toEnd(); return; }
     if (G) G.stop = true;
     const side = { B: data.blue, R: data.red };
     const meB = M.blue, nameB = meB ? "Toi" : esc(M.opp.name), nameR = meB ? esc(M.opp.name) : "Toi";
@@ -593,7 +593,7 @@
     box.innerHTML = `<div class="simtop"><div class="tb"><b>${nameB}</b><small>BLUE</small></div><div class="tc"><b id="simK">0 - 0</b><small id="simT">00:00</small></div><div class="tr"><b>${nameR}</b><small>RED</small></div></div>
       <div class="ohud" id="ohud"></div>
       ${M.oppPlan ? `<div class="oplan">Ton plan : <b>${planTxt(M.plan || PLAN_DEF)}</b> · ${esc(M.opp.name)} : <b>${planTxt(M.oppPlan)}</b></div>` : ""}${series}<div class="map" id="map">${MAP_SVG}${["B", "R"].map(s => side[s].map((id, ro) => `<div class="tok ${s === "B" ? "b" : "r"}" id="tk${s}${ro}"><img src="${champUrl(C(id).champ)}" alt=""><span>${esc(C(id).name)}</span></div>`).join("")).join("")}<div class="fx" id="fx"></div><div class="dec" id="dec"></div></div>
-      <div class="feed" id="feed"></div><div class="cact" style="justify-content:center"><button class="btn alt" id="simTab">Tableau</button><button class="btn alt" id="simSkip">Passer</button></div>`;
+      <div class="feed" id="feed"></div><div class="cact" style="justify-content:center"><button class="btn alt" id="simTab">Tableau</button><button class="btn alt" id="simSkip">Passer</button><button class="btn alt" id="simEnd">Fin du combat</button></div>`;
     const P = G = { id: M.id, data, t: 0, idx: 0, paused: false, waiting: false, stop: false };
     const place = (s, ro, p, dead) => { const el = $("#tk" + s + ro); if (!el) return; el.style.left = p[0] + "%"; el.style.top = p[1] + "%"; el.classList.toggle("dead", !!dead); };
     const deadUntil = { B: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] }, busyUntil = { B: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] };
@@ -649,6 +649,13 @@
     }
     function end() { P.stop = true; M._simDone = true; G = null; SB.t = Math.max(P.t, SB.t); drawResult(box); }
     $("#simTab").onclick = () => toggleBoard(SB, () => P.t);
+    // Fin du combat : on saute toute l'animation ; aux décisions restantes, l'option par défaut (la plus sûre) est prise
+    P.toEnd = () => { if (P.stop || P.waiting) return; P.auto = true; const D = P.data;
+      if (D.pending && $("#dec.on")) { const b = $(`#dec .dopt[data-o="${D.pending.options[D.pending.def].id}"]`); if (b && !b.disabled) return b.click(); }
+      while (P.idx < D.events.length) fire(D.events[P.idx++], true);
+      if (D.pending) { P.t = D.pending.t; P.paused = true; P.waiting = true; act({ kind: "decide", option: D.pending.options[D.pending.def].id }); }
+      else if (D.len != null) { P.t = D.len; end(); } };
+    $("#simEnd").onclick = () => { const b = $("#simEnd"); if (b) b.disabled = true; P.toEnd(); };
     $("#simSkip").onclick = () => { // avance jusqu'à la prochaine décision, ou jusqu'à la fin
       const D = P.data; if (P.paused) return;
       const until = D.pending ? D.pending.t : Infinity;
