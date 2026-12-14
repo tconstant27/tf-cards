@@ -25,9 +25,8 @@
     if (!n) return {};
     const base = [0, 0, 0, 0, 0]; for (const k in AFF) for (let i = 0; i < 5; i++) base[i] += AFF[k][2 + i];
     const bt = base.reduce((x, y) => x + y, 0), st = s.slice(2).reduce((x, y) => x + y, 0) || 1;
-    const comp = ARCH.map((a, i) => [a, (s[2 + i] / st) / (base[i] / bt)]).sort((x, y) => y[1] - x[1])[0][0];
     const t = s[0] / n, o = s[1] / n;
-    return { tempo: t < -0.05 ? "early" : t > 0.05 ? "late" : "mid", obj: o < -0.05 ? "baron" : o > 0.05 ? "drakes" : "mix", comp };
+    return { tempo: t < -0.05 ? "early" : t > 0.05 ? "late" : "mid", obj: o < -0.05 ? "baron" : o > 0.05 ? "drakes" : "mix" }; // Mathieu (14/12) : aucun type de compo conseillé, le joueur décide
   }
   const planTxt = p => PLAN.map(([k, , opts]) => (opts.find(o => o[0] === p[k]) || opts.find(o => o[0] === "mix" || o[0] === "mid") || opts[1])[1]).filter((x, i) => i === 1 || x !== "Équilibré").join(" · ");
 
