@@ -884,7 +884,9 @@ body{padding-bottom:88px!important}
 #intro .dots{position:absolute;bottom:max(34px,env(safe-area-inset-bottom));display:flex;gap:6px}
 #intro .dots i{width:7px;height:7px;border-radius:50%;background:#d6d1ca;transition:background .3s,transform .3s}
 #intro .dots i.on{background:#de8e14;transform:scale(1.3)}
-#intro .go{margin-top:14px}
+#intro .bub.ask{animation:bubIn .5s cubic-bezier(.2,1.4,.4,1) both}
+#intro .go{margin-top:14px;display:flex;gap:8px;justify-content:center}
+#intro .askf input{width:100%;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid #e3ded7;background:#f4f2ef;font:500 16px Inter,sans-serif;text-align:center}
 @keyframes bubIn{from{opacity:0;transform:translateY(30px) scale(.7)}to{opacity:1;transform:none}}
 @keyframes bubFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes bubOut{to{opacity:0;transform:translateY(-60px) scale(.85)}}
@@ -1177,7 +1179,8 @@ const INTRO=[["","Beaucoup de choses ont changé, et ça ne va pas plaire à tou
  ["","Un nouveau paquet..."],
  ["","Mais pas tout de suite"],
  ["Nouvelle collection","Lancée le 18/12 à 21h, pendant l'anniversaire de la structure."],
- ["","Envoie ton dessin à toto sur Discord pour avoir la chance d'être dans la prochaine collection."]];
+ ["","Envoie ton dessin à toto sur Discord pour avoir la chance d'être dans la prochaine collection."],
+ ["Une question","Selon toi, qui mérite sa carte signée ?","ask"]];
 function showIntro(){
   // on retient combien de bulles le joueur a déjà vues : les nouvelles s'affichent seules (les 8 premières datent du lancement)
   const k="tf_intro_n_"+ME;let seen=0;try{seen=+(localStorage.getItem(k)||(localStorage.getItem("tf_intro_maj1_"+ME)?8:0))}catch(e){}
@@ -1191,10 +1194,17 @@ function showIntro(){
   const next=()=>{if(lock)return;lock=true;setTimeout(()=>lock=false,450);
     if(cur){const o=cur;o.classList.add("out");setTimeout(()=>o.remove(),350)}
     i++;if(i>=LIST.length)return end();
-    const [t,x]=LIST[i],b=document.createElement("div");b.className="bub";
-    b.innerHTML=(t?`<b>${t}</b>`:"")+esc(x)+(i===LIST.length-1?`<div class="go"><button class="btn">C'est parti</button></div>`:"");
-    el.appendChild(b);cur=b;el.querySelectorAll(".dots i").forEach((d,j)=>d.classList.toggle("on",j===i))};
-  el.addEventListener("click",next);next();
+    const [t,x,kind]=LIST[i],b=document.createElement("div");b.className="bub"+(kind?" ask":"");
+    const last=i===LIST.length-1;
+    b.innerHTML=(t?`<b>${t}</b>`:"")+esc(x)+(kind==="ask"
+      ?`<form class="askf"><input maxlength="60" placeholder="Pseudo du joueur" autocomplete="off"><div class="go"><button class="btn" type="submit">${last?"Envoyer":"Répondre"}</button><button class="btn alt" type="button" data-skip>Passer</button></div></form>`
+      :last?`<div class="go"><button class="btn">C'est parti</button></div>`:"");
+    el.appendChild(b);cur=b;el.querySelectorAll(".dots i").forEach((d,j)=>d.classList.toggle("on",j===i));
+    if(kind==="ask"){const f=b.querySelector("form"),inp=f.querySelector("input");setTimeout(()=>inp.focus(),400);
+      f.onsubmit=async e=>{e.preventDefault();const a=inp.value.trim();if(!a){inp.focus();return}
+        try{await sb.from("intro_answers").upsert({user_id:ME,question:x.replace(/\u00a0/g," "),answer:a})}catch(err){}toast("Merci !");lock=false;next()};
+      f.querySelector("[data-skip]").onclick=()=>{lock=false;next()}}};
+  el.addEventListener("click",()=>{if(cur&&cur.classList.contains("ask"))return;next()});next();
 }
 
 /* ---------- STATE ---------- */
