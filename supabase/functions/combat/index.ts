@@ -50,7 +50,8 @@ function passiveTxt(id: string, lv: number) {
   if (p.k === "dice") return `Dé pipé : 4, 5 et 6 sortent ${String(P_DICE[lv]).replace(".", ",")} fois plus souvent, et +${P_TOTO[lv]} % de victoire si tu gagnes les dés`;
   if (p.k === "discard") return `${fois[0].toUpperCase() + fois.slice(1)} par draft : défausse les cartes de ton choix et repioche-en autant`;
   if (p.k === "fetch") return `${fois[0].toUpperCase() + fois.slice(1)} par draft : pioche une carte du poste de ton choix`;
-  return `+${String(boostPer(id, lv)).replace(".", ",")} % de victoire par carte jouée parmi ${p.what}${p.one ? "" : ` (${BOOST_MAX} cartes max)`}`;
+  if (p.one) return `+${String(boostPer(id, lv)).replace(".", ",")} % de victoire si tu joues une carte ${p.what.replace("les cartes ", "")}`;
+  return `+${String(boostPer(id, lv)).replace(".", ",")} % de victoire par carte jouée parmi ${p.what} (${BOOST_MAX} cartes max)`;
 }
 const boosted = (id: string, card: string) => { const p = PASSIVE[id], c = CARD[card]; if (!p || p.k !== "boost" || !c) return false; return (p.sets || []).includes(c.set_id) || (p.names || []).includes(String(c.name).toLowerCase()); };
 async function specialStars(uid: string, ids: string[]) { const { data } = await sb.from("collection").select("card_id,stars").eq("user_id", uid).in("card_id", ids); return Object.fromEntries((data || []).map((x: any) => [x.card_id, x.stars || 0])); }
