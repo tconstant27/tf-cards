@@ -157,15 +157,18 @@
   .boom.b{background:radial-gradient(circle,#fff 0,#3fa7ff 28%,transparent 65%)}.boom.r{background:radial-gradient(circle,#fff 0,#ff5a5a 28%,transparent 65%)}
   .boom.dragon,.boom.baron,.boom.nexus{width:28%}.boom.nexus{width:50%}
   @keyframes boom{0%{transform:translate(-50%,-50%) scale(.2);opacity:1}100%{transform:translate(-50%,-50%) scale(1.4);opacity:0}}
+.orow{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:8px;border-radius:14px;background:var(--panel);box-shadow:var(--e1,0 2px 8px #0001)}
+  .orow b{font:800 17px "Saira Condensed",Rajdhani;flex:1}.orow small{color:var(--mut);font-size:12px}.orow span{flex:1;font-size:14px}.orow.in{border:2px solid #fcce85}
+  .orow.wait .dwait{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;flex:none;transform:scale(.7)}.mtile{position:relative}.obadge{position:absolute;top:10px;right:12px;background:#de8e14;color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font:800 13px Inter}
   .feed{max-width:460px;margin:10px auto;min-height:118px}.fe{font-size:13px;padding:6px 10px;margin-bottom:4px;border-radius:10px;background:#ffffff0a;border-left:3px solid #3fa7ff;animation:feIn .35s ease-out}
   .fe.r{border-left-color:#ff5a5a}.fe span{color:var(--mut);font:700 12px "Saira Condensed",Rajdhani;margin-right:6px}@keyframes feIn{from{opacity:0;transform:translateY(-6px)}}`;
   document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`);
 
-  async function call(body) {
+  async function call(body, quiet) {
     const { data: { session } } = await sb.auth.getSession();
     const r = await fetch(SB_URL + "/functions/v1/combat", { method: "POST", headers: { Authorization: "Bearer " + session.access_token, apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({ error: "Réponse invalide du serveur." }));
-    if (!r.ok || j.error) { toast(j.error || "Erreur"); throw new Error(j.error); }
+    if (!r.ok || j.error) { if (!quiet) toast(j.error || "Erreur"); throw new Error(j.error); }
     return j;
   }
   const C = id => BY_ID[id];
@@ -228,10 +231,10 @@
       el.innerHTML = head("Combat") + cur + `
         <button class="mtile" id="cDeck"><span class="mi">${IC.deck}</span><span class="mt"><b>Mon deck</b><small>${okDeck ? `${n} cartes${d.special ? ` · ${esc(C(d.special).name)}` : ""}<br>Plan : ${planTxt({ ...PLAN_DEF, ...(d.plan || {}) })}` : "À créer : 15 à 20 cartes LoL et ton plan de jeu"}</small></span></button>
         <button class="mtile big" id="cSolo"><span class="mi">${IC.solo}</span><span class="mt"><b>Solo</b><small>Combat du jour · Challenge · Mode histoire</small></span></button>
-        <button class="mtile off" id="cOnline"><span class="mi">${IC.online}</span><span class="mt"><b>En ligne</b><small>Bientôt : affronte tes amis</small></span></button>`;
+        <button class="mtile" id="cOnline"><span class="mi">${IC.online}</span><span class="mt"><b>En ligne</b><small>Défie tes amis en direct</small></span>${(HOME.online && HOME.online.incoming.length) ? `<span class="obadge">${HOME.online.incoming.length}</span>` : ""}</button>`;
       $("#cDeck").onclick = openDeck;
       $("#cSolo").onclick = () => go("solo");
-      $("#cOnline").onclick = () => toast("Le mode en ligne arrive bientôt.");
+      $("#cOnline").onclick = () => go("online");
     } else if (page === "solo") { // Mathieu (14/12) : juste les trois modes
       const dSt = HOME.daily.played ? (HOME.daily.win === true ? "Gagné" : HOME.daily.win === false ? "Perdu" : "En cours") : "";
       el.innerHTML = head("Solo", "home") + cur + energyBar() + `
@@ -241,6 +244,18 @@
       $("#cDaily").onclick = need(() => HOME.daily.played ? toast("Combat du jour déjà joué. Reviens demain !") : start({ mode: "daily" }));
       $("#cChal").onclick = need(() => !run && HOME.energy && HOME.energy.energy < 1 ? toast("Plus d'énergie : attends la recharge ou achètes-en.") : start({ mode: "challenge" }));
       $("#cStory").onclick = () => go("story");
+    } else if (page === "online") { // Mathieu (14/12) : combats en direct entre amis
+      const on = HOME.online || { friends: [], incoming: [], outgoing: [] }, out = new Set(on.outgoing.map(x => x.to));
+      el.innerHTML = head("En ligne", "home") + cur +
+        (on.incoming.length ? `<div class="sect">Défis reçus</div>` + on.incoming.map(x => `<div class="orow in"><b>${esc(x.pseudo)}</b><span>te défie</span><button class="btn sm" data-acc="${x.id}">Accepter</button><button class="btn alt sm" data-dec="${x.id}">Refuser</button></div>`).join("") : "") +
+        (on.outgoing.length ? on.outgoing.map(x => `<div class="orow wait"><div class="dwait"><i></i><i></i><i></i></div><span>En attente de <b>${esc(x.pseudo)}</b></span><button class="btn alt sm" data-can="${x.id}">Annuler</button></div>`).join("") : "") +
+        `<div class="sect">Mes amis</div>` +
+        (on.friends.length ? on.friends.map(f => `<div class="orow"><b>${esc(f.pseudo)}</b>${f.deck ? "" : `<small>pas de deck</small>`}<button class="btn sm" data-inv="${f.id}" ${!f.deck || out.has(f.id) ? "disabled" : ""}>${out.has(f.id) ? "Défié" : "Défier"}</button></div>`).join("") : `<div class="panel" style="margin-top:0">Aucun ami</div>`);
+      const upd = r => { HOME.online = r.online; drawHome(); };
+      el.querySelectorAll("[data-inv]").forEach(b => b.onclick = need(async () => { b.disabled = true; try { upd(await call({ action: "pvp_invite", to: b.dataset.inv })); } catch (e) { b.disabled = false; } }));
+      el.querySelectorAll("[data-can]").forEach(b => b.onclick = async () => { try { upd(await call({ action: "pvp_cancel", id: +b.dataset.can })); } catch (e) { } });
+      el.querySelectorAll("[data-dec]").forEach(b => b.onclick = async () => { try { upd(await call({ action: "pvp_decline", id: +b.dataset.dec })); } catch (e) { } });
+      el.querySelectorAll("[data-acc]").forEach(b => b.onclick = need(async () => { if (busy) return; busy = true; try { M = await call({ action: "pvp_accept", id: +b.dataset.acc }); SHOWN = { id: M.id, n: 0 }; OPENED.add(M.id); showMatch(); } catch (e) { } busy = false; }));
     } else {
       const story = HOME.story || [];
       const noE = HOME.energy && HOME.energy.energy < 1;
@@ -296,6 +311,12 @@
   // Les dés : chacun lance un dé, le plus haut choisit son side (égalité = on relance).
   const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
   const dieHTML = (n, cls) => `<div class="die3 ${cls}"><div class="dface">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i class="${PIPS[n].includes(i) ? "on" : ""}"></i>`).join("")}</div></div>`;
+  let DICE_WAIT = false;
+  function sideReady() { // en ligne : l'adversaire vient de choisir son side
+    DICE_WAIT = false; const t = $("#coinTxt"); if (!t) return drawMatch();
+    t.innerHTML = `<div class="sidetag ${M.blue ? "b" : "r"}">${M.blue ? "Blue" : "Red"} Side</div><button class="btn" id="coinGo" style="margin-top:14px">C'est parti</button>`;
+    $("#coinGo").onclick = () => act({ kind: "seen" });
+  }
   function diceRoll() {
     const rolls = M.dice || [[1, 1]], last = rolls[rolls.length - 1], won = last[0] > last[1];
     const box = $("#cbt .in");
@@ -306,7 +327,8 @@
       if (k >= 14) { clearInterval(sp); const r = rolls[i]; box.innerHTML = frame(r[0], r[1], false);
         if (i < rolls.length - 1) { $("#coinTxt").innerHTML = "Égalité ! On relance…"; setTimeout(() => rollOne(i + 1), 1200); } else endDice(); } }, 90); };
     function endDice() {
-      if (won && M.phase === "side") {
+      if (M.pvp && M.phase === "side" && !M.sideMine) { DICE_WAIT = true; $("#coinTxt").innerHTML = `<div class="dwait" style="margin-top:10px"><i></i><i></i><i></i></div><small>${esc(M.opp.name)} choisit son side</small>`; }
+      else if ((M.pvp ? M.sideMine : won) && M.phase === "side") {
         $("#coinTxt").innerHTML = `<div class="cact" style="justify-content:center;margin-top:4px"><button class="btn sideb" id="sBlue">Blue Side</button><button class="btn sider" id="sRed">Red Side</button></div>`;
         $("#sBlue").onclick = () => act({ kind: "side", blue: true }); $("#sRed").onclick = () => act({ kind: "side", blue: false });
       } else {
@@ -353,6 +375,7 @@
     if (M.phase === "done") return drawResult(box);
     if (M.phase === "game") return playSim(box);
     const close = `<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="x" id="mClose" style="background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:12px">Quitter</button></div>`;
+    if (M.phase === "roles" && !REV && M.rolesDone) { box.innerHTML = `${close}${topBar()}<div class="dwait" style="margin:40px auto"><i></i><i></i><i></i></div><p style="text-align:center">${esc(M.opp.name)} place ses cartes</p>`; $("#mClose").onclick = () => { $("#cbt").classList.remove("on"); loadHome(); }; return; }
     if (M.phase === "roles" && !REV) return drawRoles(box, close);
     // choix de l'adversaire pas encore montrés : on les révèle un par un
     if (SHOWN.id !== M.id) SHOWN = { id: M.id, n: M.log.length };
@@ -566,6 +589,36 @@
     $("#rBack").onclick = () => { $("#cbt").classList.remove("on"); loadHome(); };
     if ($("#rNext")) $("#rNext").onclick = () => start({ mode: "challenge" });
   }
+
+
+  // ---------- en ligne : rafraîchissement automatique ----------
+  const OPENED = new Set(), SEEN_INV = new Set();
+  const myMove = () => !M || (M.phase === "side" && M.sideMine) || (M.phase === "draft" && M.turn && M.turn.mine) || (M.phase === "roles" && !M.rolesDone) || M.phase === "game" || M.phase === "done";
+  setInterval(async () => { // pendant un combat en ligne, on suit les coups de l'adversaire
+    const open = $("#cbt") && $("#cbt").classList.contains("on");
+    if (!open || !M || !M.pvp || M.phase === "done" || busy || REV || myMove() && !DICE_WAIT) return;
+    try {
+      const n = await call({ action: "view", id: M.id }, true);
+      const changed = n.phase !== M.phase || n.step !== M.step || n.log.length !== M.log.length || n.rolesDone !== M.rolesDone;
+      if (!changed || busy) return;
+      const wasDice = DICE_WAIT; M = n;
+      if (wasDice) { if (M.phase !== "side") sideReady(); return; }
+      if (!(M.phase !== "done" && (!M.diceSeen || M.phase === "side"))) drawMatch();
+    } catch (e) { }
+  }, 2000);
+  let pollN = 0;
+  setInterval(async () => { // défis reçus, et ouverture du combat quand un ami accepte
+    if (document.hidden || typeof ME === "undefined" || !ME || !document.getElementById("v-combat")) return;
+    const onPage = document.getElementById("v-combat").classList.contains("on") && page === "online";
+    if (!onPage && (pollN++ % 4)) return; // toutes les 3 s sur la page En ligne, toutes les 12 s ailleurs
+    const open = $("#cbt") && $("#cbt").classList.contains("on");
+    try {
+      const r = await call({ action: "pvp_poll" }, true);
+      for (const x of r.online.incoming) if (!SEEN_INV.has(x.id)) { SEEN_INV.add(x.id); if (!onPage) toast(`${x.pseudo} te défie en ligne`); }
+      if (HOME) { HOME.online = r.online; HOME.current = r.current; if (onPage && !open) drawHome(); }
+      if (r.current && r.current.mode === "pvp" && !open && !OPENED.has(r.current.id)) { OPENED.add(r.current.id); SHOWN = { id: r.current.id, n: 0 }; if (window.switchTab) switchTab("combat"); openMatch(r.current.id); }
+    } catch (e) { }
+  }, 3000);
 
   // ---------- onglet ----------
   window.combatInit = function () {
