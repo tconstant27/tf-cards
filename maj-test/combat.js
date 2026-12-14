@@ -103,6 +103,14 @@
   .hand{display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px}.hcard{flex:none;width:96px;container-type:inline-size;opacity:.38;transition:transform .15s}
   .hcard.ok{opacity:1;cursor:pointer}.hcard.sel{transform:translateY(-8px);filter:drop-shadow(0 0 8px var(--gold))}
   .cact{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .dz.withhand{padding-bottom:min(56vw,290px)}
+  body:has(#cbt.on) nav.tabs{display:none!important}
+  .fhand{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;flex-direction:column;align-items:center;padding:0 8px calc(30px + env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(transparent,#0006 60%)}
+  #cbt .frow{display:flex;justify-content:center;align-items:flex-end;width:100%;background:none!important;box-shadow:none!important;border:0!important;padding:0!important}.fbtn{pointer-events:auto;margin-bottom:14px}.fbtn .cact{justify-content:center;margin:0}
+  .fslot{width:min(23vw,150px);margin:0 max(-2.5vw,-14px);transform:translateY(var(--y)) rotate(var(--r));transform-origin:50% 120%;transition:transform .2s,margin .2s;pointer-events:auto}
+  .fslot .hcard{width:100%!important;opacity:.45;transition:transform .2s,filter .2s}.fslot .hcard.ok{opacity:1}
+  .fslot:has(.hcard.sel){transform:translateY(calc(var(--y) - 30px)) rotate(0deg) scale(1.06);z-index:20!important}
+  .fslot .hcard.sel{transform:none;filter:drop-shadow(0 0 12px var(--gold,#fcce85)) drop-shadow(0 8px 16px #000a)}
   .cres{text-align:center;padding:18px 8px}.cres .big{font:700 42px "Saira Condensed",Rajdhani,Inter;letter-spacing:2px}.cres .big.w{color:#4cd07d}.cres .big.l{color:#ff6b6b}
   .cres ul{text-align:left;max-width:460px;margin:10px auto;padding-left:0;list-style:none}.cres li{padding:5px 0;border-bottom:1px solid #ffffff10;font-size:14px}
   .dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:6px}.dcard{container-type:inline-size;opacity:.45;cursor:pointer;position:relative}
@@ -416,6 +424,7 @@
     if (!REV && SHOWN.n < M.log.length) { const q = M.log.slice(SHOWN.n).filter(l => l.who === "b" && (l.t === "ban" || l.t === "pick")); SHOWN.n = M.log.length; if (q.length) return revealOpp(q); }
     const t = M.turn, mine = !REV && t && t.mine;
     let panel = "";
+    let fh = "";
     if (REV) {
       const c = C(REV.card);
       panel = `<div class="rvl ${REV.t}"><small>${REV.t === "ban" ? "Ban" : "Pick"} de ${esc(M.opp.name)}</small><div class="rvc">${REV.t === "ban" ? `<img class="rvb" src="${champIcon(c.champ)}" alt=""><b>${esc(c.champ)}</b>` : mini(REV.card, "rvcard")}</div></div>`;
@@ -426,17 +435,18 @@
         <div class="cgrid">${list.map(n => `<div class="cchamp${takenCh.has(n) ? " off" : ""}" data-id="${CHAMPS[n]}"><img src="${champIcon(n)}" alt="" loading="lazy"><span>${esc(n)}</span></div>`).join("")}</div>
         <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Bannir</button></div>`;
     } else if (mine && PMODE === "discard") { // passif Momo : choisir les cartes à défausser
-      panel = `<div class="hand">${M.hand.map(id => mini(id, "hcard ok dsel" + (DISC.has(id) ? " sel" : ""))).join("")}</div>
-        <div class="cact"><button class="btn" id="pOk" ${DISC.size ? "" : "disabled"}>Défausser${DISC.size ? ` (${DISC.size})` : ""}</button><button class="btn alt" id="pNo">Annuler</button></div>`;
+      fh = fan(M.hand.map(id => mini(id, "hcard ok dsel" + (DISC.has(id) ? " sel" : ""))));
+      panel = `<div class="cact"><button class="btn" id="pOk" ${DISC.size ? "" : "disabled"}>Défausser${DISC.size ? ` (${DISC.size})` : ""}</button><button class="btn alt" id="pNo">Annuler</button></div>`;
     } else if (mine && PMODE === "fetch") { // passif Vincc : choisir le poste
       panel = `<div class="rtabs big">${ROLES.map((r, i) => `<button class="rtab" data-f="${i}" title="${r}">${roleSvg(r, "rti")}</button>`).join("")}</div>
         <div class="cact"><button class="btn alt" id="pNo">Annuler</button></div>`;
     } else if (mine) {
       const pw = M.pw, pb = pw && pw.left > 0 && (pw.k === "discard" || pw.k === "fetch") ? `<button class="btn alt pwb" id="pUse">${pw.k === "discard" ? "Défausser" : "Piocher un poste"}${pw.left > 1 ? ` ×${pw.left}` : ""}</button>` : "";
-      panel = `<div class="hand">${M.hand.map(id => mini(id, "hcard" + (M.playable.includes(id) ? " ok" : ""))).join("")}</div>
-        <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Choisir</button>${pb}${M.swap ? `<button class="btn alt" id="hSwap">Changer ma main</button>` : ""}</div>`;
+      fh = fan(M.hand.map(id => mini(id, "hcard" + (M.playable.includes(id) ? " ok" : ""))));
+      panel = `<div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Choisir</button>${pb}${M.swap ? `<button class="btn alt" id="hSwap">Changer ma main</button>` : ""}</div>`;
     } else panel = `<div class="dwait"><i></i><i></i><i></i></div>`;
-    box.innerHTML = `${close}${topBar()}<div class="dz">${sideCol(true)}<div class="dmid">${panel}</div>${sideCol(false)}</div>`;
+    if (fh) { fh = fh.replace('<div class="fhand">', `<div class="fhand"><div class="fbtn">${panel}</div><div class="frow">`) + "</div>"; panel = ""; }
+    box.innerHTML = `${close}${topBar()}<div class="dz${fh ? " withhand" : ""}">${sideCol(true)}<div class="dmid">${panel}</div>${sideCol(false)}</div>${fh}`;
     if (mine && PMODE) {
       box.querySelectorAll(".dsel").forEach(x => x.onclick = () => { const id = x.dataset.id; DISC.has(id) ? DISC.delete(id) : DISC.add(id); drawMatch(); });
       box.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { PMODE = null; act({ kind: "fetch", role: +b.dataset.f }); });
@@ -454,6 +464,11 @@
     }
     $("#mClose").onclick = () => { $("#cbt").classList.remove("on"); clearInterval(timer); REV = null; loadHome(); };
     if (!REV) runTimer(mine);
+  }
+  // Mathieu (15/12) : la main s'affiche en grand, en éventail, en bas de l'écran
+  function fan(cards) {
+    const n = cards.length;
+    return `<div class="fhand">${cards.map((h, i) => { const k = i - (n - 1) / 2; return `<div class="fslot" style="--r:${(k * 4).toFixed(1)}deg;--y:${(Math.abs(k) * 6).toFixed(0)}px;z-index:${i + 1}">${h}</div>`; }).join("")}</div>`;
   }
   async function revealOpp(q) {
     HIDE = { ban: q.filter(l => l.t === "ban").length, pick: q.filter(l => l.t === "pick").length };
