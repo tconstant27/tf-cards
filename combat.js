@@ -162,6 +162,17 @@
 .orow{display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:8px;border-radius:14px;background:var(--panel);box-shadow:var(--e1,0 2px 8px #0001)}
   .orow b{font:800 17px "Saira Condensed",Rajdhani;flex:1}.orow small{color:var(--mut);font-size:12px}.orow span{flex:1;font-size:14px}.orow.in{border:2px solid #fcce85}
   .orow.wait .dwait{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;flex:none;transform:scale(.7)}.mtile{position:relative}.obadge{position:absolute;top:10px;right:12px;background:#de8e14;color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font:800 13px Inter}
+.ohud{display:flex;justify-content:space-between;gap:8px;margin:-2px 0 8px}.oh{display:flex;gap:8px;align-items:center;font:700 14px "Saira Condensed",Rajdhani,Inter}.oh.r{flex-direction:row-reverse}
+  .oh span{display:flex;align-items:center;gap:2px}.oh svg,.sh svg{width:14px;height:14px;fill:currentColor}.oh.b{color:#1c6fd1}.oh.r{color:#d33a3a}.oh .g,.sh .g{color:#b8860b}
+  #sboard{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#000a;padding:10px}#sboard.on{display:flex}
+  .sbx{width:min(560px,100%);max-height:92vh;overflow:auto;background:#0d1117f2;border:1px solid #c8aa6e88;border-radius:10px;padding:10px;color:#e8e2d2;box-shadow:0 20px 60px #000}
+  .stime{text-align:center;font:700 18px "Saira Condensed",Rajdhani;color:#c8aa6e;letter-spacing:2px;margin-bottom:6px}
+  .st{margin-bottom:10px}.sh{display:flex;align-items:center;gap:10px;padding:6px 8px;font:700 14px "Saira Condensed",Rajdhani;border-radius:6px 6px 0 0}.sh b{flex:1;font-size:17px}
+  .st.b .sh{background:linear-gradient(90deg,#1c6fd1aa,#1c6fd122)}.st.r .sh{background:linear-gradient(90deg,#d33a3aaa,#d33a3a22)}
+  .shd,.sr{display:grid;grid-template-columns:1fr 78px 40px 48px;gap:6px;align-items:center;padding:4px 8px}.shd{font-size:10px;letter-spacing:1px;color:#8b8577;text-transform:uppercase}.shd span{text-align:center}
+  .sr{grid-template-columns:34px 1fr 78px 40px 48px;border-top:1px solid #ffffff10}.shd{grid-template-columns:34px 1fr 78px 40px 48px}
+  .sr img{width:34px;height:34px;border:1px solid #c8aa6e;object-fit:cover}.sn{min-width:0}.sn b{display:block;font:700 15px "Saira Condensed",Rajdhani;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sn small{font-size:10px;color:#8b8577}
+  .kda,.cs,.gd{text-align:center;font:600 14px "Saira Condensed",Rajdhani,Inter;font-variant-numeric:tabular-nums}.gd{color:#e0b43a}
   .feed{max-width:460px;margin:10px auto;min-height:118px}.fe{font-size:13px;padding:6px 10px;margin-bottom:4px;border-radius:10px;background:#ffffff0a;border-left:3px solid #3fa7ff;animation:feIn .35s ease-out}
   .fe.r{border-left-color:#ff5a5a}.fe span{color:var(--mut);font:700 12px "Saira Condensed",Rajdhani;margin-right:6px}@keyframes feIn{from{opacity:0;transform:translateY(-6px)}}`;
   document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`);
@@ -505,6 +516,72 @@
   const MID = { B: [[30, 40], [38, 58], [44, 54], [56, 70], [52, 66]], R: [[44, 20], [62, 42], [56, 46], [70, 56], [66, 52]] };
   // Le match se joue étape par étape : le serveur envoie les événements jusqu'à la prochaine décision.
   function gameData() { return M.phase === "game" ? { ...M.game, len: null } : { events: M.result.sim.events, blue: M.result.sim.blue, red: M.result.sim.red, pending: null, len: M.result.sim.len }; }
+
+  // ---------- tableau des scores (Mathieu, 14/12 : comme l'overlay de LoL, touche Tab) ----------
+  // K/D/A tirés des événements de la partie ; les petits kills non montrés sont répartis au hasard (même tirage pour tout le monde).
+  const ICO = {
+    tower: '<svg viewBox="0 0 24 24"><path d="M7 21h10l-1.5-11h-7zM6 10h12V5h-2.5v2h-2V5h-3v2h-2V5H6z"/></svg>',
+    dragon: '<svg viewBox="0 0 24 24"><path d="M4 18c3-1 5-4 6-8l-3-3 4 1 2-5 1 5 4-1-3 3c1 4 3 7 6 8-4 1-7-1-8.5-3C11 17 8 19 4 18z"/></svg>',
+    baron: '<svg viewBox="0 0 24 24"><path d="M12 3c4 0 7 3 7 7 0 3-2 5-3 6l1 5h-3l-1-3h-2l-1 3H7l1-5c-1-1-3-3-3-6 0-4 3-7 7-7zm-3 6a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 9 9zm6 0a1.3 1.3 0 1 0 0 2.6A1.3 1.3 0 0 0 15 9z"/></svg>',
+    herald: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="#0006"/></svg>',
+    gold: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',
+  };
+  function newBoard(id, side) {
+    let h = 2166136261; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+    const pl = () => [0, 1, 2, 3, 4].map(() => ({ k: 0, d: 0, a: 0, cs: 0.85 + rnd() * 0.3 }));
+    return { side, rnd, t: 0, p: { B: pl(), R: pl() }, k: { B: 0, R: 0 }, o: { B: { tw: 0, dr: 0, hr: 0, br: 0 }, R: { tw: 0, dr: 0, hr: 0, br: 0 } } };
+  }
+  function tally(SB, e) {
+    const s = e.side, o = s === "B" ? "R" : "B", ro = (x, id) => SB.side[x].indexOf(id);
+    if (e.type === "kill") {
+      const act = (e.actors || []).map(id => ro(s, id)).filter(r => r >= 0);
+      for (const id of e.victims || []) { const v = ro(o, id); if (v >= 0) SB.p[o][v].d++; }
+      const n = (e.victims || []).length;
+      for (let i = 0; i < n; i++) { const kr = act.length ? act[i % act.length] : Math.floor(SB.rnd() * 5); SB.p[s][kr].k++; }
+      for (const r of act.slice(1)) SB.p[s][r].a++;
+      SB.k[s] += n;
+    }
+    if (e.type === "dragon") SB.o[s].dr++;
+    if (e.type === "baron" && /^Baron/.test(e.text)) SB.o[s].br++;
+    if (e.type === "herald" && /^Héraut/.test(e.text)) SB.o[s].hr++;
+    if (e.type === "tower" && /\btour\b/i.test(e.text) && !/défend|rien|reculer/i.test(e.text)) SB.o[s].tw++;
+    if (e.type === "nexus") SB.o[s].tw++;
+    for (const x of ["B", "R"]) while (e.k && SB.k[x] < e.k[x]) { // kills non montrés
+      const y = x === "B" ? "R" : "B", a = Math.floor(SB.rnd() * 5), b = Math.floor(SB.rnd() * 5);
+      SB.p[x][a].k++; SB.p[y][b].d++; SB.k[x]++; if (SB.rnd() < 0.6) SB.p[x][(a + 1 + Math.floor(SB.rnd() * 4)) % 5].a++;
+    }
+  }
+  const CSM = [7.2, 5.6, 8.1, 8.6, 1.1]; // farm par minute selon le poste
+  function pStat(SB, x, r, t) {
+    const q = SB.p[x][r], cs = Math.max(0, Math.round(CSM[r] * Math.max(0, t - 1.5) * q.cs * (1 + 0.04 * (q.k - q.d))));
+    return { ...q, cs, gold: Math.round(500 + 115 * t + 21 * cs + 300 * q.k + 150 * q.a) };
+  }
+  const kfmt = g => (g / 1000).toFixed(1).replace(".", ",") + "k";
+  function drawHud(SB) {
+    const el = $("#ohud"); if (!el) return;
+    const team = x => { const o = SB.o[x], g = [0, 1, 2, 3, 4].reduce((a, r) => a + pStat(SB, x, r, SB.t).gold, 0);
+      return `<div class="oh ${x === "B" ? "b" : "r"}"><span>${ICO.tower}${o.tw}</span><span>${ICO.dragon}${o.dr}</span><span>${ICO.herald}${o.hr}</span><span>${ICO.baron}${o.br}</span><span class="g">${ICO.gold}${kfmt(g)}</span></div>`; };
+    el.innerHTML = team("B") + team("R");
+  }
+  function drawBoard(SB, t) {
+    const el = $("#sboard"); if (!el) return;
+    const meB = M.blue, nm = { B: meB ? "Toi" : esc(M.opp.name), R: meB ? esc(M.opp.name) : "Toi" };
+    const col = x => { const rows = [0, 1, 2, 3, 4].map(r => { const id = SB.side[x][r], c = C(id), st = pStat(SB, x, r, t);
+        return `<div class="sr"><img src="${champIcon(c.champ)}" alt=""><div class="sn"><b>${esc(c.name)}</b><small>${esc(c.champ)}</small></div><div class="kda">${st.k} / ${st.d} / ${st.a}</div><div class="cs">${st.cs}</div><div class="gd">${kfmt(st.gold)}</div></div>`; }).join("");
+      const g = [0, 1, 2, 3, 4].reduce((a, r) => a + pStat(SB, x, r, t).gold, 0), o = SB.o[x];
+      return `<div class="st ${x === "B" ? "b" : "r"}"><div class="sh"><b>${nm[x]}</b><span>${SB.k[x]} kills</span><span>${ICO.tower}${o.tw}</span><span>${ICO.dragon}${o.dr}</span><span>${ICO.baron}${o.br}</span><span class="g">${ICO.gold}${kfmt(g)}</span></div><div class="shd"><span></span><span></span><span>K / D / A</span><span>CS</span><span>Or</span></div>${rows}</div>`; };
+    el.innerHTML = `<div class="sbx"><div class="stime">${String(Math.floor(t)).padStart(2, "0")}:${String(Math.floor((t % 1) * 60)).padStart(2, "0")}</div>${col("B")}${col("R")}</div>`;
+  }
+  let TAB_T = null;
+  function toggleBoard(SB, getT, force) {
+    let el = $("#sboard"); if (!el) { el = document.createElement("div"); el.id = "sboard"; $("#cbt").appendChild(el); el.onclick = () => toggleBoard(SB, getT, false); }
+    const on = force === undefined ? !el.classList.contains("on") : force;
+    el.classList.toggle("on", on); TAB_T = on ? getT : null; if (on) drawBoard(SB, getT());
+  }
+  // touche Tab (ordinateur) : maintenue = tableau affiché, comme dans LoL
+  document.addEventListener("keydown", e => { if (e.key !== "Tab" || !M || !M._sb || !$("#cbt") || !$("#cbt").classList.contains("on")) return; e.preventDefault(); if (!e.repeat) toggleBoard(M._sb, () => M._sb.t, true); });
+  document.addEventListener("keyup", e => { if (e.key === "Tab" && $("#sboard")) $("#sboard").classList.remove("on"); });
   function playSim(box) {
     const data = gameData();
     if (G && G.id === M.id && document.getElementById("map")) { G.data = data; G.paused = false; G.waiting = false; $("#dec").innerHTML = ""; $("#dec").classList.remove("on"); return; }
@@ -514,8 +591,9 @@
     const runR = M.result && M.result.run;
     const series = runR ? `<div class="series">${[0, 1, 2, 3, 4, 5].map(i => { const c = (runR.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}${i === (runR.results || "").length - 1 ? " cur" : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "V" : "D") : "·"}</b></div>`; }).join("")}</div>` : "";
     box.innerHTML = `<div class="simtop"><div class="tb"><b>${nameB}</b><small>BLUE</small></div><div class="tc"><b id="simK">0 - 0</b><small id="simT">00:00</small></div><div class="tr"><b>${nameR}</b><small>RED</small></div></div>
+      <div class="ohud" id="ohud"></div>
       ${M.oppPlan ? `<div class="oplan">Ton plan : <b>${planTxt(M.plan || PLAN_DEF)}</b> · ${esc(M.opp.name)} : <b>${planTxt(M.oppPlan)}</b></div>` : ""}${series}<div class="map" id="map">${MAP_SVG}${["B", "R"].map(s => side[s].map((id, ro) => `<div class="tok ${s === "B" ? "b" : "r"}" id="tk${s}${ro}"><img src="${champUrl(C(id).champ)}" alt=""><span>${esc(C(id).name)}</span></div>`).join("")).join("")}<div class="fx" id="fx"></div><div class="dec" id="dec"></div></div>
-      <div class="feed" id="feed"></div><div class="cact" style="justify-content:center"><button class="btn alt" id="simSkip">Passer</button></div>`;
+      <div class="feed" id="feed"></div><div class="cact" style="justify-content:center"><button class="btn alt" id="simTab">Tableau</button><button class="btn alt" id="simSkip">Passer</button></div>`;
     const P = G = { id: M.id, data, t: 0, idx: 0, paused: false, waiting: false, stop: false };
     const place = (s, ro, p, dead) => { const el = $("#tk" + s + ro); if (!el) return; el.style.left = p[0] + "%"; el.style.top = p[1] + "%"; el.classList.toggle("dead", !!dead); };
     const deadUntil = { B: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] }, busyUntil = { B: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] };
@@ -525,8 +603,10 @@
     let last = null, lastTick = -1;
     const feed = $("#feed");
     const roleOf = (s, id) => side[s].indexOf(id);
+    const SB = M._sb = newBoard(M.id, side); drawHud(SB);
     function fire(e, quiet) {
       const sKey = e.side, o = sKey === "B" ? "R" : "B";
+      tally(SB, e); drawHud(SB); if ($("#sboard.on")) drawBoard(SB, P.t);
       for (const id of e.actors || []) { const ro = roleOf(sKey, id); if (ro < 0 || deadUntil[sKey][ro] > e.t) continue; busyUntil[sKey][ro] = e.t + 1.6; place(sKey, ro, [e.x + (Math.random() - .5) * 6, e.y + (Math.random() - .5) * 6]); }
       for (const id of e.victims || []) { const ro = roleOf(o, id); if (ro < 0) continue; place(o, ro, [e.x + (Math.random() - .5) * 5, e.y + (Math.random() - .5) * 5], true); deadUntil[o][ro] = e.t + 2.4; }
       if (!quiet) { const fx = document.createElement("i"); fx.className = "boom " + e.type + (sKey === "B" ? " b" : " r"); fx.style.left = e.x + "%"; fx.style.top = e.y + "%"; $("#fx").appendChild(fx); setTimeout(() => fx.remove(), 1400); }
@@ -556,7 +636,8 @@
         if (pend && P.t >= pend.t && P.idx >= D.events.length) decision(pend);
       }
       const t = P.t;
-      $("#simT").textContent = `${String(Math.floor(t)).padStart(2, "0")}:${String(Math.floor((t % 1) * 60)).padStart(2, "0")}`;
+      $("#simT").textContent = `${String(Math.floor(t)).padStart(2, "0")}:${String(Math.floor((t % 1) * 60)).padStart(2, "0")}`; SB.t = t;
+      if (lastTick % 4 === 0 && $("#sboard.on")) drawBoard(SB, t);
       if (Math.floor(t * 2) !== lastTick) { lastTick = Math.floor(t * 2);
         for (const s of ["B", "R"]) for (let ro = 0; ro < 5; ro++) {
           if (deadUntil[s][ro] > t) { if (deadUntil[s][ro] - t < 1.6) place(s, ro, s === "B" ? [10, 90] : [90, 10], true); continue; }
@@ -566,7 +647,8 @@
       if (D.len != null && !pend && P.idx >= D.events.length && t > D.len + 1.8) return end();
       requestAnimationFrame(frame);
     }
-    function end() { P.stop = true; M._simDone = true; G = null; drawResult(box); }
+    function end() { P.stop = true; M._simDone = true; G = null; SB.t = Math.max(P.t, SB.t); drawResult(box); }
+    $("#simTab").onclick = () => toggleBoard(SB, () => P.t);
     $("#simSkip").onclick = () => { // avance jusqu'à la prochaine décision, ou jusqu'à la fin
       const D = P.data; if (P.paused) return;
       const until = D.pending ? D.pending.t : Infinity;
@@ -586,9 +668,10 @@
       ${run ? `<p class="cbar" style="justify-content:center">Challenge : ${run.wins} victoire${run.wins > 1 ? "s" : ""} · ${run.losses} défaite${run.losses > 1 ? "s" : ""}${run.done ? " · run terminé !" : ` · match ${run.stage + 1}/6 ensuite`}</p>` : ""}
       <div class="dtop" style="margin-top:10px"><div class="tb"><b>${M.blue ? "Toi" : esc(M.opp.name)}</b><small>BLUE SIDE</small></div><div class="tc"></div><div class="tr"><b>${M.blue ? esc(M.opp.name) : "Toi"}</b><small>RED SIDE</small></div></div>
       <div class="dboard" style="text-align:left">${finalCol(bl, false)}${finalCol(rd, true)}</div>
-      <div class="cact" style="justify-content:center;margin-top:14px">${run && !run.done ? `<button class="btn" id="rNext">Match suivant</button>` : ""}<button class="btn alt" id="rBack">Retour</button></div></div>`;
+      <div class="cact" style="justify-content:center;margin-top:14px">${M._sb ? `<button class="btn alt" id="rTab">Tableau des scores</button>` : ""}${run && !run.done ? `<button class="btn" id="rNext">Match suivant</button>` : ""}<button class="btn alt" id="rBack">Retour</button></div></div>`;
     if (r.reward && !M._paid) { M._paid = true; S.shards += r.reward; try { $("#shardCount").textContent = S.shards; } catch (e) { } }
-    $("#rBack").onclick = () => { $("#cbt").classList.remove("on"); loadHome(); };
+    $("#rBack").onclick = () => { $("#cbt").classList.remove("on"); if ($("#sboard")) $("#sboard").classList.remove("on"); loadHome(); };
+    if ($("#rTab")) $("#rTab").onclick = () => toggleBoard(M._sb, () => M._sb.t);
     if ($("#rNext")) $("#rNext").onclick = () => start({ mode: "challenge" });
   }
 
