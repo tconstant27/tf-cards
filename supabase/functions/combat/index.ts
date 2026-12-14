@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "9";
+const VERSION = "10";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -41,7 +41,7 @@ async function init() {
   const { data: cs } = await sb.from("cards").select("id,set_id,rar,player,name");
   for (const x of cs!) CARD[x.id] = { ...x, game: SETS[x.set_id]?.game };
   archBase();
-  for (const r of ROSTERS) { const t = rosterScript(r).team; ROSTER_PLAN[r] = { ...autoPlan(t), lane: ROSTER_LANE[r] ?? 2 }; }
+  for (const r of ROSTERS) { const t = rosterScript(r).team; ROSTER_PLAN[r] = { ...autoPlan(t), lane: ROSTER_LANE[r] ?? 2 }; STORY_PLAN[r] = storyPlan(r, t); }
 }
 const lolCards = () => Object.keys(CH).filter((id) => CARD[id]);
 
@@ -265,6 +265,19 @@ function autoPlan(roles: string[], laneAdv?: number[]) { // plan conseillé pour
   const T2 = teamTempo(roles), A = teamArch(roles);
   return { tempo: T2[0] < -0.04 ? "early" : T2[0] > 0.04 ? "late" : "mid", obj: T2[1] < -0.04 ? "baron" : T2[1] > 0.04 ? "drakes" : "mix",
     comp: ARCH.slice().sort((x, y) => A[y] / ARCH_BASE[y] - A[x] / ARCH_BASE[x])[0], /* le type le plus marqué par rapport à la moyenne */ lane: laneAdv ? [0, 2, 3].sort((x, y) => laneAdv[y] - laneAdv[x])[0] : 2 };
+}
+// Mode histoire (Mathieu, 14/12) : le plan du roster dépend de la difficulté du chapitre.
+// Facile = le plan qui colle le moins à ses champions ; Moyen = plan équilibré ; Difficile = plan du roster (type le plus marqué) ;
+// GLHF = le plan qui colle le mieux à ses champions (meilleur score parmi tous les plans possibles).
+const STORY_PLAN: Record<string, any> = {};
+function storyPlan(set: string, roles: string[]) {
+  const diff = STORY.find((c) => c.sets.includes(set))?.diff, lane = ROSTER_LANE[set] ?? 2, zero = [0, 0, 0, 0, 0];
+  if (diff === "Moyen") return { ...PLAN_DEF, lane };
+  if (diff === "Difficile") return { ...autoPlan(roles), lane };
+  const all: any[] = [];
+  for (const tempo of PLAN_OK.tempo) for (const obj of PLAN_OK.obj) for (const comp of PLAN_OK.comp) all.push({ tempo, obj, comp, lane });
+  all.sort((a, b) => planFit(b, roles, zero) - planFit(a, roles, zero));
+  return diff === "Facile" ? all[all.length - 1] : all[0];
 }
 // Points de % gagnés par un plan selon la compo qui le joue
 function planFit(plan: any, roles: string[], laneAdv: number[]) {
@@ -575,7 +588,7 @@ async function newMatch(uid: string, mode: string, opp: string, oppName: string,
   await checkDeck(uid, d.cards, d.special);
   const passive = d.special ? PASSIVE[d.special] : null;
   const side = (deck: string[]) => { const x = shuffle(deck.slice()); return { deck: x.slice(5), hand: x.slice(0, 5), picks: [], roles: null, mull: true, swap: false }; };
-  const st: any = { plan: cleanPlan(d.plan), oplan: ROSTER_PLAN[opp] ? { ...ROSTER_PLAN[opp] } : null, opp: { name: oppName, set: SETS[opp] ? opp : null, skill }, passive, special: d.special, banned: [], picked: [], bans: { p: [], b: [] }, log: [], p: side(d.cards), b: side(oppDeck), daily };
+  const st: any = { plan: cleanPlan(d.plan), oplan: mode === "solo" && STORY_PLAN[opp] ? { ...STORY_PLAN[opp] } : ROSTER_PLAN[opp] ? { ...ROSTER_PLAN[opp] } : null, opp: { name: oppName, set: SETS[opp] ? opp : null, skill }, passive, special: d.special, banned: [], picked: [], bans: { p: [], b: [] }, log: [], p: side(d.cards), b: side(oppDeck), daily };
   // Les dés (Mathieu, 10/12) : chacun lance un dé, le plus haut choisit son side ; égalité = on relance.
   // Passif toto « Dé pipé » : 4, 5 et 6 sortent deux fois plus souvent.
   const roll = (loaded: boolean) => { const w = loaded ? [1, 1, 1, 2, 2, 2] : [1, 1, 1, 1, 1, 1]; let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 6; i++) { x -= w[i]; if (x < 0) return i + 1; } return 6; };

@@ -208,7 +208,7 @@
     const own = lolOwned(), cnt = r => [...deckSel].filter(id => roleIdx(id) === r).length;
     const specials = Object.keys(HOME.passives).filter(id => S.col[id]);
     const ok = deckSel.size >= 15 && deckSel.size <= 20 && ROLES.every((_, r) => cnt(r) >= 2);
-    const rec = deckRec([...deckSel]);
+    const rec = {}; // Mathieu (14/12) : plus aucune option conseillée, le joueur décide
     $("#cbt .in").innerHTML = `
       <div class="dhead"><div class="ctop"><h2 class="disp">Mon deck · ${deckSel.size}/20</h2><button class="x" id="dClose">Fermer</button></div>
       <div class="cbar" style="margin:6px 0">${ROLES.map((r, i) => `${r} <b style="color:${cnt(i) >= 2 ? "#4cd07d" : "#ff8a8a"}">${cnt(i)}</b>`).join(" · ")}</div>
