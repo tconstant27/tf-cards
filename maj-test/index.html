@@ -868,6 +868,13 @@ body{padding-bottom:88px!important}
 .fe .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 7px 1px 0;background:currentColor}
 .fe.dragon .dot{background:#4cd07d}.fe.baron .dot{background:#b06bff}.fe.herald .dot{background:#7de3ff}.fe.tower .dot{background:#fbb03b}.fe.nexus .dot{background:#fff}
 .cres li.pl::before{content:"+";color:#4cd07d;font-weight:800;margin-right:8px}.cres li.mn::before{content:"–";color:#ff8a8a;font-weight:800;margin-right:8px}
+.pkpick{display:flex;justify-content:center;align-items:flex-end;gap:16px;margin:4px 0 44px}
+#v-shop .pkpick .packthumb{margin:0;width:min(150px,40vw);cursor:pointer;transition:width .35s,opacity .35s}
+#v-shop .pkpick .packthumb:not(.sel){width:min(100px,26vw);opacity:.5;animation:none}
+.packthumb.p2 .face.fr>i{background-image:url(../img/pack2-front.jpg?v=1)!important}
+.p2soon{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 0 14px}
+.p2soon b{font:800 28px var(--tf);letter-spacing:1px;color:#262626}
+.p2soon span{font:700 22px var(--tf);letter-spacing:1px;color:#de8e14;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -881,7 +888,8 @@ body{padding-bottom:88px!important}
 <main class="wrap">
   <section class="view on" id="v-shop">
     <div class="showcase">
-      <div class="packthumb"><div class="bigpack mini"><div class="face fr"><i class="pm"></i><i class="pt"></i><i class="pb"></i></div><div class="cap"></div><div class="crimp"></div></div></div>
+      <div class="pkpick" id="pkPick"><div class="packthumb sel" data-pk="1" role="button" tabindex="0"><div class="bigpack mini"><div class="face fr"><i class="pm"></i><i class="pt"></i><i class="pb"></i></div><div class="cap"></div><div class="crimp"></div></div></div><div class="packthumb p2" data-pk="2" role="button" tabindex="0"><div class="bigpack mini"><div class="face fr"><i class="pm"></i><i class="pt"></i><i class="pb"></i></div><div class="cap"></div><div class="crimp"></div></div></div></div>
+      <div class="p2soon" id="p2soon" style="display:none"><b>18/12 · 21h</b><span id="p2count"></span></div>
       <div class="pstock"><span class="pk" id="stockBar"></span><b id="stockMax">MAX</b></div>
       <span class="timer" id="hourlyTimer"></span>
       <div id="freeClosed" class="shopclosed" style="display:none"><b>Pénurie de paquets</b><span>Rendez-vous le 14 décembre.</span></div>
@@ -1193,14 +1201,20 @@ $("#achList").addEventListener("click",async e=>{
 
 /* ---------- SHOP ---------- */
 let refilling=false;
+let PK=1;const P2_AT=Date.parse("2026-12-18T21:00:00+01:00");
+$("#pkPick").addEventListener("click",e=>{const t=e.target.closest("[data-pk]");if(!t)return;PK=+t.dataset.pk;document.querySelectorAll("#pkPick [data-pk]").forEach(x=>x.classList.toggle("sel",x===t));renderShop()});
 function renderShop(){
   if(!ME)return;
+  const p2=PK===2;
+  for(const id of["stockBar","hourlyTimer","openHourly","ratesBtn"]){const e=$("#"+id);if(e)(id==="stockBar"?e.parentElement:e).style.display=p2?"none":""}
+  $("#p2soon").style.display=p2?"":"none";
+  if(p2){const l=P2_AT-now(),d=Math.floor(l/86400000);$("#p2count").textContent=l>0?(d?d+"j ":"")+fmt(l%86400000):"Bientôt";}
   $("#shardCount").textContent=S.shards;
   $("#stockBar").innerHTML=Array.from({length:MAXSTOCK},(_,i)=>`<i class="${i<S.stock?"f":""}">${PK_IC}</i>`).join("");
   $("#stockMax").style.visibility=S.stock>=MAXSTOCK?"":"hidden";
   renderWonderTile();
   $("#openHourly").disabled=FREE_CLOSED||S.stock<1||busy;
-  const fc=$("#freeClosed");if(fc)fc.style.display=FREE_CLOSED?"":"none";
+  const fc=$("#freeClosed");if(fc)fc.style.display=FREE_CLOSED&&!p2?"":"none";
   if(FREE_CLOSED)$("#hourlyTimer").textContent="";
   else if(S.stock>=MAXSTOCK)$("#hourlyTimer").textContent="";
   else{
