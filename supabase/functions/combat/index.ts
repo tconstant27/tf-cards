@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "20";
+const VERSION = "21";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -805,6 +805,18 @@ async function handle(uid: string, b: any) {
       const m = await newPvp(inv.from_user, uid);
       await sb.from("combat_invites").update({ status: "accepted", match_id: m.id }).eq("id", inv.id);
       return viewFor(m, uid);
+    }
+    case "chal_quit": { // Mathieu (14/12) : abandonner la série de Challenge en cours (récompense selon les victoires déjà obtenues)
+      const { data: run } = await sb.from("combat_runs").select("*").eq("user_id", uid).eq("status", "playing").limit(1).maybeSingle();
+      if (!run) fail("Aucune série de Challenge en cours.");
+      const { data: cur } = await sb.from("combat_matches").select("id,state").eq("user_id", uid).eq("run_id", run.id).eq("status", "playing");
+      for (const m of cur || []) {
+        const st = m.state; st.phase = "done"; st.result = { win: false, pP: 0, summary: { head: "Abandon.", plus: [], minus: [] } };
+        await sb.from("combat_matches").update({ state: st, status: "done", win: false, finished_at: new Date().toISOString() }).eq("id", m.id);
+      }
+      const reward = await giveReward(uid, "challenge:" + day, REWARD.challenge[run.wins] || 0);
+      await sb.from("combat_runs").update({ status: "done", reward }).eq("id", run.id);
+      return { ok: true, wins: run.wins, reward };
     }
     case "save_deck": {
       const cards = (b.cards || []).map(String), special = b.special || null;

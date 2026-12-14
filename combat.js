@@ -177,6 +177,7 @@
   .qt{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;color:#fff;margin-left:4px}.qt.good{background:#22a35a}.qt.ok{background:#8a837c}.qt.bad{background:#d33a3a}
   .qbub.good{background:#22a35a}.qbub.ok{background:#6b6560}.qbub.bad{background:#d33a3a}
   @keyframes qIn{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
+  .quitrun{display:block;margin:-4px auto 12px}.quitrun.warn{background:#d33a3a!important;color:#fff!important}
   .feed{max-width:460px;margin:10px auto;min-height:118px}.fe{font-size:13px;padding:6px 10px;margin-bottom:4px;border-radius:10px;background:#ffffff0a;border-left:3px solid #3fa7ff;animation:feIn .35s ease-out}
   .fe.r{border-left-color:#ff5a5a}.fe span{color:var(--mut);font:700 12px "Saira Condensed",Rajdhani;margin-right:6px}@keyframes feIn{from{opacity:0;transform:translateY(-6px)}}`;
   document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`);
@@ -256,11 +257,18 @@
       const dSt = HOME.daily.played ? (HOME.daily.win === true ? "Gagné" : HOME.daily.win === false ? "Perdu" : "En cours") : "";
       el.innerHTML = head("Solo", "home") + cur + energyBar() + `
         <button class="mtile" id="cDaily"><span class="mi">${IC.day}</span><span class="mt"><b>Combat du jour</b>${dSt ? `<small>${dSt}</small>` : ""}</span></button>
-        <button class="mtile" id="cChal"><span class="mi">${IC.chal}</span><span class="mt"><b>Challenge</b>${run ? `<small>Match ${run.stage + 1}/6</small>` : ""}</span></button>
+        <button class="mtile" id="cChal"><span class="mi">${IC.chal}</span><span class="mt"><b>Challenge</b>${run ? `<small>Match ${run.stage + 1}/6 · ${run.wins} victoire${run.wins > 1 ? "s" : ""}</small>` : ""}</span></button>
+        ${run ? `<button class="btn alt sm quitrun" id="cQuit">Abandonner la série</button>` : ""}
         <button class="mtile" id="cStory"><span class="mi">${IC.story}</span><span class="mt"><b>Mode histoire</b></span></button>`;
       $("#cDaily").onclick = need(() => HOME.daily.played ? toast("Combat du jour déjà joué. Reviens demain !") : start({ mode: "daily" }));
       $("#cChal").onclick = need(() => !run && HOME.energy && HOME.energy.energy < 1 ? toast("Plus d'énergie : attends la recharge ou achètes-en.") : start({ mode: "challenge" }));
       $("#cStory").onclick = () => go("story");
+      if ($("#cQuit")) $("#cQuit").onclick = async () => { // deux appuis : le premier demande confirmation
+        const b = $("#cQuit"); if (!b.dataset.ok) { b.dataset.ok = 1; b.textContent = "Confirmer l'abandon"; b.classList.add("warn"); return; }
+        b.disabled = true;
+        try { const r = await call({ action: "chal_quit" }); toast(r.reward ? `Série abandonnée : +${r.reward} déchets` : "Série abandonnée"); if (r.reward) { S.shards += r.reward; try { $("#shardCount").textContent = S.shards; } catch (e) { } } loadHome(); }
+        catch (e) { b.disabled = false; }
+      };
     } else if (page === "online") { // Mathieu (14/12) : combats en direct entre amis
       const on = HOME.online || { friends: [], incoming: [], outgoing: [] }, out = new Set(on.outgoing.map(x => x.to));
       el.innerHTML = head("En ligne", "home") + cur +
