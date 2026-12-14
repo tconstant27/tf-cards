@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "11";
+const VERSION = "12";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -21,9 +21,10 @@ const STORY = [
   { name: "Nexus Tour", diff: "GLHF", skill: 0.9, sets: ["nt6", "ntpo"] },
 ];
 const STORY_ORDER = STORY.flatMap((c) => c.sets);
-// Mathieu (14/12) : bonus (+) ou malus (-) en points de % pour le joueur, par roster, pour que chaque chapitre ait sa difficulté.
-// Réglé sur 6 000 parties simulées (cartes, plan et décisions au hasard) : Facile 65 %, Moyen 50 %, Difficile 40 %, GLHF 30 % de victoires.
-const STORY_ADJ: Record<string, number> = { tfnx: 24, moon: 10, "2r2t": 21, bb: 2, ouat: 14, nt1: -22, nt2: 11, nt3: -1, nt4: 12, nt5: 12, basr: 14, ga: -5, lyon: 5, nt6: -11, ntpo: -8 };
+// Mathieu (14/12) : en mode histoire, il faut une bonne compo et le bon plan pour gagner. Chaque roster grossit l'écart
+// entre une bonne et une mauvaise draft (k) puis le décale (a, en points de %). Réglé sur des parties simulées :
+// joueur au hasard / bon joueur (meilleure de 40 compos, meilleur plan) = Facile 40/75 %, Moyen 20/55 %, Difficile 10/40 %, GLHF 5/25 %.
+const STORY_AMP: Record<string, { k: number; a: number }> = { tfnx: { k: 1.8, a: 9 }, moon: { k: 2.0, a: -16 }, "2r2t": { k: 2.0, a: 7 }, bb: { k: 2.2, a: -32 }, ouat: { k: 2.0, a: -7 }, nt1: { k: 2.2, a: -80 }, nt2: { k: 1.6, a: -13 }, nt3: { k: 2.0, a: -35 }, nt4: { k: 1.8, a: -9 }, nt5: { k: 1.6, a: -11 }, basr: { k: 1.8, a: -6 }, ga: { k: 1.6, a: -42 }, lyon: { k: 1.8, a: -23 }, nt6: { k: 1.4, a: -47 }, ntpo: { k: 1.2, a: -43 } };
 const storySkill = (set: string) => STORY.find((c) => c.sets.includes(set))?.skill ?? 0.5;
 const PASSIVE: Record<string, string> = { "ceo-toto": "dice", "signed-toto": "dice", "ceo-vincc": "ban5", "signed-vincc": "ban5", "ceo-momo": "swap", "signed-momo": "swap" };
 const REWARD = { solo: 25, daily: 30, challenge: [0, 0, 5, 10, 25, 50, 100] }; // challenge : par nombre de victoires sur 6
@@ -485,7 +486,10 @@ function finish(st: any) { // fin de la draft : on lance la partie
   const fit = { pts: clamp(myPts - opPts + vs, -8, 8), notes: [] as [number, string][], my: myPts, op: opPts, vs };
   const sm = summary(st, r, st.blue === "p" ? 1 : -1, pP, st.blue === "p" ? eb : er, st.blue === "p" ? er : eb);
   st.phase = "game";
-  st.game = { p: clamp(clamp(pP + fit.pts / 100, 0.1, 0.9) + (st.adj || 0) / 100, 0.05, 0.95), p0: pP, ctx, fit, sum: sm, t: 0, ev: [], k: { B: 0, R: 0 }, todo: buildScript(st), pending: null, hist: [] };
+  const x = pP + fit.pts / 100; // chance de départ (draft + plan)
+  // Mode histoire (Mathieu, 14/12) : le roster grossit l'écart (k) puis décale (a) la chance de départ.
+  const p0 = st.amp ? clamp(0.5 + st.amp.k * (x - 0.5) + st.amp.a / 100, 0.03, 0.97) : clamp(x, 0.1, 0.9);
+  st.game = { p: p0, p0: pP, ctx, fit, sum: sm, t: 0, ev: [], k: { B: 0, R: 0 }, todo: buildScript(st), pending: null, hist: [] };
   runGame(st);
 }
 function summary(st: any, r: any, sg: number, pP: number, myEd: any, opEd: any) {
@@ -591,7 +595,7 @@ async function newMatch(uid: string, mode: string, opp: string, oppName: string,
   await checkDeck(uid, d.cards, d.special);
   const passive = d.special ? PASSIVE[d.special] : null;
   const side = (deck: string[]) => { const x = shuffle(deck.slice()); return { deck: x.slice(5), hand: x.slice(0, 5), picks: [], roles: null, mull: true, swap: false }; };
-  const st: any = { plan: cleanPlan(d.plan), oplan: mode === "solo" && STORY_PLAN[opp] ? { ...STORY_PLAN[opp] } : ROSTER_PLAN[opp] ? { ...ROSTER_PLAN[opp] } : null, adj: mode === "solo" ? STORY_ADJ[opp] || 0 : 0, opp: { name: oppName, set: SETS[opp] ? opp : null, skill }, passive, special: d.special, banned: [], picked: [], bans: { p: [], b: [] }, log: [], p: side(d.cards), b: side(oppDeck), daily };
+  const st: any = { plan: cleanPlan(d.plan), oplan: mode === "solo" && STORY_PLAN[opp] ? { ...STORY_PLAN[opp] } : ROSTER_PLAN[opp] ? { ...ROSTER_PLAN[opp] } : null, amp: mode === "solo" ? STORY_AMP[opp] || null : null, opp: { name: oppName, set: SETS[opp] ? opp : null, skill }, passive, special: d.special, banned: [], picked: [], bans: { p: [], b: [] }, log: [], p: side(d.cards), b: side(oppDeck), daily };
   // Les dés (Mathieu, 10/12) : chacun lance un dé, le plus haut choisit son side ; égalité = on relance.
   // Passif toto « Dé pipé » : 4, 5 et 6 sortent deux fois plus souvent.
   const roll = (loaded: boolean) => { const w = loaded ? [1, 1, 1, 2, 2, 2] : [1, 1, 1, 1, 1, 1]; let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 6; i++) { x -= w[i]; if (x < 0) return i + 1; } return 6; };
