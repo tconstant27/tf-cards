@@ -91,6 +91,9 @@ nav.tabs button.on{color:var(--gold)}
 .card.M .rl{background:var(--m);color:#fff;border-color:#fff}
 .card.U .rl{background:linear-gradient(90deg,#ff3d71,#ffb020,#4cd07d,#3fa7ff,#b46cff);color:#fff;border-color:#fff}
 .card.L .rl{background:var(--l);color:#1a1000}
+.card .stars{font:700 8cqw/1 Rajdhani;letter-spacing:.4cqw;padding:1.2cqw 2.6cqw;border-radius:99px;background:#000b;color:#fbb03b;border:.6cqw solid #fbb03b;text-shadow:0 0 2cqw #fbb03b99}
+.card.st3{box-shadow:0 0 0 1cqw #fbb03b,0 0 6cqw #fbb03b88}
+.evo{margin:10px 0;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #0000000f}.evo p{margin:4px 0 8px;font-size:13px}.evst{font:700 22px/1 Rajdhani;color:#de8e14;letter-spacing:2px}.evst i{font-style:normal;color:#d9d4cc}
 .card .num{display:flex;justify-content:space-between;font:600 5cqw Rajdhani;color:#ffffff90;letter-spacing:.5cqw;margin-top:2cqw;padding:0 1cqw}
 .card .team{font:700 6.5cqw Rajdhani;background:#0007;padding:1.5cqw 3cqw;border-radius:99px;letter-spacing:1px}
 .card .art{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:58cqw;height:58cqw;border-radius:50%;
@@ -461,7 +464,7 @@ img.bag{height:1.15em;width:auto;vertical-align:-.22em;display:inline-block}
 @media(min-width:560px){.picker{grid-template-columns:repeat(5,minmax(0,110px))}}
 
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(min-width:640px){.kpis{grid-template-columns:repeat(4,1fr)}}
+.kpis .kpi:nth-child(5):last-child{grid-column:span 2}@media(min-width:640px){.kpis{grid-template-columns:repeat(5,1fr)}.kpis .kpi:nth-child(5):last-child{grid-column:auto}}
 .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .kpi b{display:block;font:700 28px Rajdhani}
 .kpi span{color:var(--mut);font-size:12px}
@@ -1059,10 +1062,11 @@ const IMG_V="13";
 const roleSvg=(r,cls)=>ROLE_IMG[r]?`<i class="${cls} rimg" style="--m:url(${ROLE_IMG[r]})"></i>`:ROLE_SVG[r]?`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ROLE_SVG[r]}</svg>`:"";
 const cName=(c,lk)=>c.rar==="U"&&lk?"???":c.name;
 const infoLine=c=>SET_BY[c.set].name+(c.role?" · "+c.role:"");
-function cardHTML(c,{holo=false,locked=false,champFace=false}={}){
+function cardHTML(c,{holo=false,locked=false,champFace=false,stars}={}){
   const t=SET_BY[c.set],NM=cName(c,locked),cf=champFace&&!!c.champ;
-  return `<div class="card ${c.rar}${t.raw?" raw":""}${holo?" holo":""}${locked?" locked":""}${t.win?" win":""}" style="--t1:${t.t1};--t2:${t.t2}">
-    <div class="hdr"><div class="rl">${RAR[c.rar].name}</div></div>
+  const st=locked?0:(stars??(S.stars&&S.stars[c.id])??0); // évolution (14/12) : 0 à 3 étoiles
+  return `<div class="card ${c.rar}${t.raw?" raw":""}${holo?" holo":""}${locked?" locked":""}${t.win?" win":""}${st?" st"+st:""}" style="--t1:${t.t1};--t2:${t.t2}">
+    <div class="hdr"><div class="rl">${RAR[c.rar].name}</div>${st?`<div class="stars">${"★".repeat(st)}</div>`:""}</div>
     ${!cf&&TEAM_PHOTOS[c.id]?`<div class="ph tph">${TEAM_PHOTOS[c.id].map(f=>`<img src="../img/${f}.jpg?v=${IMG_V}" alt="" loading="lazy">`).join("")}</div>`:!cf&&WIDE.has(c.id)?`<div class="ph phw${WZOOM.has(c.id)?" zm":""}"><img class="bgb" src="../img/${PHOTOS[c.id]}.jpg?v=${IMG_V}" alt="" loading="lazy"><img class="fg" src="../img/${PHOTOS[c.id]}.jpg?v=${IMG_V}" alt="" loading="lazy"></div>`:!cf&&PHOTOS[c.id]?`<img class="ph${PHOTOS[c.id].endsWith(".png")?" cut":""}" src="../img/${PHOTOS[c.id].includes(".")?PHOTOS[c.id]:PHOTOS[c.id]+".jpg"}?v=${IMG_V}" alt="" loading="lazy">`:`${c.champ?`<img class="ph champbg" src="${champUrl(c.champ)}" alt="" loading="lazy" onerror="this.remove()">`:roleSvg(c.role,"rbg")}<div class="art${c.champ?" noart":""}"><em>${locked?"🔒":(ROLE_SVG[c.role]?roleSvg(c.role,"ric"):c.icon)}</em></div>`}
     ${c.rar==="S"&&!locked?`<i class="sig" style="--sm:url(../img/sig/${c.id.slice(7)}-r.png?v=${IMG_V})"></i>`:""}<div class="foot">${t.noset?"":`<div class="ed">${t.name}</div>`}<div class="nm" style="${NM.length>9?`font-size:${Math.max(7,108/NM.length)}cqw`:""}">${NM}</div><div class="role">${(!locked&&PHOTOS[c.id]&&ROLE_SVG[c.role]?roleSvg(c.role,"rin")+" ":"")+c.role}</div>
       <div class="num"><span>N° ${c.num}/${c.size}</span><span>${holo?"✨ HOLO":"TF CARDS"}</span></div></div>
@@ -1081,7 +1085,7 @@ const rIdx=r=>R_ORDER.indexOf(r);
 const sortR=(a,b)=>rIdx(b.rar)-rIdx(a.rar)||a.name.localeCompare(b.name);
 
 let sb=null, ME=null, clockOff=0, busy=false;
-let S={col:{},holo:{},shards:0,stock:0,tick:null,daily_ok:false,packs:0,cards_total:0,showcase:[null,null,null],pseudo:"",created_at:null};
+let S={col:{},holo:{},stars:{},shards:0,stock:0,tick:null,daily_ok:false,packs:0,cards_total:0,showcase:[null,null,null],pseudo:"",created_at:null};
 let SOCIAL={friends:[],trades:[],names:{}};
 
 const BAG=`<img class="bag" src="../img/bag.png?v=3" alt="">`;
@@ -1160,7 +1164,7 @@ async function refresh(){
   S.pseudo=m.pseudo;S.avatar_v=m.avatar_v||0;S.created_at=m.created_at;S.shards=m.shards;S.stock=m.stock;S.tick=m.tick;S.next=m.next_ms||H;S.daily_ok=m.daily_ok;
   S.packs=m.packs;S.cards_total=m.cards_total;S.showcase=(m.showcase||[]).concat([null,null,null]).slice(0,3);S.last=m.last_pack||[];
   S.col={};S.holo={};S.got={};S.listed=new Set(m.listed||[]);S.inTrade=m.in_trade||{};
-  for(const [k,v] of Object.entries(m.collection||{})){if(v.q>0)S.col[k]=v.q;if(v.h)S.holo[k]=true;S.got[k]=v.t||0}
+  S.stars={};for(const [k,v] of Object.entries(m.collection||{})){if(v.q>0)S.col[k]=v.q;if(v.h)S.holo[k]=true;if(v.s)S.stars[k]=v.s;S.got[k]=v.t||0}
   clockOff=Date.parse(m.now)-Date.now();
   renderAll();
   try{window.combatInit&&combatInit()}catch(e){}
@@ -1282,13 +1286,13 @@ function renderCol(){
 }
 
 /* ---------- PROFILE ---------- */
-function vitrineHTML(show,holo,clickable,hideUnowned){
-  return show.map((id,i)=>`<div class="vslot3" data-s="${i}">${id&&BY_ID[id]?cardHTML(BY_ID[id],{holo:!!holo[id],locked:!!hideUnowned&&!S.col[id]}):`<div class="empty"><div>${clickable?"＋":"—"}<small>Carte ${i+1}</small></div></div>`}</div>`).join("");
+function vitrineHTML(show,holo,clickable,hideUnowned,stars){
+  return show.map((id,i)=>`<div class="vslot3" data-s="${i}">${id&&BY_ID[id]?cardHTML(BY_ID[id],{holo:!!holo[id],locked:!!hideUnowned&&!S.col[id],stars:stars?stars[id]||0:undefined}):`<div class="empty"><div>${clickable?"＋":"—"}<small>Carte ${i+1}</small></div></div>`}</div>`).join("");
 }
-function statsKPI(col,holo,packs){
+function statsKPI(col,holo,packs,stars){
   const owned=CARDS.filter(c=>col[c.id]).length;
   const done=SETS.filter(x=>CARDS.filter(c=>c.set===x.id).every(c=>col[c.id])).length;
-  return [[packs,"paquets ouverts"],[`${owned}/${CARDS.length}`,"cartes uniques"],[`${done}/${SETS.length}`,"éditions complètes"],[Object.keys(holo).length,"holos"]]
+  return [[packs,"paquets ouverts"],[`${owned}/${CARDS.length}`,"cartes uniques"],[`${done}/${SETS.length}`,"éditions complètes"],[Object.keys(holo).length,"holos"],[Object.entries(stars||{}).reduce((a,[k,v])=>a+(col[k]?v:0),0),"étoiles"]]
     .map(([v,l])=>`<div class="kpi"><b>${v}</b><span>${l}</span></div>`).join("");
 }
 function renderMe(){$("#meAv").innerHTML=avatarHTML(ME,S.pseudo,S.avatar_v,"s");$("#mePseudo").textContent=S.pseudo}
@@ -1303,10 +1307,10 @@ function renderProf(){
   const keep=c=>1+(S.listed&&S.listed.has(c.id)?1:0)+((S.inTrade||{})[c.id]||0), rc=c=>Math.max(0,(S.col[c.id]||0)-keep(c)), dups=CARDS.reduce((a,c)=>a+rc(c),0), val=CARDS.reduce((a,c)=>a+rc(c)*RAR[c.rar].dup,0), hubN=CARDS.filter(c=>keep(c)>1&&(S.col[c.id]||0)>1).length;
   const byR=R_ORDER.map(r=>{const L=CARDS.filter(c=>c.rar===r);return {r,n:L.reduce((a,c)=>a+rc(c),0),v:L.reduce((a,c)=>a+rc(c)*RAR[c.rar].dup,0)}}).filter(x=>x.n);
   $("#recyR").innerHTML=byR.length>1?byR.map(x=>`<button type="button" class="btn alt sm recyr" data-rr="${x.r}"><span ${rcls(x.r)}>${RAR[x.r].name}</span> ×${x.n} · +${x.v} ${BAG}</button>`).join(""):"";
-  $("#dupTxt").innerHTML=dups?`${dups} doublon${dups>1?"s":""} en stock. Garde-les pour les échanges, ou recycle-les contre ${val} ${BAG}.`:"Aucun doublon à recycler pour l'instant.";
+  $("#dupTxt").innerHTML=dups?`${dups} doublon${dups>1?"s":""} en stock. Garde-les pour faire évoluer tes cartes ou pour les échanges, ou recycle-les contre ${val} ${BAG}.`:"Aucun doublon à recycler pour l'instant.";
   if(hubN)$("#dupTxt").innerHTML+=` <span style="color:var(--mut)">${hubN} carte${hubN>1?"s":""} protégée${hubN>1?"s":""} (proposée${hubN>1?"s":""} dans un échange ou le hub).</span>`;
   $("#recycleAll").disabled=!dups;
-  $("#kpis").innerHTML=statsKPI(S.col,S.holo,S.packs);
+  $("#kpis").innerHTML=statsKPI(S.col,S.holo,S.packs,S.stars);
   $("#rarBars").innerHTML=R_ORDER.filter(r=>CARDS.some(c=>c.rar===r)).map(r=>{const all=CARDS.filter(c=>c.rar===r),o=all.filter(c=>S.col[c.id]).length;
     return `<div class="row"><span ${rcls(r)}>${RAR[r].name}</span><div class="bar"><i style="width:${o/all.length*100}%"></i></div><span>${o}/${all.length}</span></div>`}).join("");
   $("#setBars").innerHTML=SETS_BY_RAR.map(x=>{const cs=CARDS.filter(c=>c.set===x.id),o=cs.filter(c=>S.col[c.id]).length;
@@ -1569,10 +1573,25 @@ function revealStack(pack0,fromBack=false){
 function summary(pack){
   const d=pack.filter(p=>!p.isNew).length, nw=pack.length-d;
   ov.innerHTML=`<div class="reveal">${pack.map((p,i)=>`<div class="sum" style="animation-delay:${i*.08}s" data-i="${i}">${cardHTML(BY_ID[p.id],{holo:p.holo})}${p.isNew?`<span class="badge">NOUVEAU</span>`:""}</div>`).join("")}</div>
-    <div class="hint" style="animation:none" id="sub">${nw} nouvelle${nw>1?"s":""} carte${nw>1?"s":""}${d?` · ${d} doublon${d>1?"s":""} (à échanger ou recycler)`:""}</div>
+    <div class="hint" style="animation:none" id="sub">${nw} nouvelle${nw>1?"s":""} carte${nw>1?"s":""}${d?` · ${d} doublon${d>1?"s":""} (pour évoluer, échanger ou recycler)`:""}</div>
     <div class="ovact"><button class="btn" id="done">Récupérer</button></div>`;
   ov.querySelectorAll(".sum").forEach(el=>el.onclick=()=>{const p=pack[+el.dataset.i];zoomCard(p.id,{holo:p.holo,locked:false})});
   $("#done").onclick=()=>{closeOv();renderAll()};
+}
+
+/* ---------- ÉVOLUTION (Mathieu, 14/12) ----------
+   0 à 3 étoiles. Palier suivant : 1, puis 5, puis 10 doublons consommés, et 2x, 5x puis 10x la valeur de recyclage en déchets.
+   Les étoiles comptent dans le classement (points de rareté x (1 + étoiles)) et se voient sur la carte et en vitrine. */
+const EVO_NEED=[1,5,10],EVO_MULT=[2,5,10];
+function evoHTML(c,n){
+  const st=S.stars[c.id]||0,dup=RAR[c.rar].dup;
+  const stars=`<span class="evst">${"★".repeat(st)}<i>${"★".repeat(3-st)}</i></span>`;
+  if(st>=3)return `<div class="evo">${stars}<p>Évolution maximale atteinte.</p></div>`;
+  if(!dup)return "";
+  const need=EVO_NEED[st],cost=EVO_MULT[st]*dup,keep=1+(S.listed&&S.listed.has(c.id)?1:0)+((S.inTrade||{})[c.id]||0),avail=Math.max(0,n-keep);
+  const ok=avail>=need&&S.shards>=cost;
+  return `<div class="evo">${stars}<p>Prochaine étoile : <b>${need} doublon${need>1?"s":""}</b> (${Math.min(avail,need)}/${need}) et <b>${cost} ${BAG}</b></p>
+    <button class="btn" id="evo" ${ok?"":"disabled"}>Faire évoluer (${st+1} étoile${st?"s":""})</button></div>`;
 }
 
 /* ---------- DETAIL / CRAFT / SHOWCASE ---------- */
@@ -1582,7 +1601,7 @@ function showDetail(id){
   const cface=!!n&&hasChampFace(c);
   ov.innerHTML=`<div class="detail">${tiltCard(cardHTML(c,{holo:!!S.holo[id],locked:!n}),cface?cardHTML(c,{holo:!!S.holo[id],champFace:true}):"")}</div>
     <div class="dinfo"><h2>${esc(cName(c,!n))}</h2>
-    <p>${infoLine(c)}${n&&c.champ?`<br>Champion : <b>${esc(c.champ)}</b>`:""}${cface?`<br><small>Touche la carte pour voir la face champion</small>`:""}<br>${RAR[c.rar].name}${n?` · possédée ×${n}`:""}${S.holo[id]?" · ✨ holo":""}</p>${c.rar==="S"?`<p class="note" id="sstock">Édition limitée : 3 exemplaires seulement.</p>`:""}
+    <p>${infoLine(c)}${n&&c.champ?`<br>Champion : <b>${esc(c.champ)}</b>`:""}${cface?`<br><small>Touche la carte pour voir la face champion</small>`:""}<br>${RAR[c.rar].name}${n?` · possédée ×${n}`:""}${S.holo[id]?" · ✨ holo":""}</p>${n?evoHTML(c,n):""}${c.rar==="S"?`<p class="note" id="sstock">Édition limitée : 3 exemplaires seulement.</p>`:""}
     ${n?`<button class="btn" id="vit">${S.showcase.includes(id)?"En vitrine":"Mettre en vitrine"}</button> ${n>(1+(S.listed&&S.listed.has(id)?1:0)+((S.inTrade||{})[id]||0))?`<button class="btn alt" id="recy">Recycler 1 doublon (+${RAR[c.rar].dup} ${BAG})</button>`:n>1?`<p class="note">Doublon réservé (échange en attente ou hub)</p>`:""}`
       :c.rar==="U"?`<p class="note" id="uowner">Exemplaire unique : une seule personne peut l'avoir.</p>`:`<p class="note">Pas encore obtenue : ouvre des paquets ou échange-la avec un ami.</p>`}
     <button class="btn alt" id="close">Fermer</button>
@@ -1596,6 +1615,7 @@ function showDetail(id){
   $("#close").onclick=closeOv;
   ov.querySelectorAll(".vslot").forEach(el=>el.onclick=()=>showDetail(el.dataset.v));
   const vb=$("#vit");if(vb)vb.onclick=()=>chooseSlotFor(id);
+  const eb=$("#evo");if(eb)eb.onclick=async()=>{eb.disabled=true;try{const r=await rpc("evolve",{p_card:id});await refresh();toast(`${cName(c,false)} passe ${r.stars} étoile${r.stars>1?"s":""} !`);showDetail(id)}catch(e){eb.disabled=false}};
   const rb=$("#recy");if(rb)rb.onclick=async()=>{rb.disabled=true;try{await rpc("recycle",{p_card:id,p_n:1});await refresh();showDetail(id)}catch(e){rb.disabled=false}};
 }
 async function setShow(slot,id){
@@ -1738,10 +1758,10 @@ function showPreview(id){
 
 async function fetchUser(uid){
   const [p,c]=await Promise.all([sb.from("profiles").select("id,pseudo,created_at,packs,showcase,avatar_v").eq("id",uid).single(),
-    sb.from("collection").select("card_id,qty,holo").eq("user_id",uid)]);
+    sb.from("collection").select("card_id,qty,holo,stars").eq("user_id",uid)]);
   if(p.error||c.error){toast("Impossible de charger ce profil");throw p.error||c.error}
-  const col={},holo={};(c.data||[]).forEach(r=>{if(r.qty>0)col[r.card_id]=r.qty;if(r.holo)holo[r.card_id]=true});
-  return {...p.data,col,holo};
+  const col={},holo={},stars={};(c.data||[]).forEach(r=>{if(r.qty>0)col[r.card_id]=r.qty;if(r.holo)holo[r.card_id]=true;if(r.stars&&r.qty>0)stars[r.card_id]=r.stars});
+  return {...p.data,col,holo,stars};
 }
 async function showFriend(uid,missingOnly=false){
   let F;try{F=await fetchUser(uid)}catch(e){return}
@@ -1749,12 +1769,12 @@ async function showFriend(uid,missingOnly=false){
   const list=CARDS.filter(c=>F.col[c.id]&&(!missingOnly||!S.col[c.id])).sort(sortR);
   ov.innerHTML=`<div class="fview">
     <div class="phead">${avatarHTML(F.id,F.pseudo,F.avatar_v)}<div style="flex:1;min-width:0"><h2>${esc(F.pseudo)}</h2><small>Collectionneur depuis le ${new Date(F.created_at).toLocaleDateString("fr-FR")}</small></div><button class="btn alt sm" id="close">✕</button></div>
-    <div class="sect">Vitrine</div><div class="vitrine">${vitrineHTML(show,F.holo,false)}</div>
+    <div class="sect">Vitrine</div><div class="vitrine">${vitrineHTML(show,F.holo,false,false,F.stars)}</div>
     <div class="ovact" style="justify-content:center"><button class="btn" id="tradeBtn">Proposer un échange</button></div>
-    <div class="sect">Statistiques</div><div class="kpis">${statsKPI(F.col,F.holo,F.packs)}</div>
+    <div class="sect">Statistiques</div><div class="kpis">${statsKPI(F.col,F.holo,F.packs,F.stars)}</div>
     <div class="sect">Collection</div>
     <div class="filters"><button class="${missingOnly?"":"on"}" id="fAll">Toutes ses cartes</button><button class="${missingOnly?"on":""}" id="fMiss">Celles qui me manquent</button></div>
-    <div class="grid">${list.map(c=>`<div class="slot fc" data-id="${c.id}">${cardHTML(c,{holo:!!F.holo[c.id],locked:!S.col[c.id]})}${F.col[c.id]>1?`<span class="badge cnt">×${F.col[c.id]}</span>`:""}</div>`).join("")||`<p class="note">Rien à afficher.</p>`}</div>
+    <div class="grid">${list.map(c=>`<div class="slot fc" data-id="${c.id}">${cardHTML(c,{holo:!!F.holo[c.id],locked:!S.col[c.id],stars:F.stars[c.id]||0})}${F.col[c.id]>1?`<span class="badge cnt">×${F.col[c.id]}</span>`:""}</div>`).join("")||`<p class="note">Rien à afficher.</p>`}</div>
     <div class="ovact" style="justify-content:center;margin:24px 0"><button class="btn alt sm" id="unfriend">Retirer de mes amis</button></div>
   </div>`;
   ov.classList.add("on");ov.scrollTop=0;
@@ -1804,8 +1824,10 @@ async function loadTop3(){
     const lb=(await rpc("leaderboard")||[]).sort((a,b)=>b.score-a.score).slice(0,3);
     const {data}=await sb.from("profiles").select("id,showcase").in("id",lb.map(x=>x.id));
     const sc=Object.fromEntries((data||[]).map(p=>[p.id,p.showcase||[]]));
+    const ids=[...new Set(Object.values(sc).flat().filter(Boolean))],stq=ids.length?(await sb.from("collection").select("user_id,card_id,stars").in("user_id",lb.map(x=>x.id)).in("card_id",ids)).data||[]:[];
+    const stOf=(u,id)=>(stq.find(r=>r.user_id===u&&r.card_id===id)||{}).stars||0;
     $("#top3").innerHTML=lb.map((p,i)=>`<div class="t3 r${i+1}" data-fp="${p.id}"><div class="t3h"><span class="rk">${i+1}</span>${avatarHTML(p.id,p.pseudo,p.avatar_v,"s")}<b>${esc(p.pseudo)}</b><span class="pts">${p.score.toLocaleString("fr-FR")} pts</span></div>
-      <div class="t3v">${(sc[p.id].concat([null,null,null]).slice(0,3)).map(id=>`<div class="t3c">${id&&BY_ID[id]?cardHTML(BY_ID[id],{}):`<div class="empty"></div>`}</div>`).join("")}</div></div>`).join("")||`<p class="note">Pas encore de classement.</p>`;
+      <div class="t3v">${(sc[p.id].concat([null,null,null]).slice(0,3)).map(id=>`<div class="t3c">${id&&BY_ID[id]?cardHTML(BY_ID[id],{stars:stOf(p.id,id)}):`<div class="empty"></div>`}</div>`).join("")}</div></div>`).join("")||`<p class="note">Pas encore de classement.</p>`;
     $("#top3").querySelectorAll("[data-fp]").forEach(el=>el.onclick=()=>el.dataset.fp===ME?switchTab("prof"):showFriend(el.dataset.fp));
   }catch(e){TOP3_T=0;$("#top3").innerHTML=`<p class="note">Classement indisponible.</p>`}
 }
