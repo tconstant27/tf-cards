@@ -569,7 +569,7 @@
 
   // ---------- onglet ----------
   window.combatInit = function () {
-    const allowed = (S.pseudo || "").toLowerCase() === "toto";
+    const allowed = true; // ouvert à tous depuis le lancement (14/12)
     let b = document.querySelector('nav.tabs button[data-v="combat"]');
     if (!allowed) { if (b) b.style.display = "none"; return; }
     if (!document.getElementById("v-combat")) {
