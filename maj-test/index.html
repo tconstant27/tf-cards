@@ -1383,7 +1383,7 @@ function cardPicker({title,sub,list,multi,max=8,initial={},qtyOf=null,onDone,don
     ov.querySelectorAll(".tb").forEach(el=>el.onclick=()=>{const id=el.dataset.id;
       if(!multi){onDone(id);return}
       const lim=qtyOf?qtyOf(id):1,v=(sel[id]||0)+1;
-      if(v>lim)delete sel[id];else{if(!sel[id]&&Object.keys(sel).length>=max){toast(`Maximum ${max} cartes`);return}sel[id]=v}
+      if(v>lim)delete sel[id];else{if(!sel[id]&&max===1)for(const k in sel)delete sel[k];else if(!sel[id]&&Object.keys(sel).length>=max){toast(`Maximum ${max} cartes`);return}sel[id]=v}
       const y=ov.scrollTop;draw();ov.scrollTop=y});
     $("#pdone").onclick=e=>{e.target.disabled=true;onDone(sel)};
   };
@@ -1397,19 +1397,21 @@ function hubCreate(){
     doneLabel:{text:"Annuler",optional:true},
     onDone:id=>{if(typeof id!=="string"){showHub();return}
       const c=BY_ID[id];
-      cardPicker({title:`Contre quoi ?`,sub:`Choisis jusqu'à 8 cartes que tu voudrais en échange de ${esc(c.name)}, ou publie sans rien choisir pour accepter toutes les offres.`,multi:true,max:8,search:true,lockUnowned:true,
+      cardPicker({title:`Contre quoi ?`,sub:`Choisis jusqu'à 8 cartes ${RAR[c.rar].name.toLowerCase()}s que tu voudrais en échange de ${esc(c.name)}, ou publie sans rien choisir pour accepter toutes les offres de même rareté.`,multi:true,max:8,search:true,lockUnowned:true,
         filters:[["MISS","Qui me manquent"],["ALL","Toutes"]],
-        list:f=>CARDS.filter(x=>x.id!==id&&(f==="ALL"||!S.col[x.id])).sort(sortR),
+        list:f=>CARDS.filter(x=>x.id!==id&&x.rar===c.rar&&(f==="ALL"||!S.col[x.id])).sort(sortR),
         doneLabel:{text:"Publier l'annonce",optional:true},
         onDone:async sel=>{try{await rpc("listing_create",{p_card:id,p_wants:Object.keys(sel)});toast("Ta carte est dans le hub !");showHub("mine")}catch(e){showHub("mine")}}})}});
 }
 async function hubOffer(l){
   if(!l)return;const c=BY_ID[l.card_id],wants=(l.wants||[]).filter(w=>S.col[w]);
+  let today=false;try{today=await rpc("trade_today")}catch(e){}
+  if(today){toast("Tu as déjà fait ton échange du jour. Reviens demain !");return}
   let them={};try{them=(await fetchUser(l.user_id)).col}catch(e){}
   const filters=[...(wants.length?[["WANT","Ce qu'il cherche"]]:[]),["MISS",`Qui lui manquent`],["DUP","Mes doublons"],["ALL","Toutes mes cartes"]];
-  cardPicker({title:`Offre pour ${esc(c.name)}`,sub:`Choisis ce que tu donnes à ${esc(l.pseudo)} en échange (retouche une carte pour en mettre plusieurs exemplaires).`,multi:true,max:8,
-    filters,qtyOf:id=>S.col[id]||0,
-    list:f=>CARDS.filter(x=>S.col[x.id]&&(f==="ALL"||(f==="WANT"?wants.includes(x.id):f==="MISS"?!them[x.id]:S.col[x.id]>1))).sort(sortR),
+  cardPicker({title:`Offre pour ${esc(c.name)}`,sub:`Choisis la carte ${RAR[c.rar].name.toLowerCase()} que tu donnes à ${esc(l.pseudo)} en échange. Un échange par jour.`,multi:true,max:1,
+    filters,qtyOf:()=>1,
+    list:f=>CARDS.filter(x=>S.col[x.id]&&x.rar===c.rar&&(f==="ALL"||(f==="WANT"?wants.includes(x.id):f==="MISS"?!them[x.id]:S.col[x.id]>1))).sort(sortR),
     doneLabel:{text:"Envoyer l'offre"},
     onDone:async sel=>{try{await rpc("listing_offer",{p_id:l.id,p_give:Object.entries(sel).map(([id,qty])=>({id,qty}))});toast("Offre envoyée à "+l.pseudo);SOCIAL.names[l.user_id]=l.pseudo;loadSocial();showHub("all")}catch(e){showHub("all")}}});
 }
@@ -1786,26 +1788,30 @@ async function showFriend(uid,missingOnly=false){
   let arm=0;$("#unfriend").onclick=e=>{if(Date.now()-arm<3000){closeOv();act(()=>rpc("friend_remove",{p_other:uid}))}else{arm=Date.now();e.target.textContent="Touche encore pour confirmer"}};
 }
 
-function tradeBuilder(F){
+// Mathieu (14/12) : une carte contre une carte, de même rareté, un échange réussi par jour.
+async function tradeBuilder(F){
+  let today=false;try{today=await rpc("trade_today")}catch(e){}
+  if(today){toast("Tu as déjà fait ton échange du jour. Reviens demain !");return}
   const give={},want={};let side="give",flt="ALL";
   const draw=()=>{
-    const mine=side==="give", col=mine?S.col:F.col, sel=mine?give:want;
-    let list=CARDS.filter(c=>col[c.id]);
+    const mine=side==="give", col=mine?S.col:F.col, sel=mine?give:want, other=mine?want:give;
+    const oid=Object.keys(other)[0], rar=oid?BY_ID[oid].rar:null;
+    let list=CARDS.filter(c=>col[c.id]&&(!rar||c.rar===rar));
     if(flt==="DUP")list=list.filter(c=>col[c.id]>1);
     if(flt==="MISS")list=list.filter(c=>mine?!F.col[c.id]:!S.col[c.id]);
     list.sort(sortR);
     const ng=Object.values(give).reduce((a,b)=>a+b,0), nw=Object.values(want).reduce((a,b)=>a+b,0);
     ov.innerHTML=`<div class="fview">
-      <div class="phead"><div style="flex:1"><h2>Échange avec ${esc(F.pseudo)}</h2><small>Touche une carte pour l'ajouter (retouche pour en ajouter une autre, jusqu'à repasser à 0)</small></div><button class="btn alt sm" id="close">✕</button></div>
+      <div class="phead"><div style="flex:1"><h2>Échange avec ${esc(F.pseudo)}</h2><small>Une carte contre une carte, de même rareté. Un échange par jour.</small></div><button class="btn alt sm" id="close">✕</button></div>
       <div class="filters" style="margin-top:12px"><button class="${mine?"on":""}" id="sGive">Je donne (${ng})</button><button class="${!mine?"on":""}" id="sWant">Je reçois (${nw})</button></div>
       <div class="filters"><button data-x="ALL" class="${flt==="ALL"?"on":""}">Toutes</button><button data-x="DUP" class="${flt==="DUP"?"on":""}">Doublons</button><button data-x="MISS" class="${flt==="MISS"?"on":""}">${mine?`Qui manquent à ${esc(F.pseudo)}`:"Qui me manquent"}</button></div>
-      <div class="grid">${list.map(c=>`<div class="slot tb${sel[c.id]?" sel":""}" data-id="${c.id}">${cardHTML(c,{locked:!mine&&!S.col[c.id]})}<span class="badge cnt">${sel[c.id]?`${sel[c.id]}/`:"×"}${col[c.id]}</span>${sel[c.id]?`<span class="badge selb">✓</span>`:""}</div>`).join("")||`<p class="note">Aucune carte ici.</p>`}</div>
-      <div class="tradebar"><span>Tu donnes <b>${ng}</b> · tu reçois <b>${nw}</b>${(ng||nw)&&!(ng&&nw)?`<br><small style="color:var(--mut)">Il faut au moins une carte de chaque côté</small>`:""}</span><button class="btn" id="send" ${ng&&nw?"":"disabled"}>Envoyer</button></div>
+      <div class="grid">${list.map(c=>`<div class="slot tb${sel[c.id]?" sel":""}" data-id="${c.id}">${cardHTML(c,{locked:!mine&&!S.col[c.id]})}<span class="badge cnt">×${col[c.id]}</span>${sel[c.id]?`<span class="badge selb">✓</span>`:""}</div>`).join("")||`<p class="note">Aucune carte ici.</p>`}</div>
+      <div class="tradebar"><span>${ng?`Tu donnes <b>${esc(BY_ID[Object.keys(give)[0]].name)}</b>`:"Choisis ta carte"} · ${nw?`tu reçois <b>${esc(BY_ID[Object.keys(want)[0]].name)}</b>`:"choisis la sienne"}${rar?`<br><small style="color:var(--mut)">Rareté : ${RAR[rar].name}</small>`:""}</span><button class="btn" id="send" ${ng&&nw?"":"disabled"}>Envoyer</button></div>
     </div>`;
     $("#close").onclick=closeOv;
     $("#sGive").onclick=()=>{side="give";flt="ALL";draw()};$("#sWant").onclick=()=>{side="want";flt="ALL";draw()};
     ov.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{flt=b.dataset.x;draw()});
-    ov.querySelectorAll(".tb").forEach(el=>el.onclick=()=>{const id=el.dataset.id,q=(sel[id]||0)+1;if(q>col[id])delete sel[id];else sel[id]=q;const y=ov.scrollTop;draw();ov.scrollTop=y});
+    ov.querySelectorAll(".tb").forEach(el=>el.onclick=()=>{const id=el.dataset.id,had=!!sel[id];for(const k in sel)delete sel[k];if(!had)sel[id]=1;const y=ov.scrollTop;draw();ov.scrollTop=y});
     $("#send").onclick=async e=>{
       e.target.disabled=true;
       const toArr=o=>Object.entries(o).map(([id,qty])=>({id,qty}));
