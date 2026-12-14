@@ -886,6 +886,7 @@ body{padding-bottom:88px!important}
 #intro .dots i.on{background:#de8e14;transform:scale(1.3)}
 #intro .bub.ask{animation:bubIn .5s cubic-bezier(.2,1.4,.4,1) both}
 #intro .go{margin-top:14px;display:flex;gap:8px;justify-content:center}
+#intro .askf textarea{width:100%;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid #e3ded7;background:#f4f2ef;font:500 15px Inter,sans-serif;resize:none;box-sizing:border-box}
 #intro .askf input{width:100%;margin-top:12px;padding:12px 14px;border-radius:14px;border:1px solid #e3ded7;background:#f4f2ef;font:500 16px Inter,sans-serif;text-align:center}
 @keyframes bubIn{from{opacity:0;transform:translateY(30px) scale(.7)}to{opacity:1;transform:none}}
 @keyframes bubFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
@@ -1261,7 +1262,21 @@ $("#achList").addEventListener("click",async e=>{
 /* ---------- SHOP ---------- */
 let refilling=false;
 let PK=1;const P2_AT=Date.parse("2026-12-18T21:00:00+01:00");
-$("#pkPick").addEventListener("click",e=>{const t=e.target.closest("[data-pk]");if(!t)return;PK=+t.dataset.pk;document.querySelectorAll("#pkPick [data-pk]").forEach(x=>x.classList.toggle("sel",x===t));renderShop()});
+$("#pkPick").addEventListener("click",e=>{const t=e.target.closest("[data-pk]");if(!t)return;PK=+t.dataset.pk;document.querySelectorAll("#pkPick [data-pk]").forEach(x=>x.classList.toggle("sel",x===t));renderShop();if(PK===2)ideaBubble()});
+// Mathieu (14/12) : en touchant le paquet « you're next. », une bulle propose de soumettre une idée de carte
+function ideaBubble(){
+  if(document.getElementById("intro"))return;
+  const el=document.createElement("div");el.id="intro";
+  el.innerHTML=`<div class="bub ask"><b>Prochaine collection</b>Propose une idée de carte !<form class="askf"><textarea maxlength="400" rows="3" placeholder="Le joueur, le moment, l'édition..."></textarea><div class="go"><button class="btn" type="submit">Envoyer</button><button class="btn alt" type="button" data-skip>Fermer</button></div></form></div>`;
+  document.body.appendChild(el);requestAnimationFrame(()=>el.classList.add("on"));
+  const close=()=>{el.classList.remove("on");setTimeout(()=>el.remove(),400)};
+  const f=el.querySelector("form"),ta=f.querySelector("textarea");setTimeout(()=>ta.focus(),400);
+  el.addEventListener("click",e=>{if(!e.target.closest(".bub"))close()});
+  f.querySelector("[data-skip]").onclick=close;
+  f.onsubmit=async e=>{e.preventDefault();const v=ta.value.trim();if(v.length<2){ta.focus();return}
+    const b=f.querySelector("button[type=submit]");b.disabled=true;
+    try{const {error}=await sb.from("card_ideas").insert({user_id:ME,idea:v});if(error)throw error;toast("Merci, ton idée est envoyée !");close()}catch(err){b.disabled=false;toast("Envoi impossible, réessaie")}};
+}
 function renderShop(){
   if(!ME)return;
   const p2=PK===2;
