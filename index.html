@@ -14,6 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="TF Cards">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700;800&family=Rajdhani:wght@500;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("tf_theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}</script>
 <style>
 :root{
   --bg:#171615; --panel:#262626; --panel2:#302d2a; --line:#4a4742; --txt:#e8ebf5; --mut:#8a93b2;
@@ -899,6 +900,19 @@ details.drop>div{padding:0 14px 14px}
 @keyframes bubIn{from{opacity:0;transform:translateY(30px) scale(.7)}to{opacity:1;transform:none}}
 @keyframes bubFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes bubOut{to{opacity:0;transform:translateY(-60px) scale(.85)}}
+/* =========================================================
+   THÈME SOMBRE (Mathieu, 14/12 : « pour les yeux ») — réglage dans le profil, retenu sur l'appareil.
+   L'interface claire est inversée en bloc ; les images, cartes, paquets et la carte du combat sont remis à l'endroit.
+   ========================================================= */
+html.dark{filter:invert(.92) hue-rotate(180deg);background:#f4f2ef}
+html.dark img,html.dark video,html.dark canvas,html.dark .card,html.dark .bigpack,html.dark .minipack,html.dark .packthumb,html.dark .map,
+html.dark .art,html.dark .cbg,html.dark .zoom .card,html.dark #sboard .sbx,html.dark .rvc,html.dark .champbg{filter:invert(1) hue-rotate(180deg)}
+html.dark .card img,html.dark .map img,html.dark .bigpack img,html.dark .packthumb img,html.dark #sboard img{filter:none}
+html.dark #sboard{background:#fff8}
+.thsw{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.thsw .sw{width:50px;height:28px;border-radius:999px;background:#e4e0da;position:relative;border:none;cursor:pointer;transition:background .2s;flex:none}
+.thsw .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:left .2s}
+.thsw .sw.on{background:#de8e14}.thsw .sw.on::after{left:25px}
 </style>
 </head>
 <body>
@@ -982,6 +996,7 @@ details.drop>div{padding:0 14px 14px}
     <div class="panel"><h3 class="disp">Doublons</h3><p id="dupTxt"></p><button class="btn" id="recycleAll" type="button">Recycler tous les doublons</button><div id="recyR" class="recyr-row"></div></div>
     <details class="drop raritybars"><summary>Complétion par rareté</summary><div id="rarBars"></div></details>
     <details class="drop raritybars"><summary>Éditions complétées</summary><div id="setBars"></div></details>
+    <div class="panel thsw"><h3 class="disp" style="margin:0">Thème sombre</h3><button class="sw" id="themeSw" type="button" aria-label="Thème sombre"></button></div>
     <div class="panel" id="installPanel"><h3 class="disp">Installer l'application</h3><p id="installTxt">Ajoute TF Cards à ton écran d'accueil pour l'ouvrir comme une vraie appli.</p><button class="btn" id="installBtn">Installer TF Cards</button></div>
     <div style="text-align:center;margin:24px 0"><button class="btn alt" id="logout">Se déconnecter</button></div>
   </section>
@@ -1382,6 +1397,9 @@ function renderCol(){
 }
 
 /* ---------- PROFILE ---------- */
+const themeSync=()=>{const d=document.documentElement.classList.contains("dark");$("#themeSw").classList.toggle("on",d);const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=d?"#1d1c1a":"#fcce85"};
+$("#themeSw").onclick=()=>{const d=document.documentElement.classList.toggle("dark");try{localStorage.setItem("tf_theme",d?"dark":"light")}catch(e){}themeSync()};
+setTimeout(themeSync,0);
 function vitrineHTML(show,holo,clickable,hideUnowned,stars){
   return show.map((id,i)=>`<div class="vslot3" data-s="${i}">${id&&BY_ID[id]?cardHTML(BY_ID[id],{holo:!!holo[id],locked:!!hideUnowned&&!S.col[id],stars:stars?stars[id]||0:undefined}):`<div class="empty"><div>${clickable?"＋":"—"}<small>Carte ${i+1}</small></div></div>`}</div>`).join("");
 }

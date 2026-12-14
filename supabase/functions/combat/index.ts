@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "19";
+const VERSION = "20";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -430,6 +430,7 @@ function runGame(st: any) {
   }
 }
 // Les décisions. s = chance de réussite (cachée), a = points de % gagnés si ça réussit (perdus sinon).
+const DEC_SPREAD = (globalThis as any).DEC_SPREAD ?? 1.4, DEC_WEIGHT = (globalThis as any).DEC_WEIGHT ?? 1.5, DEC_BONUS = (globalThis as any).DEC_BONUS ?? 3; // simulé : toujours bien décider ≈ 42 % de victoires, au hasard ≈ 22 %, toujours mal ≈ 8 % (même draft)
 function makeDecision(st: any, kind: string) {
   const g = st.game, c = g.ctx, pl = st.plan, ol = st.oplan, lead = g.p - 0.5, roles = gNames(st), me = c.me, op = me === "B" ? "R" : "B";
   const nm = (s: string, ro: number) => tagName(s, roles[s][ro]);
@@ -467,22 +468,26 @@ function decide(st: any, optId: string) {
   const eq = (s: string) => (st.pvp ? `{e:${s}}` : s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (st.pvp ? `{E:${s}}` : s === me ? "Ton équipe" : "L'équipe adverse");
   const ids = (s: string, ros: number[]) => ros.map((x) => roles[s][x]);
   const de = (n: string) => (/^[AEIOUYÉÈ]/i.test(n) ? "d'" : "de ") + n;
-  const ok = rnd() < o.s, t = d.t;
+  // Mathieu (14/12) : les bonnes décisions doivent davantage payer. Les chances de réussite sont écartées de 50 %
+  // (un bon pari réussit plus souvent, un mauvais rate plus souvent) et chaque décision pèse plus lourd sur la partie.
+  const sp = (x: any) => (x.s >= 1 ? 1 : clamp(0.5 + DEC_SPREAD * (x.s - 0.5), 0.06, 0.94));
+  const ok = rnd() < sp(o), t = d.t;
   // Mathieu (14/12) : chaque décision est notée (bonne / neutre / mauvaise) selon son gain espéré face à la meilleure option du moment
-  const gain = (x: any) => (d.kind === "final" ? 4 * x.a * (x.s - 0.5) : x.s >= 1 ? x.a : x.a * (2 * x.s - 1));
+  const gain = (x: any) => (d.kind === "final" ? 4 * x.a * (sp(x) - 0.5) : x.s >= 1 ? x.a : x.a * (2 * sp(x) - 1));
   const gap = Math.max(...d.options.map(gain)) - gain(o), q = gap < 0.5 ? "good" : gap < 2 ? "ok" : "bad";
+  g.p = clamp(g.p + (q === "good" ? DEC_BONUS : q === "bad" ? -DEC_BONUS : 0) / 100, 0.05, 0.95); // bien jouer paie toujours un peu, même si le pari rate
   const kill = (s: string, k: number[], v: number[], at: number[], text: string, dt = 0) => gPush(st, { t: t + dt, type: "kill", side: s, x: at[0], y: at[1], actors: ids(s, k), victims: ids(s === "B" ? "R" : "B", v), text });
   const ev = (type: string, s: string, at: number[], ros: number[], text: string, dt = 1) => gPush(st, { t: t + dt, type, side: s, x: at[0], y: at[1], actors: ids(s, ros), text });
   const base = (s: string) => (s === "B" ? [88, 12] : [12, 88]);
   g.pending = null; delete st.deadline;
   if (d.kind === "final") { // le dernier combat décide de la partie
-    g.p = clamp(g.p + (o.s - 0.5) * o.a / 25, 0.05, 0.95);
+    g.p = clamp(g.p + (sp(o) - 0.5) * o.a * DEC_WEIGHT / 25, 0.05, 0.95);
     g.hist.push({ title: d.title, choice: o.label, q });
     g.finalChoice = o.id;
     return endGame(st);
   }
   const a = ok ? o.a : -(o.a || 0);
-  if (o.a > 0 || o.a < 0) g.p = clamp(g.p + a / 100, 0.05, 0.95);
+  if (o.a > 0 || o.a < 0) g.p = clamp(g.p + a * DEC_WEIGHT / 100, 0.05, 0.95);
   g.hist.push({ title: d.title, choice: o.label, ok: o.s >= 1 ? null : ok, q });
   const K = d.kind, id = o.id;
   if (K === "invade") {
