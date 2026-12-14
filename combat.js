@@ -103,10 +103,10 @@
   .hand{display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px}.hcard{flex:none;width:96px;container-type:inline-size;opacity:.38;transition:transform .15s}
   .hcard.ok{opacity:1;cursor:pointer}.hcard.sel{transform:translateY(-8px);filter:drop-shadow(0 0 8px var(--gold))}
   .cact{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
-  .dz.withhand{padding-bottom:min(56vw,290px)}
+  .dz.withhand{padding-bottom:min(64vw,320px)}
   body:has(#cbt.on) nav.tabs{display:none!important}
   .fhand{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;flex-direction:column;align-items:center;padding:0 8px calc(30px + env(safe-area-inset-bottom));pointer-events:none;background:linear-gradient(transparent,#0006 60%)}
-  #cbt .frow{display:flex;justify-content:center;align-items:flex-end;width:100%;background:none!important;box-shadow:none!important;border:0!important;padding:0!important}.fbtn{pointer-events:auto;margin-bottom:14px}.fbtn .cact{justify-content:center;margin:0}
+  #cbt .frow{display:flex;justify-content:center;align-items:flex-end;width:100%;background:none!important;box-shadow:none!important;border:0!important;padding:0!important}.fbtn{pointer-events:auto;margin-bottom:58px;position:relative;z-index:30}.fbtn .cact{justify-content:center;margin:0}
   .fslot{width:min(23vw,150px);margin:0 max(-2.5vw,-14px);transform:translateY(var(--y)) rotate(var(--r));transform-origin:50% 120%;transition:transform .2s,margin .2s;pointer-events:auto}
   .fslot .hcard{width:100%!important;opacity:.45;transition:transform .2s,filter .2s}.fslot .hcard.ok{opacity:1}
   .fslot:has(.hcard.sel){transform:translateY(calc(var(--y) - 30px)) rotate(0deg) scale(1.06);z-index:20!important}
