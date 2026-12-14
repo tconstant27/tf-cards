@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "13";
+const VERSION = "14";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -314,6 +314,9 @@ function buildScript(st: any) {
   steps.push("dragon", "fight", "D:baron", "end");
   return steps;
 }
+// Mathieu (14/12) : dans le récit, « Stayn (Garen) » à la couleur de son side ({B|…} ou {R|…}, colorié par le jeu),
+// et « ton équipe » / « l'équipe adverse » au lieu de « l'équipe de Dex ».
+const tagName = (s: string, id: string) => `{${s}|${cname(id)} (${CH[id]?.[2] || champ(id)})}`;
 function gNames(st: any) { const B = st.blue === "p" ? "p" : "b", R = B === "p" ? "b" : "p"; return { B: st[B].roles, R: st[R].roles }; }
 function gPush(st: any, e: any) { const g = st.game; if (e.type === "kill") g.k[e.side] += e.victims.length; e.k = { ...g.k }; g.ev.push(e); g.t = Math.max(g.t, e.t); }
 function gHidden(st: any, upTo: number) { // petits kills non montrés : ils font juste monter le score
@@ -325,7 +328,8 @@ function runGame(st: any) {
   st.oplan ??= cleanPlan(null); // matchs commencés avant le plan adverse
   const g = st.game, roles = gNames(st), me = g.ctx.me, op = me === "B" ? "R" : "B", rnd = Math.random;
   const ri = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
-  const nm = (s: string, ro: number) => cname(roles[s][ro]);
+  const nm = (s: string, ro: number) => tagName(s, roles[s][ro]);
+  const eq = (s: string) => (s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (s === me ? "Ton équipe" : "L'équipe adverse");
   const de = (n: string) => (/^[AEIOUYÉÈ]/i.test(n) ? "d'" : "de ") + n;
   const jit = (p: number[], d = 4) => [Math.round(p[0] + (rnd() - 0.5) * d), Math.round(p[1] + (rnd() - 0.5) * d)];
   const ids = (s: string, ros: number[]) => ros.map((x) => roles[s][x]);
@@ -333,7 +337,7 @@ function runGame(st: any) {
   const tempoB = (t: number) => tp(st.plan, t) - tp(st.oplan, t) + curveB(st.plan.comp, t) - curveB(st.oplan.comp, t);
   const who = (t: number, bonus = 0) => (rnd() < clamp(0.5 + (g.p - 0.5) * 0.9 + tempoB(t) + bonus, 0.1, 0.9) ? me : op);
   const shift = (s: string, v: number) => { g.p = clamp(g.p + (s === me ? v : -v) / 100, 0.05, 0.95); };
-  const dragon = (t: number, s: string, text = "") => { gPush(st, { t, type: "dragon", side: s, x: 67, y: 70, actors: ids(s, [1, 3, 4]), text: text || `Dragon pour ${nm(s, 1)} et son équipe` }); };
+  const dragon = (t: number, s: string, text = "") => { gPush(st, { t, type: "dragon", side: s, x: 67, y: 70, actors: ids(s, [1, 3, 4]), text: text || `Dragon pour ${eq(s)}` }); };
   while (g.todo.length) {
     const step = g.todo[0];
     if (step.startsWith("D:")) { g.todo.shift(); g.pending = makeDecision(st, step.slice(2)); st.deadline = Date.now() + 180000; return; }
@@ -362,14 +366,15 @@ function runGame(st: any) {
       gHidden(st, 0);
       const t = Math.max(g.t + 1, ri(20, 22)), s = who(t, (st.plan.comp === "teamfight" ? 0.04 : 0) - (st.oplan.comp === "teamfight" ? 0.04 : 0)), o = s === "B" ? "R" : "B", n = ri(2, 4);
       const dead = [0, 1, 2, 3, 4].sort(() => rnd() - 0.5).slice(0, n);
-      gPush(st, { t, type: "kill", side: s, x: 58, y: 44, actors: ids(s, [2, 3]), victims: ids(o, dead), text: `Teamfight à la rivière gagné par l'équipe ${de(nm(s, 2))} (${n} kills)` }); shift(s, 1.5);
+      gPush(st, { t, type: "kill", side: s, x: 58, y: 44, actors: ids(s, [2, 3]), victims: ids(o, dead), text: `Teamfight à la rivière gagné par ${eq(s)} (${n} kills)` }); shift(s, 1.5);
     } else if (step === "end") return endGame(st);
   }
 }
 // Les décisions. s = chance de réussite (cachée), a = points de % gagnés si ça réussit (perdus sinon).
 function makeDecision(st: any, kind: string) {
   const g = st.game, c = g.ctx, pl = st.plan, ol = st.oplan, lead = g.p - 0.5, roles = gNames(st), me = c.me, op = me === "B" ? "R" : "B";
-  const nm = (s: string, ro: number) => cname(roles[s][ro]);
+  const nm = (s: string, ro: number) => tagName(s, roles[s][ro]);
+  const eq = (s: string) => (s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (s === me ? "Ton équipe" : "L'équipe adverse");
   const S = (x: number) => clamp(x, 0.12, 0.88);
   const say = (v: number, good: string, bad: string, mid = "") => (v > 1 ? good : v < -1 ? bad : mid);
   let d: any;
@@ -399,7 +404,8 @@ function makeDecision(st: any, kind: string) {
 function decide(st: any, optId: string) {
   const g = st.game, d = g.pending, o = d.options.find((x: any) => x.id === optId) || d.options[d.def];
   const roles = gNames(st), me = g.ctx.me, op = me === "B" ? "R" : "B", rnd = Math.random;
-  const nm = (s: string, ro: number) => cname(roles[s][ro]);
+  const nm = (s: string, ro: number) => tagName(s, roles[s][ro]);
+  const eq = (s: string) => (s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (s === me ? "Ton équipe" : "L'équipe adverse");
   const ids = (s: string, ros: number[]) => ros.map((x) => roles[s][x]);
   const de = (n: string) => (/^[AEIOUYÉÈ]/i.test(n) ? "d'" : "de ") + n;
   const ok = rnd() < o.s, t = d.t;
@@ -418,23 +424,23 @@ function decide(st: any, optId: string) {
   g.hist.push({ title: d.title, choice: o.label, ok: o.s >= 1 ? null : ok });
   const K = d.kind, id = o.id;
   if (K === "invade") {
-    if (id === "invade") ok ? kill(me, [1, 2], [1], [me === "B" ? 64 : 36, me === "B" ? 35 : 64], `Invade réussie : ${nm(me, 1)} vole un buff et élimine ${nm(op, 1)}`) : kill(op, [1, 4], [1], [me === "B" ? 64 : 36, me === "B" ? 35 : 64], `Invade ratée : ${nm(op, 1)} et son équipe attendaient ${nm(me, 1)}`);
+    if (id === "invade") ok ? kill(me, [1, 2], [1], [me === "B" ? 64 : 36, me === "B" ? 35 : 64], `Invade réussie : ${nm(me, 1)} vole un buff et élimine ${nm(op, 1)}`) : kill(op, [1, 4], [1], [me === "B" ? 64 : 36, me === "B" ? 35 : 64], `Invade ratée : ${eq(op)} attendait ${nm(me, 1)}`);
     if (id === "gank") { const l = st.plan.lane; ok ? kill(me, [1, l], [l], LANE_PT[l], `Gank réussi ${["au top", "", "au mid", "en bot"][l]} : ${nm(me, 1)} élimine ${nm(op, l)}`, 1) : ev("tower", op, LANE_PT[l], [l], `Gank raté ${["au top", "", "au mid", "en bot"][l]} : ${nm(op, l)} s'en sort`, 1); g.firstBlood = g.firstBlood || ok; }
     if (id === "farm") ev("herald", me, LANE_PT[1], [1], `${nm(me, 1)} farme sa jungle en toute sécurité`, 1);
     if (ok && id !== "farm") g.firstBlood = true;
   } else if (K === "dragon") {
-    if (id === "contest") ok ? (kill(me, [3, 4], [3, 4], [67, 70], `Combat au dragon gagné par l'équipe ${de(nm(me, 3))}`), ev("dragon", me, [67, 70], [1, 3, 4], `Premier dragon pour ${nm(me, 1)} et son équipe`))
-      : (kill(op, [1, 3], [3, 1], [67, 70], `Combat au dragon perdu : l'équipe ${de(nm(op, 3))} gagne le combat`), ev("dragon", op, [67, 70], [1, 3, 4], `Premier dragon pour ${nm(op, 1)} et son équipe`));
-    if (id === "trade") { ev("dragon", op, [67, 70], [1, 3, 4], `Premier dragon pour ${nm(op, 1)} et son équipe`); if (ok) ev("tower", me, me === "B" ? [30, 10] : [10, 70], [0, 1, 2], `En échange, ${nm(me, 0)} prend la tour du top`, 2); else ev("herald", op, [33, 30], [0], `L'échange ne donne rien : ${nm(op, 0)} défend le top`, 2); }
-    if (id === "give") ev("dragon", op, [67, 70], [1, 3, 4], `Premier dragon offert à ${nm(op, 1)} et son équipe`);
+    if (id === "contest") ok ? (kill(me, [3, 4], [3, 4], [67, 70], `Combat au dragon gagné par ${eq(me)}`), ev("dragon", me, [67, 70], [1, 3, 4], `Premier dragon pour ${eq(me)}`))
+      : (kill(op, [1, 3], [3, 1], [67, 70], `Combat au dragon perdu : ${eq(op)} gagne le combat`), ev("dragon", op, [67, 70], [1, 3, 4], `Premier dragon pour ${eq(op)}`));
+    if (id === "trade") { ev("dragon", op, [67, 70], [1, 3, 4], `Premier dragon pour ${eq(op)}`); if (ok) ev("tower", me, me === "B" ? [30, 10] : [10, 70], [0, 1, 2], `En échange, ${nm(me, 0)} prend la tour du top`, 2); else ev("herald", op, [33, 30], [0], `L'échange ne donne rien : ${nm(op, 0)} défend le top`, 2); }
+    if (id === "give") ev("dragon", op, [67, 70], [1, 3, 4], `Premier dragon offert à ${eq(op)}`);
   } else if (K === "pick") {
-    if (id === "collapse") ok ? kill(me, [1, 2, 4], [0], me === "B" ? [20, 12] : [12, 80], `${nm(op, 0)} est attrapé : l'équipe ${de(nm(me, 2))} le met à terre`) : kill(op, [1, 2, 3], [2, 4], me === "B" ? [24, 14] : [14, 76], `C'était un piège : l'équipe ${de(nm(op, 2))} se retourne`);
+    if (id === "collapse") ok ? kill(me, [1, 2, 4], [0], me === "B" ? [20, 12] : [12, 80], `${nm(op, 0)} est attrapé : ${eq(me)} le met à terre`) : kill(op, [1, 2, 3], [2, 4], me === "B" ? [24, 14] : [14, 76], `C'était un piège : ${eq(op)} se retourne`);
     if (id === "split") ok ? ev("tower", me, me === "B" ? [90, 38] : [24, 90], [0], `${nm(me, 0)} pousse le bot et prend une tour`) : ev("tower", op, me === "B" ? [90, 38] : [24, 90], [0], `${nm(me, 0)} doit reculer, la voie ne rapporte rien`);
-    if (id === "group") ev("herald", me, [50, 50], [0, 1, 2, 3, 4], `L'équipe ${de(nm(me, 2))} reste groupée au mid`);
+    if (id === "group") ev("herald", me, [50, 50], [0, 1, 2, 3, 4], `${Eq(me)} reste groupée au mid`);
   } else if (K === "baron") {
-    if (id === "baron") ok ? ev("baron", me, [33, 30], [0, 1, 2, 3, 4], `Baron Nashor pour l'équipe ${de(nm(me, 1))}`) : (kill(op, [1, 2], [1, 3], [33, 30], `${nm(op, 1)} vole le Baron et son équipe nettoie`), ev("baron", op, [33, 30], [1], `Baron volé par ${nm(op, 1)}`, 1));
-    if (id === "zone") ok ? (kill(me, [2, 3], [0, 2, 3], [38, 36], `L'adversaire tente le Baron : l'équipe ${de(nm(me, 2))} gagne le combat`), ev("baron", me, [33, 30], [0, 1, 2, 3, 4], `Baron Nashor pour l'équipe ${de(nm(me, 1))}`, 2)) : ev("baron", op, [33, 30], [0, 1, 2, 3, 4], `Baron Nashor pour l'équipe ${de(nm(op, 1))}`);
-    if (id === "split") { ev("baron", op, [33, 30], [0, 1, 2, 3, 4], `Baron Nashor pour l'équipe ${de(nm(op, 1))}`); ok ? ev("tower", me, me === "B" ? [80, 20] : [20, 80], [0], `Pendant ce temps, ${nm(me, 0)} détruit un inhibiteur`, 2) : kill(op, [0, 1], [0], me === "B" ? [86, 40] : [14, 60], `${nm(me, 0)} est rattrapé en side lane`, 2); }
+    if (id === "baron") ok ? ev("baron", me, [33, 30], [0, 1, 2, 3, 4], `Baron Nashor pour ${eq(me)}`) : (kill(op, [1, 2], [1, 3], [33, 30], `${nm(op, 1)} vole le Baron et son équipe nettoie`), ev("baron", op, [33, 30], [1], `Baron volé par ${nm(op, 1)}`, 1));
+    if (id === "zone") ok ? (kill(me, [2, 3], [0, 2, 3], [38, 36], `L'adversaire tente le Baron : ${eq(me)} gagne le combat`), ev("baron", me, [33, 30], [0, 1, 2, 3, 4], `Baron Nashor pour ${eq(me)}`, 2)) : ev("baron", op, [33, 30], [0, 1, 2, 3, 4], `Baron Nashor pour ${eq(op)}`);
+    if (id === "split") { ev("baron", op, [33, 30], [0, 1, 2, 3, 4], `Baron Nashor pour ${eq(op)}`); ok ? ev("tower", me, me === "B" ? [80, 20] : [20, 80], [0], `Pendant ce temps, ${nm(me, 0)} détruit un inhibiteur`, 2) : kill(op, [0, 1], [0], me === "B" ? [86, 40] : [14, 60], `${nm(me, 0)} est rattrapé en side lane`, 2); }
     g.baron = g.ev.filter((e: any) => e.type === "baron").slice(-1)[0]?.side || op;
     if (Math.abs(g.p - 0.5) < 0.12) g.todo.unshift("D:final");
   }
@@ -443,19 +449,20 @@ function decide(st: any, optId: string) {
 function endGame(st: any) {
   const g = st.game, roles = gNames(st), me = g.ctx.me, op = me === "B" ? "R" : "B", rnd = Math.random;
   const ri = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
-  const nm = (s: string, ro: number) => cname(roles[s][ro]);
+  const nm = (s: string, ro: number) => tagName(s, roles[s][ro]);
+  const eq = (s: string) => (s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (s === me ? "Ton équipe" : "L'équipe adverse");
   const ids = (s: string, ros: number[]) => ros.map((x) => roles[s][x]);
   const de = (n: string) => (/^[AEIOUYÉÈ]/i.test(n) ? "d'" : "de ") + n;
   const win = rnd() < g.p, W = win ? me : op, L = win ? op : me;
   const base = W === "B" ? [88, 12] : [12, 88];
   let t = g.t + 2;
   if (g.finalChoice) {
-    const okT: any = { engage: `L'équipe ${de(nm(W, 3))} gagne le dernier combat`, defend: `L'équipe ${de(nm(W, 3))} défend et contre-attaque`, backdoor: `L'équipe ${de(nm(W, 3))} gagne la course à la base` };
+    const okT: any = { engage: `${Eq(W)} gagne le dernier combat`, defend: `${Eq(W)} défend et contre-attaque`, backdoor: `${Eq(W)} gagne la course à la base` };
     gPush(st, { t, type: "kill", side: W, x: 50, y: 50, actors: ids(W, [2, 3]), victims: ids(L, [0, 1, 2]), text: W === me ? (g.finalChoice === "backdoor" ? "Backdoor réussi !" : okT[g.finalChoice]) : (g.finalChoice === "backdoor" ? "Le backdoor échoue et l'adversaire en profite" : okT[g.finalChoice]) });
     g.hist[g.hist.length - 1].ok = W === me; t += 1;
-  } else if (g.baron && g.baron !== W) { gPush(st, { t, type: "kill", side: W, x: 50, y: 50, actors: ids(W, [2, 3]), victims: ids(L, [0, 1, 2].slice(0, ri(2, 3))), text: `Le Nashor ne suffit pas : l'équipe ${de(nm(W, 2))} gagne le combat suivant` }); t += 1; }
+  } else if (g.baron && g.baron !== W) { gPush(st, { t, type: "kill", side: W, x: 50, y: 50, actors: ids(W, [2, 3]), victims: ids(L, [0, 1, 2].slice(0, ri(2, 3))), text: `Le Nashor ne suffit pas : ${eq(W)} gagne le combat suivant` }); t += 1; }
   gPush(st, { t: t + 1, type: "tower", side: W, x: W === "B" ? 80 : 20, y: W === "B" ? 20 : 80, actors: ids(W, [0, 1, 2, 3, 4]), text: `Inhibiteur détruit` });
-  gPush(st, { t: t + 2, type: "kill", side: W, x: base[0], y: base[1], actors: ids(W, [3, 2]), victims: ids(L, [0, 1, 2, 3, 4]), text: `Ace ! L'équipe ${de(nm(W, 3))} remporte le dernier teamfight` });
+  gPush(st, { t: t + 2, type: "kill", side: W, x: base[0], y: base[1], actors: ids(W, [3, 2]), victims: ids(L, [0, 1, 2, 3, 4]), text: `Ace ! ${Eq(W)} remporte le dernier teamfight` });
   gPush(st, { t: t + 3, type: "nexus", side: W, x: base[0], y: base[1], actors: ids(W, [0, 1, 2, 3, 4]), text: `Nexus détruit !` });
   st.phase = "done";
   const sm = g.sum;
@@ -541,7 +548,7 @@ function view(m: any) {
     bans: st.bans, picks: { p: st.p.picks, b: st.b.picks }, from: Object.fromEntries(st.log.filter((l: any) => l.t === "pick").map((l: any) => [l.card, l.from])),
     myRoles: st.p.roles || null, oppRoles: done ? st.b.roles : null,
     log: st.log, result: done ? { win: st.result.win, sim: st.result.sim || null, decisions: st.result.decisions || [], summary: { head: st.result.summary.head, plus: st.result.summary.plus, minus: st.result.summary.minus }, reward: m.reward || 0, run: st.run || null } : null,
-    game: st.phase === "game" ? { events: st.game.ev, blue: gNames(st).B, red: gNames(st).R, pending: st.game.pending ? { t: st.game.pending.t, title: st.game.pending.title, text: st.game.pending.text, def: st.game.pending.def, options: st.game.pending.options.map((o: any) => ({ id: o.id, label: o.label, hint: o.hint })) } : null } : null,
+    game: st.phase === "game" ? { events: st.game.ev, blue: gNames(st).B, red: gNames(st).R, pending: st.game.pending ? { t: st.game.pending.t, title: st.game.pending.title, text: st.game.pending.text, def: st.game.pending.def, options: st.game.pending.options.map((o: any) => ({ id: o.id, label: o.label })) /* Mathieu (14/12) : sans « Risqué », « Selon ta voie prioritaire »… */ } : null } : null,
     plan: st.plan || null, oppPlan: st.phase === "game" || done ? st.oplan || null : (ROSTER_PLAN[m.opp] ? st.oplan : null),
   };
 }

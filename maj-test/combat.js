@@ -10,7 +10,7 @@
     ["tempo", "Tempo", [["early", "Early agressif"], ["mid", "Équilibré"], ["late", "Scaling"]], "Early : plus fort avant 15 min, moins après. Scaling : l'inverse."],
     ["lane", "Voie prioritaire", [[0, "Top"], [2, "Mid"], [3, "Bot"]], "Là où joue ton jungler. Choisis une voie qui gagne son face-à-face."],
     ["obj", "Objectifs", [["drakes", "Dragons"], ["mix", "Équilibré"], ["baron", "Héraut et Baron"]], "Donne un bonus sur les objectifs choisis."],
-    ["comp", "Type de compo", [["engage", "Engage"], ["pick", "Catch"], ["teamfight", "Teamfight"], ["protect", "Protect"], ["split", "Split push"], ["mix", "Équilibré"]], ""],
+    ["comp", "Type de compo", [["engage", "Engage"], ["pick", "Catch"], ["teamfight", "Teamfight"], ["protect", "Hypercarry"], ["split", "Split push"], ["mix", "Équilibré"]], ""],
   ];
   const PLAN_DEF = { tempo: "mid", lane: 2, obj: "mix", comp: "mix" };
   // affinité des champions avec les plans (plan-data.json : [tempo, objectifs, style, approche], de -1 à +1)
@@ -75,6 +75,7 @@
   #cbt .btn.sideb{background:linear-gradient(180deg,#4aa3ff,#1c6fd1)!important;color:#fff!important;box-shadow:0 4px 0 #134f97,0 10px 20px #1c6fd155!important}#cbt .btn.sider{background:linear-gradient(180deg,#ff6b6b,#c92a2a)!important;color:#fff!important;box-shadow:0 4px 0 #8f1d1d,0 10px 20px #c92a2a55!important}
   .btn.sideb,.btn.sider{min-width:130px;font:800 18px "Saira Condensed",Inter!important;text-transform:uppercase;letter-spacing:1px}
   .sidetag{display:inline-block;font:800 24px "Saira Condensed",Inter;text-transform:uppercase;letter-spacing:1px;padding:8px 22px;border-radius:999px;color:#fff}.sidetag.b{background:#1c6fd1}.sidetag.r{background:#c92a2a}
+  .tn{font-weight:700}.tn.b{color:#1c6fd1}.tn.r{color:#d33a3a}
   #v-combat .cmode{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
   #v-combat .cmode h3{margin:0 0 4px;font-size:20px}#v-combat .cmode p{margin:0 0 10px;color:var(--mut);font-size:13px}
   .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
@@ -159,6 +160,8 @@
     return j;
   }
   const C = id => BY_ID[id];
+  // Mathieu (14/12) : les noms du récit arrivent marqués {B|Stayn (Garen)} ou {R|…} et prennent la couleur de leur side
+  const rich = t => esc(t).replace(/\{([BR])\|([^}]*)\}/g, (_, sd, n) => `<b class="tn ${sd === "B" ? "b" : "r"}">${n}</b>`);
   const champOf = id => (C(id) && C(id).champ) || "?";
   const mini = (id, cls = "") => `<div class="${cls}" data-id="${id}">${C(id) ? cardHTML(C(id), { holo: !!S.holo[id], champFace: true }) : id}</div>`;
   const lolOwned = () => Object.keys(S.col).filter(id => C(id) && SET_BY[C(id).set].game === "LOL");
@@ -483,14 +486,14 @@
       for (const id of e.victims || []) { const ro = roleOf(o, id); if (ro < 0) continue; place(o, ro, [e.x + (Math.random() - .5) * 5, e.y + (Math.random() - .5) * 5], true); deadUntil[o][ro] = e.t + 2.4; }
       if (!quiet) { const fx = document.createElement("i"); fx.className = "boom " + e.type + (sKey === "B" ? " b" : " r"); fx.style.left = e.x + "%"; fx.style.top = e.y + "%"; $("#fx").appendChild(fx); setTimeout(() => fx.remove(), 1400); }
       $("#simK").textContent = `${e.k.B} - ${e.k.R}`;
-      feed.insertAdjacentHTML("afterbegin", `<div class="fe ${sKey === "B" ? "b" : "r"} ${e.type}"><span>${String(Math.floor(e.t)).padStart(2, "0")}'</span><i class="dot"></i>${esc(e.text)}</div>`);
+      feed.insertAdjacentHTML("afterbegin", `<div class="fe ${sKey === "B" ? "b" : "r"} ${e.type}"><span>${String(Math.floor(e.t)).padStart(2, "0")}'</span><i class="dot"></i>${rich(e.text)}</div>`);
       while (feed.children.length > 4) feed.lastChild.remove();
     }
     function decision(d) {
       P.paused = true;
       const el = $("#dec"); let left = 20, done = false;
-      el.innerHTML = `<div class="dbox"><small>${esc(d.title)} · ${String(Math.floor(d.t)).padStart(2, "0")}'</small><p>${esc(d.text)}</p>
-        <div class="dopts">${d.options.map(o => `<button type="button" class="dopt" data-o="${o.id}"><b>${esc(o.label)}</b><small>${esc(o.hint || "")}</small></button>`).join("")}</div><div class="dtime"><i id="decBar"></i></div></div>`;
+      el.innerHTML = `<div class="dbox"><small>${esc(d.title)} · ${String(Math.floor(d.t)).padStart(2, "0")}'</small><p>${rich(d.text)}</p>
+        <div class="dopts">${d.options.map(o => `<button type="button" class="dopt" data-o="${o.id}"><b>${esc(o.label)}</b></button>`).join("")}</div><div class="dtime"><i id="decBar"></i></div></div>`;
       el.classList.add("on");
       const pick = id => { if (done) return; done = true; clearInterval(tm); P.waiting = true; el.querySelectorAll(".dopt").forEach(b => { b.disabled = true; b.classList.toggle("sel", b.dataset.o === id); }); act({ kind: "decide", option: id }); };
       el.querySelectorAll(".dopt").forEach(b => b.onclick = () => pick(b.dataset.o));
