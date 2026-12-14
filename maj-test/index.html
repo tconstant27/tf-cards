@@ -93,7 +93,7 @@ nav.tabs button.on{color:var(--gold)}
 .card.L .rl{background:var(--l);color:#1a1000}
 .card .stars{font:700 8cqw/1 Rajdhani;letter-spacing:.4cqw;padding:1.2cqw 2.6cqw;border-radius:99px;background:#000b;color:#fbb03b;border:.6cqw solid #fbb03b;text-shadow:0 0 2cqw #fbb03b99}
 .card.st3{box-shadow:0 0 0 1cqw #fbb03b,0 0 6cqw #fbb03b88}
-.evo{margin:10px 0;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #0000000f}.evo p{margin:4px 0 8px;font-size:13px}.evst{font:700 22px/1 Rajdhani;color:#de8e14;letter-spacing:2px}.evst i{font-style:normal;color:#d9d4cc}
+.evo{margin:10px 0;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #0000000f;display:flex;flex-direction:column;align-items:center;gap:8px}.evbar{position:relative;width:100%;height:18px;border-radius:99px;background:#efe9e0;overflow:hidden}.evbar i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#fbb03b,#de8e14);border-radius:99px;transition:width .4s}.evbar span{position:relative;display:block;text-align:center;font:700 12px/18px var(--tf);color:#262626}.evst{font:700 22px/1 Rajdhani;color:#de8e14;letter-spacing:2px}.evst i{font-style:normal;color:#d9d4cc}
 .card .num{display:flex;justify-content:space-between;font:600 5cqw Rajdhani;color:#ffffff90;letter-spacing:.5cqw;margin-top:2cqw;padding:0 1cqw}
 .card .team{font:700 6.5cqw Rajdhani;background:#0007;padding:1.5cqw 3cqw;border-radius:99px;letter-spacing:1px}
 .card .art{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%);width:58cqw;height:58cqw;border-radius:50%;
@@ -825,7 +825,7 @@ body{padding-bottom:88px!important}
 .wf{cursor:pointer;container-type:inline-size;transition:transform .45s}
 .wfi{position:relative;transition:transform .5s;transform-style:preserve-3d}
 .wfa,.wfb{backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.wfb{position:absolute;inset:0;transform:rotateY(180deg);border-radius:8px;background:repeating-linear-gradient(45deg,#2a2724 0 8px,#1f1d1b 8px 16px);box-shadow:inset 0 0 0 3px #fbb03b,0 4px 10px #26262644}
+.wfb{position:absolute;inset:0;transform:rotateY(180deg);border-radius:8px;box-shadow:0 4px 10px #26262644}.wfb .cback{border-width:1.2cqw;border-radius:8px}
 .wf.down .wfi{transform:rotateY(180deg)}
 .wgrid.shuffle .wf:nth-child(odd){transform:translateX(30%) rotate(4deg)}.wgrid.shuffle .wf:nth-child(even){transform:translateX(-30%) rotate(-4deg)}
 .wf.got{transform:scale(1.12);z-index:2}.wf.got .card{box-shadow:0 0 0 3px #fbb03b,0 10px 26px #de8e1466}
@@ -882,7 +882,6 @@ body{padding-bottom:88px!important}
   <section class="view on" id="v-shop">
     <div class="showcase">
       <div class="packthumb"><div class="bigpack mini"><div class="face fr"><i class="pm"></i><i class="pt"></i><i class="pb"></i></div><div class="cap"></div><div class="crimp"></div></div></div>
-      <h3>Paquet Triforce</h3>
       <div class="pstock"><span class="pk" id="stockBar"></span><b id="stockMax">MAX</b></div>
       <span class="timer" id="hourlyTimer"></span>
       <div id="freeClosed" class="shopclosed" style="display:none"><b>Pénurie de paquets</b><span>Rendez-vous le 14 décembre.</span></div>
@@ -902,8 +901,8 @@ body{padding-bottom:88px!important}
   </section>
   <section class="view" id="v-wonder">
     <div class="vtitle"><button class="vback" data-back="shop" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Pioche miracle</h2></div>
-    <p class="note" style="margin:-4px 2px 10px">Chaque jour, 4 paquets ouverts par d'autres joueurs. Choisis-en un : ses 5 cartes sont mélangées face cachée et tu en pioches une au hasard. 1 pioche toutes les 6 h, 3 en réserve au maximum.</p>
-    <div class="pstock wst"><span class="pk" id="wStock"></span><b id="wMax">MAX</b><span class="timer" id="wTimer"></span></div>
+    <p class="note" style="margin:-4px 2px 10px">4 paquets ouverts par d'autres joueurs. Choisis-en un et pioche une carte. 1 pioche toutes les 6 h.</p>
+    <div class="pstock wst"><span class="pk" id="wStock"></span><span class="timer" id="wTimer"></span></div>
     <div id="wList" class="wlist"></div>
   </section>
   <section class="view" id="v-col">
@@ -1588,12 +1587,12 @@ const EVO_NEED=[1,5,10],EVO_MULT=[2,5,10];
 function evoHTML(c,n){
   const st=S.stars[c.id]||0,dup=RAR[c.rar].dup;
   const stars=`<span class="evst">${"★".repeat(st)}<i>${"★".repeat(3-st)}</i></span>`;
-  if(st>=3)return `<div class="evo">${stars}<p>Évolution maximale atteinte.</p></div>`;
+  if(st>=3)return `<div class="evo">${stars}</div>`;
   if(!dup)return "";
   const need=EVO_NEED[st],cost=EVO_MULT[st]*dup,keep=1+(S.listed&&S.listed.has(c.id)?1:0)+((S.inTrade||{})[c.id]||0),avail=Math.max(0,n-keep);
-  const ok=avail>=need&&S.shards>=cost;
-  return `<div class="evo">${stars}<p>Prochaine étoile : <b>${need} doublon${need>1?"s":""}</b> (${Math.min(avail,need)}/${need}) et <b>${cost} ${BAG}</b></p>
-    <button class="btn" id="evo" ${ok?"":"disabled"}>Faire évoluer (${st+1} étoile${st?"s":""})</button></div>`;
+  const full=avail>=need,ok=full&&S.shards>=cost,have=Math.min(avail,need);
+  return `<div class="evo">${stars}<div class="evbar"><i style="width:${100*have/need}%"></i><span>${have}/${need}</span></div>
+    <button class="btn" id="evo" ${ok?"":"disabled"}>${"★".repeat(st+1)} · ${cost} ${BAG}</button></div>`;
 }
 
 /* ---------- DETAIL / CRAFT / SHOWCASE ---------- */
@@ -1845,9 +1844,10 @@ function renderWonderTile(){
   const el=$("#wonderTxt");if(!el)return;
   if(!W.tick)return;
   const hm=ms=>{ms=Math.max(0,ms);const h=Math.floor(ms/H),m=Math.ceil(ms%H/60000);return (h?h+" h ":"")+m+" min"};
-  el.textContent=W.stock>=3?"3 pioches · MAX":`${W.stock}/3 · +1 dans ${hm(Date.parse(W.tick)+W_MS-now())}`;
-  const ws=$("#wStock");if(ws){ws.innerHTML=Array.from({length:3},(_,i)=>`<i class="${i<W.stock?"f":""}">${PK_IC}</i>`).join("");
-    $("#wMax").style.visibility=W.stock>=3?"":"hidden";$("#wTimer").textContent=W.stock>=3?"":"+1 dans "+fmt(Date.parse(W.tick)+W_MS-now())}
+  // Mathieu (14/12) : pas de réserve, une pioche toutes les 6 h
+  el.textContent=W.stock>=1?"Pioche disponible":`Prochaine dans ${hm(Date.parse(W.tick)+W_MS-now())}`;
+  const ws=$("#wStock");if(ws){ws.innerHTML=`<i class="${W.stock>=1?"f":""}">${PK_IC}</i>`;
+    $("#wTimer").textContent=W.stock>=1?"Pioche disponible":"Prochaine pioche dans "+fmt(Date.parse(W.tick)+W_MS-now())}
 }
 async function loadWonder(force){
   if(!ME)return;
@@ -1868,7 +1868,7 @@ function wonderPick(p){
   if(W.stock<1){toast("Plus de pioche : la prochaine arrive dans "+fmt(Date.parse(W.tick)+W_MS-now()));return}
   const cards=p.cards.filter(c=>BY_ID[c.id]);
   ov.innerHTML=`<div class="wstage"><div class="wband">${avatarHTML(p.owner,p.pseudo,p.avatar_v,"s")}<b>${esc(p.pseudo)}</b></div><p class="note" id="wHint">Mémorise bien…</p>
-    <div class="wgrid" id="wGrid">${cards.map((c,i)=>`<div class="wf" data-i="${i}"><div class="wfi"><div class="wfa">${cardHTML(BY_ID[c.id],{})}</div><div class="wfb"></div></div></div>`).join("")}</div>
+    <div class="wgrid" id="wGrid">${cards.map((c,i)=>`<div class="wf" data-i="${i}"><div class="wfi"><div class="wfa">${cardHTML(BY_ID[c.id],{})}</div><div class="wfb">${CARD_BACK()}</div></div></div>`).join("")}</div>
     <div class="ovact"><button class="btn alt" id="close">Annuler</button></div></div>`;
   ov.classList.add("on");$("#close").onclick=closeOv;
   const grid=$("#wGrid"),slots=[...grid.children];let busyW=false;
@@ -1882,7 +1882,8 @@ function wonderPick(p){
           el.querySelector(".wfa").innerHTML=cardHTML(BY_ID[r.id],{});el.classList.add("got");el.classList.remove("down");
           $("#wHint").innerHTML=`Tu pioches <b>${esc(BY_ID[r.id].name)}</b>${r.isNew?' <span class="newb">NOUVEAU</span>':""}`;
           setTimeout(()=>{let k=0;slots.filter(x=>x!==el).forEach(x=>{const id=rest[k++];if(BY_ID[id])x.querySelector(".wfa").innerHTML=cardHTML(BY_ID[id],{});x.classList.add("rest");x.classList.remove("down")})},900);
-          $("#close").textContent="Super";$("#close").disabled=false;$("#close").onclick=()=>{closeOv();W_T=0;loadWonder(true);refresh()};
+          $("#close").style.visibility="hidden";W_T=0;refresh();
+          setTimeout(()=>{closeOv();loadWonder(true);zoomCard(r.id,{locked:false})},2200);
         }catch(e){busyW=false;$("#close").disabled=false}
       })},900)},450)},1400);
 }
@@ -2033,6 +2034,6 @@ function qAbandon(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)qAbandon()});
 window.addEventListener("pagehide",qAbandon);
 </script>
-<script src="combat.js?v=16"></script>
+<script src="combat.js?v=17"></script>
 </body>
 </html>

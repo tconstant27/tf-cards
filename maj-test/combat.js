@@ -50,6 +50,31 @@
   #v-combat .etxt{flex:1;display:flex;flex-direction:column;line-height:1.1}#v-combat .etxt b{font:800 18px "Saira Condensed",Inter}#v-combat .etxt small{color:#8a8178;font-size:12px}
   #v-combat .ebar .btn{white-space:nowrap;display:flex;align-items:center;gap:4px}#v-combat .ebar .bag{width:16px;height:16px}
   #v-combat #cChal svg{width:14px;height:14px;fill:currentColor;stroke:none;vertical-align:-2px}
+  .dz{display:grid;grid-template-columns:74px 1fr 74px;gap:8px;align-items:start}
+  .dside{display:flex;flex-direction:column;gap:5px}.dbn{display:flex;gap:3px;justify-content:flex-start;min-height:22px}.dside.red .dbn{justify-content:flex-end}
+  .dbn .bsq{width:22px;height:22px;border-radius:5px}
+  .ps{position:relative;height:74px;border-radius:10px;overflow:hidden;background:#e9e5df;box-shadow:inset 0 2px 6px #26262618;border-left:3px solid #3fa7ff}
+  .ps.red{border-left:0;border-right:3px solid #ff5a5a}.ps img{width:100%;height:100%;object-fit:cover;object-position:center 16%}
+  .ps span{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,#000c);color:#fff;font:700 11px "Saira Condensed",Inter;text-align:center;padding:8px 2px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ps.act{box-shadow:0 0 0 2px #fbb03b,0 0 14px #fbb03b88;animation:pulse 1.2s infinite alternate}
+  .dmid{min-width:0}.dmid .cgrid{grid-template-columns:repeat(3,1fr);max-height:54vh}.dmid .cchamp img{height:64px}
+  .rtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px}.rtab{border:0;border-radius:12px;padding:7px 0;background:#fff;box-shadow:0 2px 6px #26262614;color:#8f8a82;cursor:pointer;display:grid;place-items:center}
+  .rtab.on{background:linear-gradient(180deg,#fcce85,#fbb03b);color:#3a2200}.rtab .rti{width:20px;height:20px}
+  .dmid .hand{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}.dmid .hcard{width:auto}
+  .dwait{display:flex;justify-content:center;gap:8px;padding:60px 0}.dwait i{width:10px;height:10px;border-radius:50%;background:#fbb03b;animation:dw 1s infinite ease-in-out}.dwait i:nth-child(2){animation-delay:.15s}.dwait i:nth-child(3){animation-delay:.3s}
+  @keyframes dw{0%,100%{transform:scale(.5);opacity:.4}50%{transform:scale(1);opacity:1}}
+  .rvl{text-align:center;padding-top:6px;animation:rvIn .35s cubic-bezier(.2,1.4,.4,1)}.rvl small{display:block;font:700 13px "Saira Condensed",Inter;letter-spacing:2px;text-transform:uppercase;color:#e04a3a;margin-bottom:8px}
+  .rvcard{width:72%;margin:0 auto;container-type:inline-size;filter:drop-shadow(0 12px 22px #26262655)}
+  .rvl.ban .rvb{width:62%;aspect-ratio:3/4;object-fit:cover;object-position:center 16%;border-radius:14px;filter:grayscale(1);box-shadow:0 0 0 3px #e04a3a}.rvl.ban b{display:block;font:800 22px "Saira Condensed",Inter;margin-top:6px}
+  @keyframes rvIn{from{transform:scale(.6);opacity:0}}
+  .rzi{width:20px;height:20px;color:#262626}.rempty{display:grid;place-items:center;padding-top:30px!important}.rzbig{width:36px;height:36px;color:#d9d4cc}
+  .die3{width:96px;height:96px;border-radius:22px;background:linear-gradient(150deg,#fff 0%,#f1eee9 55%,#dcd6cd 100%);box-shadow:inset 0 -6px 0 #cfc8bd,inset 0 2px 0 #fff,0 14px 24px #2626263d,0 0 0 4px #3fa7ff;padding:15px}
+  .die3.red{box-shadow:inset 0 -6px 0 #cfc8bd,inset 0 2px 0 #fff,0 14px 24px #2626263d,0 0 0 4px #ff5a5a}
+  .die3 .dface{width:100%;height:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:3px}.die3 i{border-radius:50%;margin:2px}.die3 i.on{background:radial-gradient(circle at 35% 30%,#4a4743,#171615 70%);box-shadow:inset 0 2px 2px #000a}
+  .die3.roll{animation:tumble .36s infinite linear}@keyframes tumble{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(90deg) translateY(-14px)}50%{transform:rotate(180deg) translateY(0)}75%{transform:rotate(270deg) translateY(-8px)}100%{transform:rotate(360deg)}}
+  #cbt .btn.sideb{background:linear-gradient(180deg,#4aa3ff,#1c6fd1)!important;color:#fff!important;box-shadow:0 4px 0 #134f97,0 10px 20px #1c6fd155!important}#cbt .btn.sider{background:linear-gradient(180deg,#ff6b6b,#c92a2a)!important;color:#fff!important;box-shadow:0 4px 0 #8f1d1d,0 10px 20px #c92a2a55!important}
+  .btn.sideb,.btn.sider{min-width:130px;font:800 18px "Saira Condensed",Inter!important;text-transform:uppercase;letter-spacing:1px}
+  .sidetag{display:inline-block;font:800 24px "Saira Condensed",Inter;text-transform:uppercase;letter-spacing:1px;padding:8px 22px;border-radius:999px;color:#fff}.sidetag.b{background:#1c6fd1}.sidetag.r{background:#c92a2a}
   #v-combat .cmode{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
   #v-combat .cmode h3{margin:0 0 4px;font-size:20px}#v-combat .cmode p{margin:0 0 10px;color:var(--mut);font-size:13px}
   .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
@@ -195,22 +220,19 @@
       $("#cDeck").onclick = openDeck;
       $("#cSolo").onclick = () => go("solo");
       $("#cOnline").onclick = () => toast("Le mode en ligne arrive bientôt.");
-    } else if (page === "solo") {
+    } else if (page === "solo") { // Mathieu (14/12) : juste les trois modes
+      const dSt = HOME.daily.played ? (HOME.daily.win === true ? "Gagné" : HOME.daily.win === false ? "Perdu" : "En cours") : "";
       el.innerHTML = head("Solo", "home") + cur + energyBar() + `
-        <div class="cmode"><h3 class="disp">Combat du jour</h3><p>Ton deck contre l'équipe du jour, la même pour tout le monde. Composition cachée, un essai par jour. Victoire : ${HOME.rewards.daily} déchets.</p>
-          <div style="margin-top:10px">${HOME.daily.played ? `<span class="cbar">${HOME.daily.win === true ? "Gagné aujourd'hui." : HOME.daily.win === false ? "Perdu aujourd'hui. Reviens demain." : "Combat du jour en cours."}</span>` : `<button class="btn" id="cDaily">Jouer</button>`}</div></div>
-        <div class="cmode"><h3 class="disp">Challenge</h3><p>6 matchs à la suite contre des rosters, de plus en plus durs. Récompense une fois par jour : 6-0 = 100 · 5-1 = 50 · 4-2 = 25 · 3-3 = 10 · 2-4 = 5 déchets.</p>
-          ${run ? `<div class="cbar">Run en cours : match <b>${run.stage + 1}/6</b> · <b>${run.wins}</b> V · <b>${run.losses}</b> D · prochain adversaire <b>${esc(SET_BY[run.opps[run.stage]]?.short || "")}</b></div>` : ""}
-          <div class="cbar" style="margin-top:4px">${ch.rewardedToday ? "Récompense du jour déjà touchée." : "Récompense du jour encore disponible."}</div>
-          <div style="margin-top:10px"><button class="btn" id="cChal" ${!run && HOME.energy && HOME.energy.energy < 1 ? "disabled" : ""}>${run ? "Match suivant" : `Lancer un run · 1 ${IC.bolt}`}</button></div></div>
-        <button class="mtile" id="cStory"><span class="mi">${IC.story}</span><span class="mt"><b>Mode histoire</b><small>4 chapitres, de Noob City au Nexus Tour · 1 énergie par combat</small></span></button>`;
-      if ($("#cDaily")) $("#cDaily").onclick = need(() => start({ mode: "daily" }));
-      $("#cChal").onclick = need(() => start({ mode: "challenge" }));
+        <button class="mtile" id="cDaily"><span class="mi">${IC.day}</span><span class="mt"><b>Combat du jour</b>${dSt ? `<small>${dSt}</small>` : ""}</span></button>
+        <button class="mtile" id="cChal"><span class="mi">${IC.chal}</span><span class="mt"><b>Challenge</b>${run ? `<small>Match ${run.stage + 1}/6</small>` : ""}</span></button>
+        <button class="mtile" id="cStory"><span class="mi">${IC.story}</span><span class="mt"><b>Mode histoire</b></span></button>`;
+      $("#cDaily").onclick = need(() => HOME.daily.played ? toast("Combat du jour déjà joué. Reviens demain !") : start({ mode: "daily" }));
+      $("#cChal").onclick = need(() => !run && HOME.energy && HOME.energy.energy < 1 ? toast("Plus d'énergie : attends la recharge ou achètes-en.") : start({ mode: "challenge" }));
       $("#cStory").onclick = () => go("story");
     } else {
       const story = HOME.story || [];
       const noE = HOME.energy && HOME.energy.energy < 1;
-      el.innerHTML = head("Mode histoire", "solo") + cur + energyBar() + `<p class="note" style="margin:-4px 2px 12px">Bats chaque roster pour débloquer le suivant. Chaque combat coûte 1 énergie. 1re victoire contre un roster : ${HOME.rewards.solo} déchets.</p>` +
+      el.innerHTML = head("Mode histoire", "solo") + cur + energyBar() + `` +
         story.map((c, i) => { const done = c.fights.filter(f => f.beaten).length;
           return `<div class="cmode chap"><div class="chead"><span class="cn">Chapitre ${i + 1}</span><span class="cd d${i}">${esc(c.diff)}</span></div><h3 class="disp">${esc(c.name)}</h3>
             <div class="cbar">${done}/${c.fights.length}</div>
@@ -256,7 +278,7 @@
   // ---------- match (affichage inspiré de Drafter) ----------
   const CHAMPS = (() => { const m = {}; for (const c of CARDS) if (c.champ && SET_BY[c.set].game === "LOL" && !m[c.champ]) m[c.champ] = c.id; return m; })();
   const splash = n => champUrl(n).replace("/loading/", "/splash/");
-  async function start(body) { if (busy) return; busy = true; try { M = await call({ action: "start", ...body }); showMatch(); } catch (e) { } busy = false; }
+  async function start(body) { if (busy) return; busy = true; try { M = await call({ action: "start", ...body }); SHOWN = { id: M.id, n: 0 }; showMatch(); } catch (e) { } busy = false; }
   async function openMatch(id) { try { M = await call({ action: "view", id }); showMatch(); } catch (e) { } }
   async function act(body) { if (busy) return; busy = true; try { M = await call({ action: "act", id: M.id, ...body }); } catch (e) { } busy = false; drawMatch(); }
   function showMatch() { $("#cbt").classList.add("on"); if (M.phase !== "done" && (!M.diceSeen || M.phase === "side")) diceRoll(); else drawMatch(); }
@@ -264,12 +286,11 @@
 
   // Les dés : chacun lance un dé, le plus haut choisit son side (égalité = on relance).
   const PIPS = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
-  const dieHTML = (n, cls) => `<div class="die ${cls}">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i class="${PIPS[n].includes(i) ? "on" : ""}"></i>`).join("")}</div>`;
+  const dieHTML = (n, cls) => `<div class="die3 ${cls}"><div class="dface">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(i => `<i class="${PIPS[n].includes(i) ? "on" : ""}"></i>`).join("")}</div></div>`;
   function diceRoll() {
     const rolls = M.dice || [[1, 1]], last = rolls[rolls.length - 1], won = last[0] > last[1];
     const box = $("#cbt .in");
-    const frame = (a, b, rolling) => `<div class="coinwrap"><div class="disp" style="font-size:22px">Lancer de dés</div>
-      <div class="cbar" style="justify-content:center">Le plus haut score choisit son side${M.passive === "dice" ? " · passif toto : dé pipé (4, 5 et 6 sortent plus souvent)" : ""}</div>
+    const frame = (a, b, rolling) => `<div class="coinwrap"><div class="disp" style="font-size:26px;text-transform:uppercase">Lancer de dés</div>
       <div class="dice"><div><small>Toi</small>${dieHTML(a, rolling ? "roll" : "")}</div><div><small>${esc(M.opp.name)}</small>${dieHTML(b, rolling ? "roll red" : "red")}</div></div>
       <div id="coinTxt" class="coinTxt"></div></div>`;
     const rollOne = i => { let k = 0; const sp = setInterval(() => { k++; box.innerHTML = frame(1 + Math.floor(Math.random() * 6), 1 + Math.floor(Math.random() * 6), true);
@@ -277,38 +298,42 @@
         if (i < rolls.length - 1) { $("#coinTxt").innerHTML = "Égalité ! On relance…"; setTimeout(() => rollOne(i + 1), 1200); } else endDice(); } }, 90); };
     function endDice() {
       if (won && M.phase === "side") {
-        $("#coinTxt").innerHTML = `<b style="color:var(--gold)">Tu as le plus haut score : choisis ton side.</b><div class="cact" style="justify-content:center;margin-top:12px"><button class="btn sideb" id="sBlue">Blue side<br><small>premier ban et premier pick</small></button><button class="btn sider" id="sRed">Red side<br><small>dernier pick</small></button></div>`;
+        $("#coinTxt").innerHTML = `<div class="cact" style="justify-content:center;margin-top:4px"><button class="btn sideb" id="sBlue">Blue Side</button><button class="btn sider" id="sRed">Red Side</button></div>`;
         $("#sBlue").onclick = () => act({ kind: "side", blue: true }); $("#sRed").onclick = () => act({ kind: "side", blue: false });
       } else {
-        $("#coinTxt").innerHTML = `<b>${esc(M.opp.name)} a le plus haut score et choisit ${M.blue ? "Red" : "Blue"} side.</b><br><span>Tu joues <b style="color:${M.blue ? "#3fa7ff" : "#ff5a5a"}">${M.blue ? "Blue" : "Red"} side</b>.</span><br><button class="btn" id="coinGo" style="margin-top:12px">C'est parti</button>`;
+        $("#coinTxt").innerHTML = `<div class="sidetag ${M.blue ? "b" : "r"}">${M.blue ? "Blue" : "Red"} Side</div><button class="btn" id="coinGo" style="margin-top:14px">C'est parti</button>`;
         $("#coinGo").onclick = () => act({ kind: "seen" });
       }
     }
     rollOne(0);
   }
-  function slotHTML(id, label, active, red) {
+  // Draft (Mathieu, 14/12) : picks à gauche (Blue) et à droite (Red), bans au-dessus de chaque côté, la sélection au milieu.
+  // Les choix de l'adversaire apparaissent un par un, en grand.
+  const ROLE_CH = (() => { const m = {}; for (const c of CARDS) if (c.champ && SET_BY[c.set].game === "LOL") { const r = ROLES.indexOf(c.role); if (r >= 0) (m[c.champ] = m[c.champ] || new Set()).add(r); } return m; })();
+  let banRole = 0, HIDE = { ban: 0, pick: 0 }, SHOWN = { id: null, n: 0 }, REV = null;
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  function slotHTML(id, active, red) {
     const c = id && C(id);
-    return `<div class="pslot${active ? " act" : ""}${red ? " red" : ""}" ${c ? `style="background-image:linear-gradient(${red ? "270deg" : "90deg"},#171615 8%,#17161500 70%),url('${splash(c.champ)}')"` : ""}>
-      <span class="pl">${label}</span>${c ? `<span class="pn"><b>${esc(c.champ)}</b><small>${esc(c.name)}${M.from && M.from[id] === "spare" ? " · secours" : ""}</small></span>` : `<span class="pn"><small>${active ? "en cours…" : ""}</small></span>`}</div>`;
+    return `<div class="ps${active ? " act" : ""}${red ? " red" : ""}">${c ? `<img src="${champUrl(c.champ)}" alt=""><span>${esc(c.name)}</span>` : ""}</div>`;
   }
   function banRow(ids, n, red) {
     const out = []; for (let i = 0; i < n; i++) { const c = ids[i] && C(ids[i]); out.push(`<span class="bsq${red ? " red" : ""}">${c ? `<img src="${champUrl(c.champ)}" alt="" title="${esc(c.champ)}">` : ""}</span>`); }
     return out.join("");
   }
-  function board() {
-    const me = M.blue ? "p" : "b", bl = M.blue ? M.picks.p : M.picks.b, rd = M.blue ? M.picks.b : M.picks.p;
-    const bBans = M.blue ? M.bans.p : M.bans.b, rBans = M.blue ? M.bans.b : M.bans.p;
-    const nb = s => M.seq.filter(x => x.t === "ban" && x.s === s).length;
-    const cur = M.turn && M.turn.t === "pick" ? M.seq[M.step].s : null;
-    return `<div class="dbans"><div>${banRow(bBans, nb("B"), false)}</div><div style="justify-content:flex-end">${banRow(rBans, nb("R"), true)}</div></div>
-      <div class="dboard"><div class="dcol">${[0, 1, 2, 3, 4].map(i => slotHTML(bl[i], "B" + (i + 1), cur === "B" && bl.length === i, false)).join("")}</div>
-      <div class="dcol">${[0, 1, 2, 3, 4].map(i => slotHTML(rd[i], "R" + (i + 1), cur === "R" && rd.length === i, true)).join("")}</div></div>`;
+  function sideCol(blueSide) {
+    const mine = blueSide === M.blue, who = mine ? "p" : "b";
+    const picks = mine ? M.picks.p : M.picks.b.slice(0, M.picks.b.length - HIDE.pick);
+    const bans = mine ? M.bans.p : M.bans.b.slice(0, M.bans.b.length - HIDE.ban);
+    const s = blueSide ? "B" : "R", nb = M.seq.filter(x => x.t === "ban" && x.s === s).length;
+    const cur = !REV && M.turn && M.turn.t === "pick" && M.seq[M.step].s === s;
+    return `<div class="dside${blueSide ? "" : " red"}"><div class="dbn">${banRow(bans, nb, !blueSide)}</div>${[0, 1, 2, 3, 4].map(i => slotHTML(picks[i], cur && picks.length === i, !blueSide)).join("")}</div>`;
+    void who;
   }
   function topBar() {
-    const t = M.turn, ph = M.phase === "roles" ? "PLACEMENT DES RÔLES" : M.phase === "done" ? "FIN DE LA DRAFT" : t ? (t.t === "ban" ? "PHASE DE BANS" : "PHASE DE PICKS") : "";
-    return `<div class="dtop"><div class="tb"><b>${M.blue ? "Toi" : esc(M.opp.name)}</b><small>BLUE SIDE</small></div>
+    const t = M.turn, ph = M.phase === "roles" ? "PLACEMENT" : t ? (t.t === "ban" ? "BANS" : "PICKS") : "";
+    return `<div class="dtop"><div class="tb"><b>${M.blue ? "Toi" : esc(M.opp.name)}</b></div>
       <div class="tc"><small>${ph}</small><b id="ctime">${M.phase === "done" ? "" : "30"}</b></div>
-      <div class="tr"><b>${M.blue ? esc(M.opp.name) : "Toi"}</b><small>RED SIDE</small></div></div>${M.oppPlan ? `<div class="oplan">Plan de ${esc(M.opp.name)} : <b>${planTxt(M.oppPlan)}</b></div>` : ""}`;
+      <div class="tr"><b>${M.blue ? esc(M.opp.name) : "Toi"}</b></div></div>${M.oppPlan ? `<div class="oplan">Plan de ${esc(M.opp.name)} : <b>${planTxt(M.oppPlan)}</b></div>` : ""}`;
   }
   function drawMatch() {
     clearInterval(timer); sel = null;
@@ -318,35 +343,45 @@
     if (M.phase === "done") return drawResult(box);
     if (M.phase === "game") return playSim(box);
     const close = `<div style="display:flex;justify-content:flex-end;margin-bottom:6px"><button class="x" id="mClose" style="background:var(--panel2);border-radius:10px;padding:6px 10px;font-size:12px">Quitter</button></div>`;
-    if (M.phase === "roles") return drawRoles(box, close);
-    const t = M.turn, mine = t && t.mine;
+    if (M.phase === "roles" && !REV) return drawRoles(box, close);
+    // choix de l'adversaire pas encore montrés : on les révèle un par un
+    if (SHOWN.id !== M.id) SHOWN = { id: M.id, n: M.log.length };
+    if (!REV && SHOWN.n < M.log.length) { const q = M.log.slice(SHOWN.n).filter(l => l.who === "b" && (l.t === "ban" || l.t === "pick")); SHOWN.n = M.log.length; if (q.length) return revealOpp(q); }
+    const t = M.turn, mine = !REV && t && t.mine;
     let panel = "";
-    if (mine && t.t === "ban") {
+    if (REV) {
+      const c = C(REV.card);
+      panel = `<div class="rvl ${REV.t}"><small>${REV.t === "ban" ? "Ban" : "Pick"} de ${esc(M.opp.name)}</small><div class="rvc">${REV.t === "ban" ? `<img class="rvb" src="${champUrl(c.champ)}" alt=""><b>${esc(c.champ)}</b>` : mini(REV.card, "rvcard")}</div></div>`;
+    } else if (mine && t.t === "ban") {
       const takenCh = new Set(M.taken.map(id => C(id) && C(id).champ));
-      const list = Object.keys(CHAMPS).sort((a, b) => a.localeCompare(b, "fr")).filter(n => !banQ || n.toLowerCase().includes(banQ.toLowerCase()));
-      panel = `<div class="dturn mine">À toi de bannir : choisis n'importe quel champion du jeu.</div>
-        <input id="banQ" class="banq" placeholder="🔍 Rechercher un champion" value="${esc(banQ)}" autocomplete="off">
+      const list = Object.keys(CHAMPS).filter(n => (ROLE_CH[n] || new Set([0, 1, 2, 3, 4])).has(banRole)).sort((a, b) => a.localeCompare(b, "fr"));
+      panel = `<div class="rtabs">${ROLES.map((r, i) => `<button class="rtab${banRole === i ? " on" : ""}" data-r="${i}" title="${r}">${roleSvg(r, "rti")}</button>`).join("")}</div>
         <div class="cgrid">${list.map(n => `<div class="cchamp${takenCh.has(n) ? " off" : ""}" data-id="${CHAMPS[n]}"><img src="${champUrl(n)}" alt="" loading="lazy"><span>${esc(n)}</span></div>`).join("")}</div>
         <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Bannir</button></div>`;
     } else if (mine) {
-      panel = `<div class="dturn mine">À toi de choisir un champion dans ta main.</div>
-        <div class="hand">${M.hand.map(id => mini(id, "hcard" + (M.playable.includes(id) ? " ok" : ""))).join("")}</div>
-        <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Choisir</button>${M.swap ? `<button class="btn alt" id="hSwap">Changer ma main (passif Momo)</button>` : ""}</div>
-        <div class="cbar" style="margin-top:6px">${M.deckLeft} cartes dans ton deck. Les cartes grisées sont déjà prises, bannies ou dans la compo adverse. Si aucune n'est jouable, le jeu repioche pour toi.</div>`;
-    } else panel = `<div class="dturn">L'adversaire réfléchit…</div>`;
-    const res = M.reserved ? `<div class="cbar" style="margin:4px 0">Compo de ${esc(M.opp.name)}, déjà faite (ces champions te sont interdits) : ${M.reserved.map(id => `<b>${esc(C(id).champ)}</b>`).join(" · ")}</div>` : "";
-    box.innerHTML = `${close}${topBar()}${res}${board()}${panel}<div class="clog">${logTxt()}</div>`;
+      panel = `<div class="hand">${M.hand.map(id => mini(id, "hcard" + (M.playable.includes(id) ? " ok" : ""))).join("")}</div>
+        <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Choisir</button>${M.swap ? `<button class="btn alt" id="hSwap">Changer ma main</button>` : ""}</div>`;
+    } else panel = `<div class="dwait"><i></i><i></i><i></i></div>`;
+    box.innerHTML = `${close}${topBar()}<div class="dz">${sideCol(true)}<div class="dmid">${panel}</div>${sideCol(false)}</div>`;
     if (mine) {
       box.querySelectorAll(t.t === "ban" ? ".cchamp:not(.off)" : ".hcard.ok").forEach(x => x.onclick = () => {
         sel = x.dataset.id; box.querySelectorAll(".cchamp,.hcard").forEach(y => y.classList.toggle("sel", y === x));
         const b = $("#hGo"); b.disabled = false; b.style.opacity = 1;
       });
-      $("#hGo").onclick = () => { if (sel) { banQ = ""; act({ kind: t.t === "ban" ? "ban" : "play", card: sel }); } };
-      if ($("#banQ")) $("#banQ").oninput = e => { banQ = e.target.value; const pos = e.target.selectionStart; drawMatch(); const q = $("#banQ"); q.focus(); q.setSelectionRange(pos, pos); };
+      $("#hGo").onclick = () => { if (sel) act({ kind: t.t === "ban" ? "ban" : "play", card: sel }); };
+      box.querySelectorAll(".rtab").forEach(b => b.onclick = () => { banRole = +b.dataset.r; drawMatch(); });
       if ($("#hSwap")) $("#hSwap").onclick = () => act({ kind: "swap" });
     }
-    $("#mClose").onclick = () => { $("#cbt").classList.remove("on"); clearInterval(timer); loadHome(); };
-    runTimer(mine);
+    $("#mClose").onclick = () => { $("#cbt").classList.remove("on"); clearInterval(timer); REV = null; loadHome(); };
+    if (!REV) runTimer(mine);
+  }
+  async function revealOpp(q) {
+    HIDE = { ban: q.filter(l => l.t === "ban").length, pick: q.filter(l => l.t === "pick").length };
+    for (const l of q) {
+      REV = l; drawMatch(); await sleep(l.t === "ban" ? 1100 : 1500);
+      HIDE[l.t]--; REV = null;
+    }
+    HIDE = { ban: 0, pick: 0 }; drawMatch();
   }
   function runTimer(mine) {
     if (!M.deadline || !mine) return;
@@ -359,11 +394,9 @@
     const placed = r => Object.keys(roleMap).find(id => id !== "__id" && roleMap[id] === r);
     const free = M.picks.p.filter(id => roleMap[id] === undefined);
     box.innerHTML = `${close}${topBar()}
-      <div class="dturn mine">Fais glisser chaque carte sur son rôle (ou touche la carte, puis le rôle).</div>
-      <div class="rfree">${free.map(id => mini(id, "rchip" + (roleSel === id ? " sel" : ""))).join("") || `<span class="cbar">Toutes les cartes sont placées.</span>`}</div>
-      <div class="rzones">${ROLES.map((r, i) => { const id = placed(i); return `<div class="rzone" data-r="${i}"><div class="rz">${r}</div>${id ? mini(id, "rchip in") : `<div class="rempty">Dépose ici</div>`}${id && C(id).role !== r && C(id).role !== "Sub" && !(id === "lyon-obli" && (i === 0 || i === 3)) ? `<div class="rwarn">hors poste</div>` : ""}</div>`; }).join("")}</div>
-      <div class="cact"><button class="btn" id="rOk" ${free.length ? "disabled style='opacity:.5'" : ""}>Valider</button><button class="btn alt" id="rAuto">Placement conseillé</button></div>
-      <div class="cbar" style="margin-top:6px">Une carte jouée hors de son poste perd des points (les remplaçants peuvent aller partout).</div>`;
+      <div class="rfree">${free.map(id => mini(id, "rchip" + (roleSel === id ? " sel" : ""))).join("")}</div>
+      <div class="rzones">${ROLES.map((r, i) => { const id = placed(i); return `<div class="rzone" data-r="${i}"><div class="rz">${roleSvg(r, "rzi")}</div>${id ? mini(id, "rchip in") : `<div class="rempty">${roleSvg(r, "rzbig")}</div>`}${id && C(id).role !== r && C(id).role !== "Sub" && !(id === "lyon-obli" && (i === 0 || i === 3)) ? `<div class="rwarn">hors poste</div>` : ""}</div>`; }).join("")}</div>
+      <div class="cact"><button class="btn" id="rOk" ${free.length ? "disabled style='opacity:.5'" : ""}>Valider</button><button class="btn alt" id="rAuto">Placement conseillé</button></div>`;
     const assign = (id, r) => { const prev = placed(r); if (prev) delete roleMap[prev]; roleMap[id] = r; roleSel = null; drawRoles(box, close); };
     box.querySelectorAll(".rchip").forEach(ch => {
       ch.onpointerdown = e => {
