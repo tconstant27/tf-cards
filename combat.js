@@ -57,7 +57,7 @@
   .ps.red{border-left:0;border-right:3px solid #ff5a5a}.ps img{width:100%;height:100%;object-fit:cover;object-position:center 16%}
   .ps span{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(transparent,#000c);color:#fff;font:700 11px "Saira Condensed",Inter;text-align:center;padding:8px 2px 3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .ps.act{box-shadow:0 0 0 2px #fbb03b,0 0 14px #fbb03b88;animation:pulse 1.2s infinite alternate}
-  .dmid{min-width:0}.dmid .cgrid{grid-template-columns:repeat(3,1fr);max-height:54vh}.dmid .cchamp img{height:64px}
+  .dmid{min-width:0}.dmid .cgrid{grid-template-columns:repeat(4,minmax(0,1fr));max-height:54vh;gap:8px 6px}
   .rtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px}.rtab{border:0;border-radius:12px;padding:7px 0;background:#fff;box-shadow:0 2px 6px #26262614;color:#8f8a82;cursor:pointer;display:grid;place-items:center}
   .rtabs.big .rtab{padding:16px 0}.rtabs.big .rti{width:28px;height:28px}
   .rtab.on{background:linear-gradient(180deg,#fcce85,#fbb03b);color:#3a2200}.rtab .rti{width:20px;height:20px}
@@ -66,7 +66,7 @@
   @keyframes dw{0%,100%{transform:scale(.5);opacity:.4}50%{transform:scale(1);opacity:1}}
   .rvl{text-align:center;padding-top:6px;animation:rvIn .35s cubic-bezier(.2,1.4,.4,1)}.rvl small{display:block;font:700 13px "Saira Condensed",Inter;letter-spacing:2px;text-transform:uppercase;color:#e04a3a;margin-bottom:8px}
   .rvcard{width:72%;margin:0 auto;container-type:inline-size;filter:drop-shadow(0 12px 22px #26262655)}
-  .rvl.ban .rvb{width:62%;aspect-ratio:3/4;object-fit:cover;object-position:center 16%;border-radius:14px;filter:grayscale(1);box-shadow:0 0 0 3px #e04a3a}.rvl.ban b{display:block;font:800 22px "Saira Condensed",Inter;margin-top:6px}
+  .rvl.ban .rvb{width:46%;aspect-ratio:1;object-fit:cover;border-radius:6px;filter:grayscale(1);box-shadow:0 0 0 3px #e04a3a}.rvl.ban b{display:block;font:800 22px "Saira Condensed",Inter;margin-top:6px}
   @keyframes rvIn{from{transform:scale(.6);opacity:0}}
   .rzi{width:20px;height:20px;color:#262626}.rempty{display:grid;place-items:center;padding-top:30px!important}.rzbig{width:36px;height:36px;color:#d9d4cc}
   .die3{width:96px;height:96px;border-radius:22px;background:linear-gradient(150deg,#fff 0%,#f1eee9 55%,#dcd6cd 100%);box-shadow:inset 0 -6px 0 #cfc8bd,inset 0 2px 0 #fff,0 14px 24px #2626263d,0 0 0 4px #3fa7ff;padding:15px}
@@ -124,7 +124,7 @@
   .dtop .tc{text-align:center}.dtop .tc b{font:700 30px "Saira Condensed",Rajdhani,Inter;color:var(--gold)}.dtop .tc b.low{color:#ff5a5a}
   .dbans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px}.dbans>div{display:flex;gap:4px}
   .bsq{width:30px;height:30px;border-radius:6px;background:#302d2a;border:1px solid #3fa7ff66;overflow:hidden;position:relative}.bsq.red{border-color:#ff5a5a66}
-  .bsq img{width:100%;height:160%;object-fit:cover;object-position:center 12%;filter:grayscale(1) brightness(.75)}.bsq:has(img)::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:2px;background:#ff5a5a;transform:rotate(-45deg)}
+  .bsq img{width:100%;height:100%;object-fit:cover;transform:scale(1.1);filter:grayscale(1) brightness(.75)}.bsq:has(img)::after{content:"";position:absolute;left:-4px;right:-4px;top:50%;height:2px;background:#ff5a5a;transform:rotate(-45deg)}
   .dboard{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dcol{display:flex;flex-direction:column;gap:5px}
   .pslot{height:58px;border-radius:10px;background:#262626 center 22%/cover;box-shadow:0 6px 14px #0009,inset 0 1px 0 #ffffff12;border-left:3px solid #3fa7ff;display:flex;align-items:center;gap:8px;padding:0 8px;position:relative;overflow:hidden}
   .pslot.red{border-left:0;border-right:3px solid #ff5a5a;flex-direction:row-reverse;text-align:right}
@@ -133,8 +133,10 @@
   .dturn{margin:10px 0 6px;padding:9px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-weight:700;font-size:14px}.dturn.mine{border-color:var(--gold)}
   .banq{width:100%;background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 12px;font-size:14px;margin-bottom:8px}
   .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px;max-height:42vh;overflow:auto;padding:2px}
-  .cchamp{border-radius:8px;overflow:hidden;background:#262626;cursor:pointer;border:2px solid transparent;text-align:center}.cchamp img{width:100%;height:58px;object-fit:cover;object-position:center 15%;display:block}
-  .cchamp span{display:block;font-size:10px;padding:3px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cchamp.off{opacity:.25;filter:grayscale(1);pointer-events:none}.cchamp.sel{border-color:var(--gold)}
+  .cchamp{border-radius:0;overflow:visible;background:none!important;box-shadow:none!important;cursor:pointer;text-align:center}
+  .cchamp img{width:100%;aspect-ratio:1;height:auto!important;object-fit:cover;display:block;border:2px solid #c8aa6e;outline:1px solid #0006;transform:none;background:#111}
+  .cchamp.sel img{border-color:#de8e14;box-shadow:0 0 0 3px #fcce85,0 0 14px #de8e14aa}
+  .cchamp span{display:block;font-size:10px;padding:3px 0 0;color:#262626!important;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cchamp.off{opacity:.25;filter:grayscale(1);pointer-events:none}.cchamp.sel{border-color:var(--gold)}
   .rfree{display:flex;gap:6px;flex-wrap:wrap;min-height:120px;padding:6px 0}.rchip{width:78px;container-type:inline-size;touch-action:none;cursor:grab}.rchip.sel{filter:drop-shadow(0 0 8px var(--gold))}
   .rzones{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}.rzone{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:5px;min-height:150px;text-align:center}.rzone.hov{border-color:var(--gold);background:#f7a8231a}
   .rz{font:700 12px "Saira Condensed",Rajdhani,Inter;letter-spacing:1px;margin-bottom:4px}.rzone .rchip{width:100%}.rempty{font-size:10px;color:var(--mut);padding-top:40px}.rwarn{font-size:10px;color:#ff8a8a;margin-top:3px}
@@ -349,7 +351,7 @@
     return `<div class="ps${active ? " act" : ""}${red ? " red" : ""}">${c ? `<img src="${champUrl(c.champ)}" alt=""><span>${esc(c.name)}</span>` : ""}</div>`;
   }
   function banRow(ids, n, red) {
-    const out = []; for (let i = 0; i < n; i++) { const c = ids[i] && C(ids[i]); out.push(`<span class="bsq${red ? " red" : ""}">${c ? `<img src="${champUrl(c.champ)}" alt="" title="${esc(c.champ)}">` : ""}</span>`); }
+    const out = []; for (let i = 0; i < n; i++) { const c = ids[i] && C(ids[i]); out.push(`<span class="bsq${red ? " red" : ""}">${c ? `<img src="${champIcon(c.champ)}" alt="" title="${esc(c.champ)}">` : ""}</span>`); }
     return out.join("");
   }
   function sideCol(blueSide) {
@@ -384,12 +386,12 @@
     let panel = "";
     if (REV) {
       const c = C(REV.card);
-      panel = `<div class="rvl ${REV.t}"><small>${REV.t === "ban" ? "Ban" : "Pick"} de ${esc(M.opp.name)}</small><div class="rvc">${REV.t === "ban" ? `<img class="rvb" src="${champUrl(c.champ)}" alt=""><b>${esc(c.champ)}</b>` : mini(REV.card, "rvcard")}</div></div>`;
+      panel = `<div class="rvl ${REV.t}"><small>${REV.t === "ban" ? "Ban" : "Pick"} de ${esc(M.opp.name)}</small><div class="rvc">${REV.t === "ban" ? `<img class="rvb" src="${champIcon(c.champ)}" alt=""><b>${esc(c.champ)}</b>` : mini(REV.card, "rvcard")}</div></div>`;
     } else if (mine && t.t === "ban") {
       const takenCh = new Set(M.taken.map(id => C(id) && C(id).champ));
       const list = Object.keys(CHAMPS).filter(n => (ROLE_CH[n] || new Set([0, 1, 2, 3, 4])).has(banRole)).sort((a, b) => a.localeCompare(b, "fr"));
       panel = `<div class="rtabs">${ROLES.map((r, i) => `<button class="rtab${banRole === i ? " on" : ""}" data-r="${i}" title="${r}">${roleSvg(r, "rti")}</button>`).join("")}</div>
-        <div class="cgrid">${list.map(n => `<div class="cchamp${takenCh.has(n) ? " off" : ""}" data-id="${CHAMPS[n]}"><img src="${champUrl(n)}" alt="" loading="lazy"><span>${esc(n)}</span></div>`).join("")}</div>
+        <div class="cgrid">${list.map(n => `<div class="cchamp${takenCh.has(n) ? " off" : ""}" data-id="${CHAMPS[n]}"><img src="${champIcon(n)}" alt="" loading="lazy"><span>${esc(n)}</span></div>`).join("")}</div>
         <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Bannir</button></div>`;
     } else if (mine && PMODE === "discard") { // passif Momo : choisir les cartes à défausser
       panel = `<div class="hand">${M.hand.map(id => mini(id, "hcard ok dsel" + (DISC.has(id) ? " sel" : ""))).join("")}</div>

@@ -744,7 +744,7 @@ body::before{opacity:.35}
 #cbt .x,#cbt .ctop .x{background:#fff!important;color:#262626;border:1px solid #fff;box-shadow:var(--soft);border-radius:999px!important}
 #cbt .seg{background:#efece8!important;box-shadow:var(--soft-in)}#cbt .seg button{color:#6b665f!important}#cbt .seg button.on{color:#3a2200!important}
 #cbt .prow{border-bottom-color:#26262612!important}
-#cbt .cchamp{background:#fff!important;box-shadow:0 2px 6px #26262614}#cbt .cchamp span{color:#262626}
+#cbt .cchamp{background:none!important;box-shadow:none!important}#cbt .cchamp span{color:#262626}
 #cbt .bsq{background:#efece8!important}
 #cbt .banq{background:#efece8!important;border:1px solid #fff!important;box-shadow:var(--soft-in)!important;border-radius:999px!important;padding-left:16px!important}
 #cbt .pslot .pl{color:#e9e5df}#cbt .pslot .pn b{color:#fff}#cbt .pslot:not([style*="url"]){background:#e9e5df!important;box-shadow:var(--soft-in)!important}#cbt .pslot:not([style*="url"]) .pn b{text-shadow:none;color:#262626}
@@ -1077,8 +1077,11 @@ const ROLE_IMG={"Top": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALAAAACwCA
 const TEAM_PHOTOS={};
 const WZOOM=new Set(["speciales-ga"]);
 const WIDE=new Set(["speciales-les","rosters-valo","rosters-lol","speciales-ratoon","speciales-ga"]);
-const CHAMP_KEY={"Kai'Sa":"Kaisa","Kha'Zix":"Khazix","K'Santé":"KSante","Wukong":"MonkeyKing","Cho'Gath":"Chogath","Séraphine":"Seraphine","Rek'Sai":"RekSai"};
+const CHAMP_KEY={"Kai'Sa":"Kaisa","Kha'Zix":"Khazix","K'Santé":"KSante","Wukong":"MonkeyKing","Cho'Gath":"Chogath","Séraphine":"Seraphine","Rek'Sai":"RekSai","LeBlanc":"Leblanc","Nunu & Willump":"Nunu","Renata Glasc":"Renata","Bel'Veth":"Belveth","Vel'Koz":"Velkoz"};
 const champUrl=n=>`https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${CHAMP_KEY[n]||n.replace(/[^A-Za-z]/g,"")}_0.jpg`;
+// icônes carrées des champions, comme dans la sélection de LoL (version Data Dragon la plus récente)
+let DDV="16.24.1";fetch("https://ddragon.leagueoflegends.com/api/versions.json").then(r=>r.json()).then(v=>{if(v&&v[0])DDV=v[0]}).catch(()=>{});
+const champIcon=n=>`https://ddragon.leagueoflegends.com/cdn/${DDV}/img/champion/${CHAMP_KEY[n]||n.replace(/[^A-Za-z]/g,"")}.png`;
 const IMG_V="13";
 const roleSvg=(r,cls)=>ROLE_IMG[r]?`<i class="${cls} rimg" style="--m:url(${ROLE_IMG[r]})"></i>`:ROLE_SVG[r]?`<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ROLE_SVG[r]}</svg>`:"";
 const cName=(c,lk)=>c.rar==="U"&&lk?"???":c.name;
@@ -2104,6 +2107,6 @@ function qAbandon(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)qAbandon()});
 window.addEventListener("pagehide",qAbandon);
 </script>
-<script src="combat.js?v=22"></script>
+<script src="combat.js?v=23"></script>
 </body>
 </html>
