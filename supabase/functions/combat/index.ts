@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "18";
+const VERSION = "19";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -160,13 +160,24 @@ function autoRoles(cards: string[]) { // meilleure répartition : d'abord évite
   return best;
 }
 function draw(S: any) { while (S.hand.length < 5 && S.deck.length) S.hand.push(S.deck.shift()); }
-function doBan(st: any, who: string, id: string) { st.banned.push(champ(id)); st.bans[who].push(id); st.log.push({ who, t: "ban", card: id }); st.step++; }
+// Mathieu (14/12) : une carte dont le champion est banni ou déjà pris ne peut plus aller en main :
+// elle sort de la main, et les nouvelles cartes piochées sautent ces champions.
+function fixHands(st: any) {
+  for (const w of ["p", "b"]) {
+    const S = st[w]; if (!S?.hand) continue;
+    const bad = S.hand.filter((id: string) => taken(st, champ(id)));
+    if (!bad.length && S.hand.length >= 5) continue;
+    S.hand = S.hand.filter((id: string) => !bad.includes(id)); S.out = (S.out || []).concat(bad);
+    while (S.hand.length < 5 && S.deck.length) { const id = S.deck.shift(); if (taken(st, champ(id))) S.out.push(id); else S.hand.push(id); }
+  }
+}
+function doBan(st: any, who: string, id: string) { st.banned.push(champ(id)); st.bans[who].push(id); st.log.push({ who, t: "ban", card: id }); st.step++; fixHands(st); }
 function doPick(st: any, who: string, id: string, from: "hand" | "deck" | "spare" | "script" = "hand") {
   const S = st[who];
   if (from === "hand") S.hand.splice(S.hand.indexOf(id), 1);
   if (from === "deck") S.deck.splice(S.deck.indexOf(id), 1);
   S.picks.push(id); st.picked.push(champ(id)); st.log.push({ who, t: "pick", card: id, from });
-  draw(S); st.step++;
+  draw(S); st.step++; fixHands(st);
 }
 function proPresence(c: string) { const p = PRO.champ[c] || {}; let g = 0; for (const r in p) g += p[r].g[0]; return g; }
 function botBan(st: any) {
@@ -195,7 +206,7 @@ function botPick(st: any): [string, "hand" | "deck" | "spare" | "script"] | null
 }
 function rescue(st: any, who: string) { // aucune carte jouable en main
   const S = st[who];
-  if (S.mull) { S.deck.push(...S.hand); S.hand = []; shuffle(S.deck); draw(S); S.mull = false; st.log.push({ who, t: "mulligan" }); return; }
+  if (S.mull) { S.deck.push(...S.hand); S.hand = []; shuffle(S.deck); draw(S); fixHands(st); S.mull = false; st.log.push({ who, t: "mulligan" }); return; }
   const fromDeck = S.deck.find((id: string) => canPick(st, id, who));
   if (fromDeck) return doPick(st, who, fromDeck, "deck");
   const need = [0, 1, 2, 3, 4].filter((r) => !S.picks.some((id: string) => natRole(id) === r));
@@ -852,19 +863,19 @@ async function handle(uid: string, b: any) {
             if (!out.length) fail("Choisis au moins une carte.");
             st.p.hand = st.p.hand.filter((id: string) => !out.includes(id)); shuffle(st.p.deck);
             for (let i = 0; i < out.length && st.p.deck.length; i++) st.p.hand.push(st.p.deck.shift());
-            st.p.deck.push(...out);
+            st.p.deck.push(...out); fixHands(st);
             st.log.push({ who: "p", t: "discard", n: out.length });
           } else { // Vincc : pioche une carte du poste choisi (jouable de préférence)
             const r = +b.role; if (!(r >= 0 && r < 5)) fail("Poste inconnu.");
-            const pool = st.p.deck.filter((id: string) => CH[id][1] === r), id = pool.find((x: string) => canPick(st, x, "p")) || pool[0];
-            if (!id) fail("Plus aucune carte de ce poste dans ton deck.");
+            const pool = st.p.deck.filter((id: string) => CH[id][1] === r), id = pool.find((x: string) => canPick(st, x, "p"));
+            if (!id) fail("Plus aucune carte disponible à ce poste dans ton deck.");
             st.p.deck.splice(st.p.deck.indexOf(id), 1); st.p.hand.push(id);
             st.log.push({ who: "p", t: "fetch", role: r });
           }
           st.pleft--;
         } else if (b.kind === "swap") {
           if (st.passive !== "swap" || st.p.swap) fail("Passif déjà utilisé.");
-          st.p.deck.push(...st.p.hand); st.p.hand = []; shuffle(st.p.deck); draw(st.p); st.p.swap = true; st.log.push({ who: "p", t: "swap" });
+          st.p.deck.push(...st.p.hand); st.p.hand = []; shuffle(st.p.deck); draw(st.p); fixHands(st); st.p.swap = true; st.log.push({ who: "p", t: "swap" });
           advance(st);
         } else if (b.kind === "ban" && s.t === "ban") {
           if (!CH[b.card] || taken(st, champ(b.card))) fail("Ce champion n'est plus disponible.");
