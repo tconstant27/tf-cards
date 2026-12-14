@@ -44,6 +44,12 @@
   .seg{display:grid;grid-template-columns:repeat(3,1fr);row-gap:2px;border-radius:18px!important;gap:4px;background:#121110;border-radius:999px;padding:3px}.seg button{border:0;border-radius:999px;padding:7px 4px;background:none;color:#b5b0a8;font:600 12.5px Inter;cursor:pointer}
   .seg button.on{background:linear-gradient(180deg,#fcce85,#fbb03b);color:#3a2200}
   .decl{text-align:left;max-width:460px;margin:6px auto;padding:0;list-style:none}.decl li{padding:5px 0;border-bottom:1px solid #ffffff10;font-size:14px}.cres .decl li::before{content:none}.decl li{border-left:3px solid #6b665f;padding-left:9px!important;margin-bottom:4px}.decl li.pl{border-left-color:#4cd07d}.decl li.mn{border-left-color:#ff6b6b}.decl li small{display:block;color:var(--mut);font-size:11px;letter-spacing:1px;text-transform:uppercase}
+  #v-combat .ebar{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #0000000f;border-radius:16px;padding:10px 12px;margin:4px 0 12px;box-shadow:0 4px 14px #784a0714}
+  #v-combat .epips{display:flex;gap:3px}#v-combat .epips i{width:22px;height:22px;display:grid;place-items:center;border-radius:7px;background:#efe9e0}
+  #v-combat .epips i svg{width:14px;height:14px;fill:#cfc6b8;stroke:none}#v-combat .epips i.on{background:#fbb03b}#v-combat .epips i.on svg{fill:#fff}
+  #v-combat .etxt{flex:1;display:flex;flex-direction:column;line-height:1.1}#v-combat .etxt b{font:800 18px "Saira Condensed",Inter}#v-combat .etxt small{color:#8a8178;font-size:12px}
+  #v-combat .ebar .btn{white-space:nowrap;display:flex;align-items:center;gap:4px}#v-combat .ebar .bag{width:16px;height:16px}
+  #v-combat #cChal svg{width:14px;height:14px;fill:currentColor;stroke:none;vertical-align:-2px}
   #v-combat .cmode{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
   #v-combat .cmode h3{margin:0 0 4px;font-size:20px}#v-combat .cmode p{margin:0 0 10px;color:var(--mut);font-size:13px}
   .rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}
@@ -154,7 +160,25 @@
     story: '<svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/></svg>',
     lock: '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
     back: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
   };
+  // Énergie (Mathieu, 14/12) : 5 max, +1 par heure ; 1 par combat du mode histoire et 1 par série de Challenge ; 50 déchets l'unité.
+  let ETIMER = null;
+  function energyBar() {
+    const e = HOME.energy; if (!e) return "";
+    const pips = Array.from({ length: e.max }, (_, i) => `<i class="${i < e.energy ? "on" : ""}">${IC.bolt}</i>`).join("");
+    return `<div class="ebar"><div class="epips">${pips}</div><div class="etxt"><b>${e.energy}/${e.max}</b><small id="eNext">${e.next_ms == null ? "Énergie pleine" : ""}</small></div>
+      ${e.energy < e.max ? `<button class="btn alt sm" id="eBuy">+1 · ${e.price} <img class="bag" src="../img/bag.png?v=3" alt=""></button>` : ""}</div>`;
+  }
+  function energyWire() {
+    clearInterval(ETIMER); const e = HOME.energy; if (!e) return;
+    const b = $("#eBuy"); if (b) b.onclick = async () => { b.disabled = true; try { HOME.energy = await rpc("energy_buy"); if (window.refresh) refresh(); drawHome(); toast("+1 énergie"); } catch (x) { b.disabled = false; } };
+    if (e.next_ms == null) return;
+    const end = Date.now() + e.next_ms;
+    const tick = () => { const el = $("#eNext"); if (!el) return clearInterval(ETIMER); const ms = end - Date.now();
+      if (ms <= 0) { clearInterval(ETIMER); loadHome(); return; } const m = Math.ceil(ms / 60000); el.textContent = `+1 dans ${m >= 60 ? "1 h" : m + " min"}`; };
+    tick(); ETIMER = setInterval(tick, 20000);
+  }
   function drawHome() {
     const el = $("#v-combat");
     const d = HOME.deck, n = d.cards.length, okDeck = n >= 15 && n <= 20;
@@ -172,28 +196,30 @@
       $("#cSolo").onclick = () => go("solo");
       $("#cOnline").onclick = () => toast("Le mode en ligne arrive bientôt.");
     } else if (page === "solo") {
-      el.innerHTML = head("Solo", "home") + cur + `
+      el.innerHTML = head("Solo", "home") + cur + energyBar() + `
         <div class="cmode"><h3 class="disp">Combat du jour</h3><p>Ton deck contre l'équipe du jour, la même pour tout le monde. Composition cachée, un essai par jour. Victoire : ${HOME.rewards.daily} déchets.</p>
           <div style="margin-top:10px">${HOME.daily.played ? `<span class="cbar">${HOME.daily.win === true ? "Gagné aujourd'hui." : HOME.daily.win === false ? "Perdu aujourd'hui. Reviens demain." : "Combat du jour en cours."}</span>` : `<button class="btn" id="cDaily">Jouer</button>`}</div></div>
         <div class="cmode"><h3 class="disp">Challenge</h3><p>6 matchs à la suite contre des rosters, de plus en plus durs. Récompense une fois par jour : 6-0 = 100 · 5-1 = 50 · 4-2 = 25 · 3-3 = 10 · 2-4 = 5 déchets.</p>
           ${run ? `<div class="cbar">Run en cours : match <b>${run.stage + 1}/6</b> · <b>${run.wins}</b> V · <b>${run.losses}</b> D · prochain adversaire <b>${esc(SET_BY[run.opps[run.stage]]?.short || "")}</b></div>` : ""}
           <div class="cbar" style="margin-top:4px">${ch.rewardedToday ? "Récompense du jour déjà touchée." : "Récompense du jour encore disponible."}</div>
-          <div style="margin-top:10px"><button class="btn" id="cChal">${run ? "Match suivant" : "Lancer un run"}</button></div></div>
-        <button class="mtile" id="cStory"><span class="mi">${IC.story}</span><span class="mt"><b>Mode histoire</b><small>4 chapitres, de Noob City au Nexus Tour</small></span></button>`;
+          <div style="margin-top:10px"><button class="btn" id="cChal" ${!run && HOME.energy && HOME.energy.energy < 1 ? "disabled" : ""}>${run ? "Match suivant" : `Lancer un run · 1 ${IC.bolt}`}</button></div></div>
+        <button class="mtile" id="cStory"><span class="mi">${IC.story}</span><span class="mt"><b>Mode histoire</b><small>4 chapitres, de Noob City au Nexus Tour · 1 énergie par combat</small></span></button>`;
       if ($("#cDaily")) $("#cDaily").onclick = need(() => start({ mode: "daily" }));
       $("#cChal").onclick = need(() => start({ mode: "challenge" }));
       $("#cStory").onclick = () => go("story");
     } else {
       const story = HOME.story || [];
-      el.innerHTML = head("Mode histoire", "solo") + cur + `<p class="note" style="margin:-4px 2px 12px">Bats chaque roster pour débloquer le suivant. 1re victoire contre un roster : ${HOME.rewards.solo} déchets.</p>` +
+      const noE = HOME.energy && HOME.energy.energy < 1;
+      el.innerHTML = head("Mode histoire", "solo") + cur + energyBar() + `<p class="note" style="margin:-4px 2px 12px">Bats chaque roster pour débloquer le suivant. Chaque combat coûte 1 énergie. 1re victoire contre un roster : ${HOME.rewards.solo} déchets.</p>` +
         story.map((c, i) => { const done = c.fights.filter(f => f.beaten).length;
           return `<div class="cmode chap"><div class="chead"><span class="cn">Chapitre ${i + 1}</span><span class="cd d${i}">${esc(c.diff)}</span></div><h3 class="disp">${esc(c.name)}</h3>
             <div class="cbar">${done}/${c.fights.length}</div>
             <div class="rgrid">${c.fights.map(f => `<button class="rbtn${f.beaten ? " ok" : ""}${f.open ? "" : " lk"}" data-set="${f.set}" ${f.open ? "" : "disabled"}>${f.open ? "" : IC.lock}${esc(f.name || f.set)}</button>`).join("")}</div></div>`; }).join("");
-      el.querySelectorAll(".rbtn:not(.lk)").forEach(b => b.onclick = need(() => start({ mode: "solo", set: b.dataset.set })));
+      el.querySelectorAll(".rbtn:not(.lk)").forEach(b => b.onclick = need(() => noE ? toast("Plus d'énergie : attends la recharge ou achètes-en.") : start({ mode: "solo", set: b.dataset.set })));
     }
     el.querySelectorAll("[data-back]").forEach(b => b.onclick = () => go(b.dataset.back));
     if ($("#cResume")) $("#cResume").onclick = () => openMatch(HOME.current.id);
+    energyWire();
   }
 
   // ---------- deck ----------

@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "12";
+const VERSION = "13";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -27,6 +27,9 @@ const STORY_ORDER = STORY.flatMap((c) => c.sets);
 const STORY_AMP: Record<string, { k: number; a: number }> = { tfnx: { k: 1.8, a: 9 }, moon: { k: 2.0, a: -16 }, "2r2t": { k: 2.0, a: 7 }, bb: { k: 2.2, a: -32 }, ouat: { k: 2.0, a: -7 }, nt1: { k: 2.2, a: -80 }, nt2: { k: 1.6, a: -13 }, nt3: { k: 2.0, a: -35 }, nt4: { k: 1.8, a: -9 }, nt5: { k: 1.6, a: -11 }, basr: { k: 1.8, a: -6 }, ga: { k: 1.6, a: -42 }, lyon: { k: 1.8, a: -23 }, nt6: { k: 1.4, a: -47 }, ntpo: { k: 1.2, a: -43 } };
 const storySkill = (set: string) => STORY.find((c) => c.sets.includes(set))?.skill ?? 0.5;
 const PASSIVE: Record<string, string> = { "ceo-toto": "dice", "signed-toto": "dice", "ceo-vincc": "ban5", "signed-vincc": "ban5", "ceo-momo": "swap", "signed-momo": "swap" };
+// Énergie (Mathieu, 14/12) : 5 max, +1 par heure, 1 par combat du mode histoire et 1 par série de Challenge (fonctions SQL energy_*).
+async function spendEnergy(uid: string) { const d = await myDeck(uid); await checkDeck(uid, d.cards, d.special); // deck valide avant de payer
+  const { error } = await sb.rpc("energy_spend_for", { p_user: uid }); if (error) fail(error.message); }
 const REWARD = { solo: 25, daily: 30, challenge: [0, 0, 5, 10, 25, 50, 100] }; // challenge : par nombre de victoires sur 6
 
 // ---------- données ----------
@@ -613,12 +616,13 @@ async function handle(uid: string, b: any) {
   const day = parisDay();
   switch (b.action) {
     case "home": {
-      const [deck, rw, cur, run, daily] = await Promise.all([
+      const [deck, rw, cur, run, daily, energy] = await Promise.all([
         myDeck(uid),
         sb.from("combat_rewards").select("key").eq("user_id", uid),
         sb.from("combat_matches").select("id,mode,opp").eq("user_id", uid).eq("status", "playing").limit(1),
         sb.from("combat_runs").select("*").eq("user_id", uid).eq("status", "playing").limit(1),
         sb.from("combat_matches").select("id,win,status").eq("user_id", uid).eq("mode", "daily").eq("day", day).limit(1),
+        sb.rpc("energy_for", { p_user: uid }),
       ]);
       const keys = new Set((rw.data || []).map((x: any) => x.key));
       return {
@@ -631,6 +635,7 @@ async function handle(uid: string, b: any) {
         daily: { played: !!daily.data?.length, win: daily.data?.[0]?.win ?? null },
         challenge: { run: run.data?.[0] || null, rewardedToday: keys.has("challenge:" + day), opps: run.data?.[0]?.opps || null },
         current: cur.data?.[0] || null,
+        energy: energy.data || null,
       };
     }
     case "save_deck": {
@@ -649,7 +654,9 @@ async function handle(uid: string, b: any) {
           const { data: prev } = await sb.from("combat_rewards").select("key").eq("user_id", uid).eq("key", "solo:" + STORY_ORDER[i - 1]).limit(1);
           if (!prev?.length) fail("Bats d'abord le combat précédent du mode histoire.");
         }
-        return await newMatch(uid, "solo", b.set, SETS[b.set].short, rosterScript(b.set).team, storySkill(b.set), null, rosterScript(b.set));
+        await spendEnergy(uid);
+        try { return await newMatch(uid, "solo", b.set, SETS[b.set].short, rosterScript(b.set).team, storySkill(b.set), null, rosterScript(b.set)); }
+        catch (e) { await sb.rpc("energy_refund_for", { p_user: uid }); throw e; }
       }
       if (b.mode === "daily") {
         const { data: done } = await sb.from("combat_matches").select("id").eq("user_id", uid).eq("mode", "daily").eq("day", day).limit(1);
@@ -659,6 +666,7 @@ async function handle(uid: string, b: any) {
       if (b.mode === "challenge") {
         let { data: run } = await sb.from("combat_runs").select("*").eq("user_id", uid).eq("status", "playing").limit(1).maybeSingle();
         if (!run) {
+          await spendEnergy(uid); // une énergie par série
           const ins = await sb.from("combat_runs").insert({ user_id: uid, day, opps: [] }).select("*").single();
           run = ins.data; const opps = challengeOpps(String(run!.id) + uid);
           await sb.from("combat_runs").update({ opps }).eq("id", run!.id); run!.opps = opps;
