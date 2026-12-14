@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "8";
+const VERSION = "9";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -40,6 +40,8 @@ async function init() {
   for (const x of s!) SETS[x.id] = x;
   const { data: cs } = await sb.from("cards").select("id,set_id,rar,player,name");
   for (const x of cs!) CARD[x.id] = { ...x, game: SETS[x.set_id]?.game };
+  archBase();
+  for (const r of ROSTERS) { const t = rosterScript(r).team; ROSTER_PLAN[r] = { ...autoPlan(t), lane: ROSTER_LANE[r] ?? 2 }; }
 }
 const lolCards = () => Object.keys(CH).filter((id) => CARD[id]);
 
@@ -205,9 +207,14 @@ function timeoutCheck(st: any) {
 
 // ---------- plan de jeu (Mathieu, 11/12, façon Football Manager) ----------
 // Enregistré avec le deck. Il pèse un peu dès le départ (s'il colle à la compo) et oriente les décisions en jeu.
-const PLAN_DEF: any = { tempo: "mid", lane: 2, obj: "mix", fight: "mix", engage: "mix" };
-const PLAN_OK: any = { tempo: ["early", "mid", "late"], lane: [0, 2, 3], obj: ["drakes", "mix", "baron"], fight: ["team", "mix", "split"], engage: ["engage", "mix", "poke"] };
-function cleanPlan(p: any) { const o: any = {}; for (const k in PLAN_DEF) o[k] = PLAN_OK[k].includes(p?.[k]) ? p[k] : PLAN_DEF[k]; return o; }
+// Mathieu (14/12) : « Style » et « Approche » remplacés par le type de compo de ban-teemo (engage, split, teamfight, protect, pick = catch).
+const PLAN_DEF: any = { tempo: "mid", lane: 2, obj: "mix", comp: "mix" };
+const PLAN_OK: any = { tempo: ["early", "mid", "late"], lane: [0, 2, 3], obj: ["drakes", "mix", "baron"], comp: ["engage", "pick", "teamfight", "protect", "split", "mix"] };
+function cleanPlan(p: any) {
+  const o: any = {}; for (const k in PLAN_DEF) o[k] = PLAN_OK[k].includes(p?.[k]) ? p[k] : PLAN_DEF[k];
+  if (!PLAN_OK.comp.includes(p?.comp) && p) o.comp = p.fight === "split" ? "split" : p.engage === "engage" ? "engage" : p.fight === "team" || p.engage === "poke" ? "teamfight" : "mix"; // anciens plans
+  return o;
+}
 const LANE_NAME: Record<number, string> = { 0: "le top", 1: "la jungle", 2: "le mid", 3: "la botlane", 4: "la botlane" };
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 
@@ -225,52 +232,57 @@ function gameCtx(st: any, r: any) {
   const d = (k: string) => (mine[k] || 0) - (opp[k] || 0);
   return { me, adv, ctrl: d("ctrl"), dmg: d("dmg"), util: d("util"), mob: d("mob") };
 }
-// Plan de jeu de chaque roster (Mathieu, 14/12) : proposé à partir des 5 titulaires (affinités ci-dessous), à ajuster.
-const ROSTER_PLAN: Record<string, any> = {
-  tfnx: { tempo: "early", lane: 0, obj: "mix", fight: "team", engage: "engage" },
-  moon: { tempo: "early", lane: 0, obj: "baron", fight: "team", engage: "poke" },
-  "2r2t": { tempo: "early", lane: 0, obj: "baron", fight: "split", engage: "engage" },
-  bb: { tempo: "late", lane: 0, obj: "drakes", fight: "team", engage: "mix" },
-  ouat: { tempo: "late", lane: 3, obj: "mix", fight: "team", engage: "poke" },
-  nt1: { tempo: "mix", lane: 0, obj: "mix", fight: "split", engage: "poke" },
-  nt2: { tempo: "early", lane: 3, obj: "mix", fight: "split", engage: "poke" },
-  nt3: { tempo: "late", lane: 2, obj: "baron", fight: "split", engage: "poke" },
-  nt4: { tempo: "early", lane: 2, obj: "baron", fight: "mix", engage: "poke" },
-  nt5: { tempo: "early", lane: 3, obj: "drakes", fight: "team", engage: "poke" },
-  basr: { tempo: "late", lane: 3, obj: "drakes", fight: "team", engage: "mix" },
-  ga: { tempo: "early", lane: 2, obj: "mix", fight: "split", engage: "poke" },
-  lyon: { tempo: "early", lane: 3, obj: "baron", fight: "mix", engage: "engage" },
-  nt6: { tempo: "mix", lane: 0, obj: "mix", fight: "split", engage: "poke" },
-  ntpo: { tempo: "early", lane: 0, obj: "baron", fight: "mix", engage: "mix" }
+// ---------- types de compo (ban-teemo, AGPL-3.0 : knowledge/archetype_counters.json et knowledge_base.json) ----------
+// Note de chaque champion sur 5 types (plan-data.json : [tempo, objectifs, engage, split, teamfight, protect, pick]).
+// Compo d'une équipe = somme des notes de ses 5 champions, ramenée à 100 % (comme ArchetypeService.calculate_team_archetype).
+// Plan contre plan = matrice pierre-feuille-ciseaux de ban-teemo (1,2 = avantage, 0,8 = désavantage).
+const ARCH = ["engage", "split", "teamfight", "protect", "pick"];
+const ARCH_VS: Record<string, Record<string, number>> = {
+  engage: { engage: 1.0, split: 1.2, teamfight: 1.2, protect: 0.8, pick: 0.8 },
+  split: { engage: 0.8, split: 1.0, teamfight: 1.2, protect: 1.2, pick: 0.8 },
+  teamfight: { engage: 0.8, split: 0.8, teamfight: 1.0, protect: 1.2, pick: 1.2 },
+  protect: { engage: 1.2, split: 0.8, teamfight: 0.8, protect: 1.0, pick: 1.2 },
+  pick: { engage: 1.2, split: 1.2, teamfight: 0.8, protect: 0.8, pick: 1.0 },
 };
-// Affinité de chaque champion avec les plans (plan-data.json, de -1 à +1) : [tempo, objectifs, style, approche]
-//   tempo + = scaling, - = early (Oracle's Elixir : or à 15 min de l'équipe, victoires des parties longues vs courtes)
-//   objectifs + = dragons, - = Héraut/larves/Baron (part des objectifs pris par l'équipe quand le champion est joué)
-//   style + = split push, - = teamfight (part des dégâts aux tours vs participation aux kills, + mobilité/contrôle Riot)
-//   approche + = engage, - = poke (notes Riot : contrôle, résistance, mêlée/distance, dégâts)
-// Chaque axe est comparé aux autres champions du même poste.
-const AX: Record<string, [number, string, string]> = { tempo: [0, "early", "late"], obj: [1, "baron", "drakes"], fight: [2, "team", "split"], engage: [3, "poke", "engage"] };
-function teamAff(roles: string[]) { const s = [0, 0, 0, 0]; for (const id of roles) { const a = AFF[champ(id)] || [0, 0, 0, 0]; for (let i = 0; i < 4; i++) s[i] += a[i] / roles.length; } return s; }
-function autoPlan(roles: string[], laneAdv?: number[]) { // plan conseillé pour une compo
-  const A = teamAff(roles), o: any = {};
-  for (const k in AX) { const [i, neg, pos] = AX[k]; o[k] = A[i] < -0.1 ? neg : A[i] > 0.1 ? pos : "mix"; }
-  o.lane = laneAdv ? [0, 2, 3].sort((x, y) => laneAdv[y] - laneAdv[x])[0] : 2;
-  return o;
+// force de chaque type en début (avant 15 min), milieu et fin de partie (ban-teemo, power_curve)
+const ARCH_CURVE: Record<string, number[]> = { engage: [0.7, 0.9, 0.6], split: [0.5, 0.7, 0.9], teamfight: [0.5, 0.8, 0.9], protect: [0.3, 0.6, 1.0], pick: [0.6, 0.9, 0.5] };
+const ARCH_BASE: Record<string, number> = {}; // part moyenne de chaque type sur tous les champions du jeu (le teamfight est le plus courant)
+function archBase() { let tot = 0; for (const a of ARCH) ARCH_BASE[a] = 0; for (const k in AFF) ARCH.forEach((a, i) => { ARCH_BASE[a] += AFF[k][2 + i]; tot += AFF[k][2 + i]; }); for (const a of ARCH) ARCH_BASE[a] /= tot || 1; }
+const archVs = (a: string, b: string) => (ARCH_VS[a] && ARCH_VS[a][b]) || 1;
+const curveB = (comp: string, t: number) => (ARCH_CURVE[comp] ? (ARCH_CURVE[comp][t < 15 ? 0 : t < 25 ? 1 : 2] - 0.7) * 0.1 : 0);
+function teamArch(roles: string[]) { // part de chaque type dans la compo
+  const s: Record<string, number> = {}; let tot = 0;
+  for (const a of ARCH) s[a] = 0;
+  for (const id of roles) { const v = AFF[champ(id)]; if (!v) continue; ARCH.forEach((a, i) => { s[a] += v[2 + i]; tot += v[2 + i]; }); }
+  if (tot > 0) for (const a of ARCH) s[a] /= tot;
+  return s;
 }
-// Points de % gagnés par un plan selon la compo qui le joue (de l'ordre de ±6 au maximum)
-const AX_W: Record<string, number> = { tempo: 2, obj: 1.5, fight: 2, engage: 2 };
+function teamTempo(roles: string[]) { const s = [0, 0]; for (const id of roles) { const v = AFF[champ(id)] || [0, 0]; s[0] += v[0] / roles.length; s[1] += v[1] / roles.length; } return s; }
+// Plan de jeu de chaque roster (Mathieu, 14/12) : calculé à partir des 5 titulaires (type de compo principal façon ban-teemo).
+const ROSTER_PLAN: Record<string, any> = {};
+const ROSTER_LANE: Record<string, number> = { tfnx: 0, moon: 0, "2r2t": 0, bb: 0, ouat: 3, nt1: 0, nt2: 3, nt3: 2, nt4: 2, nt5: 3, basr: 3, ga: 2, lyon: 3, nt6: 0, ntpo: 0 }; // voie prioritaire : la voie la plus early du roster
+function autoPlan(roles: string[], laneAdv?: number[]) { // plan conseillé pour une compo
+  const T2 = teamTempo(roles), A = teamArch(roles);
+  return { tempo: T2[0] < -0.04 ? "early" : T2[0] > 0.04 ? "late" : "mid", obj: T2[1] < -0.04 ? "baron" : T2[1] > 0.04 ? "drakes" : "mix",
+    comp: ARCH.slice().sort((x, y) => A[y] / ARCH_BASE[y] - A[x] / ARCH_BASE[x])[0], /* le type le plus marqué par rapport à la moyenne */ lane: laneAdv ? [0, 2, 3].sort((x, y) => laneAdv[y] - laneAdv[x])[0] : 2 };
+}
+// Points de % gagnés par un plan selon la compo qui le joue
 function planFit(plan: any, roles: string[], laneAdv: number[]) {
-  const A = teamAff(roles); let pts = 0;
-  for (const k in AX) { const [i, neg, pos] = AX[k]; if (plan[k] === pos) pts += A[i] * AX_W[k]; if (plan[k] === neg) pts -= A[i] * AX_W[k]; }
+  const T2 = teamTempo(roles), A = teamArch(roles); let pts = 0;
+  if (plan.tempo === "early") pts -= T2[0] * 2; if (plan.tempo === "late") pts += T2[0] * 2;
+  if (plan.obj === "baron") pts -= T2[1] * 1.5; if (plan.obj === "drakes") pts += T2[1] * 1.5;
+  if (plan.comp !== "mix") pts += clamp((A[plan.comp] - ARCH_BASE[plan.comp]) * 15, -3, 4); // par rapport à la part moyenne de ce type
   pts += clamp((laneAdv[plan.lane] + (plan.lane === 3 ? laneAdv[4] : 0)) * 0.4, -1.5, 2);
   return pts;
 }
-// Plan contre plan, du point de vue de « a » (en points de %) ; on compte planVs(moi, lui) - planVs(lui, moi)
-function planVs(a: any, b: any, A: number[], adv: number[]) {
+// Plan contre plan (pour moi) : matrice ban-teemo, pondérée par la façon dont chaque équipe joue vraiment son type
+function planVs(me: any, op: any, myRoles: string[], opRoles: string[], adv: number[]) {
   let pts = 0;
-  if (a.engage === "engage" && b.engage === "poke") pts += A[3] > 0 ? 1.5 : 0.5; // l'engage rattrape le poke
-  if (a.fight === "split" && b.fight === "team") pts += b.engage === "engage" ? -1.5 : 1.5; // le split punit le teamfight… sauf s'il force les combats
-  if (a.lane === b.lane) pts += clamp((adv[a.lane] + (a.lane === 3 ? adv[4] : 0)) * 0.2, -0.75, 0.75); // même voie : le gagnant de la voie prend tout
+  if (me.comp !== "mix" && op.comp !== "mix") {
+    const fm = clamp(teamArch(myRoles)[me.comp] / ARCH_BASE[me.comp], 0.3, 1.5), fo = clamp(teamArch(opRoles)[op.comp] / ARCH_BASE[op.comp], 0.3, 1.5);
+    pts += (archVs(me.comp, op.comp) - 1) * 10 * (fm + fo) / 2; // ±2 points
+  }
+  if (me.lane === op.lane) pts += clamp((adv[me.lane] + (me.lane === 3 ? adv[4] : 0)) * 0.4, -1.5, 1.5); // même voie : le gagnant de la voie prend tout
   return pts;
 }
 // un pas de jeu : un événement automatique ou une décision
@@ -278,7 +290,7 @@ function buildScript(st: any) {
   const pl = st.plan, steps: string[] = [];
   if (pl.tempo === "early" || st.oplan?.tempo === "early" || Math.random() < 0.4) steps.push("D:invade");
   steps.push("fb", "D:dragon", "herald", "dragon", "tower");
-  if (pl.fight !== "team" || Math.random() < 0.5) steps.push("D:pick");
+  if (pl.comp !== "teamfight" || Math.random() < 0.5) steps.push("D:pick");
   steps.push("dragon", "fight", "D:baron", "end");
   return steps;
 }
@@ -298,7 +310,7 @@ function runGame(st: any) {
   const jit = (p: number[], d = 4) => [Math.round(p[0] + (rnd() - 0.5) * d), Math.round(p[1] + (rnd() - 0.5) * d)];
   const ids = (s: string, ros: number[]) => ros.map((x) => roles[s][x]);
   const tp = (pl: any, t: number) => (pl.tempo === "early" ? (t < 15 ? 0.06 : -0.04) : pl.tempo === "late" ? (t < 15 ? -0.04 : 0.06) : 0);
-  const tempoB = (t: number) => tp(st.plan, t) - tp(st.oplan, t);
+  const tempoB = (t: number) => tp(st.plan, t) - tp(st.oplan, t) + curveB(st.plan.comp, t) - curveB(st.oplan.comp, t);
   const who = (t: number, bonus = 0) => (rnd() < clamp(0.5 + (g.p - 0.5) * 0.9 + tempoB(t) + bonus, 0.1, 0.9) ? me : op);
   const shift = (s: string, v: number) => { g.p = clamp(g.p + (s === me ? v : -v) / 100, 0.05, 0.95); };
   const dragon = (t: number, s: string, text = "") => { gPush(st, { t, type: "dragon", side: s, x: 67, y: 70, actors: ids(s, [1, 3, 4]), text: text || `Dragon pour ${nm(s, 1)} et son équipe` }); };
@@ -328,7 +340,7 @@ function runGame(st: any) {
       gPush(st, { t, type: "tower", side: s, x: at[0], y: at[1], actors: ids(s, [l, l === 3 ? 4 : 1]), text: `Tour ${l === 0 ? "du top" : "du bot"} détruite par ${nm(s, l)}` }); shift(s, 0.5);
     } else if (step === "fight") {
       gHidden(st, 0);
-      const t = Math.max(g.t + 1, ri(20, 22)), s = who(t, (st.plan.fight === "team" ? 0.04 : 0) - (st.oplan.fight === "team" ? 0.04 : 0)), o = s === "B" ? "R" : "B", n = ri(2, 4);
+      const t = Math.max(g.t + 1, ri(20, 22)), s = who(t, (st.plan.comp === "teamfight" ? 0.04 : 0) - (st.oplan.comp === "teamfight" ? 0.04 : 0)), o = s === "B" ? "R" : "B", n = ri(2, 4);
       const dead = [0, 1, 2, 3, 4].sort(() => rnd() - 0.5).slice(0, n);
       gPush(st, { t, type: "kill", side: s, x: 58, y: 44, actors: ids(s, [2, 3]), victims: ids(o, dead), text: `Teamfight à la rivière gagné par l'équipe ${de(nm(s, 2))} (${n} kills)` }); shift(s, 1.5);
     } else if (step === "end") return endGame(st);
@@ -346,21 +358,21 @@ function makeDecision(st: any, kind: string) {
     { id: "gank", label: `Ganker ${LANE_NAME[pl.lane]}`, hint: "Selon ta voie prioritaire", s: S(0.5 + c.adv[pl.lane] * 0.04 + (pl.tempo === "early" ? 0.05 : 0)), a: 3 },
     { id: "farm", label: "Farmer tranquillement", hint: "Sûr", s: pl.tempo === "late" ? 0.85 : 0.5, a: pl.tempo === "late" ? 1 : 0 }] };
   if (kind === "dragon") d = { t: Math.max(6, g.t + 1), title: "Premier dragon", text: `Le dragon apparaît. ${say(c.adv[3] + c.adv[4], "Ta botlane a pris le dessus.", "Ta botlane est en difficulté.", "Les botlanes sont à égalité.")}`, options: [
-    { id: "contest", label: "Contester le dragon", hint: "Risqué", s: S(0.5 + (c.adv[3] + c.adv[4]) * 0.03 + lead * 0.8 + (pl.obj === "drakes" ? 0.1 : pl.obj === "baron" ? -0.05 : 0) - (ol.obj === "drakes" ? 0.08 : 0) + (pl.fight === "team" ? 0.03 : 0)), a: 4 },
+    { id: "contest", label: "Contester le dragon", hint: "Risqué", s: S(0.5 + (c.adv[3] + c.adv[4]) * 0.03 + lead * 0.8 + (pl.obj === "drakes" ? 0.1 : pl.obj === "baron" ? -0.05 : 0) - (ol.obj === "drakes" ? 0.08 : 0) + (pl.comp === "teamfight" || pl.comp === "engage" ? 0.03 : 0)), a: 4 },
     { id: "trade", label: "Échanger : pression en haut de la carte", hint: "Moyen", s: S(0.55 + c.adv[0] * 0.04 + lead * 0.6 + (pl.obj === "baron" ? 0.1 : 0) - (ol.obj === "baron" ? 0.06 : 0)), a: 2 },
     { id: "give", label: "Laisser le dragon", hint: "Sûr", s: 1, a: -0.5 }] };
   if (kind === "pick") d = { t: Math.max(15, g.t + 1), title: "Opportunité", text: `${nm(op, 0)} est seul en side lane, loin de son équipe.`, options: [
-    { id: "collapse", label: "Engager à plusieurs", hint: "Risqué", s: S(0.55 + c.ctrl * 0.02 + (pl.engage === "engage" ? 0.08 : 0) + (ol.fight === "split" ? 0.05 : 0) - (ol.engage === "engage" ? 0.05 : 0) + lead * 0.6), a: 3 },
-    { id: "split", label: "Pousser une autre voie", hint: "Moyen", s: S(0.5 + c.mob * 0.02 + (pl.fight === "split" ? 0.1 : 0) - (ol.fight === "split" ? 0.06 : 0) + c.adv[0] * 0.02), a: 2 },
+    { id: "collapse", label: "Engager à plusieurs", hint: "Risqué", s: S(0.55 + c.ctrl * 0.02 + (pl.comp === "pick" ? 0.1 : pl.comp === "engage" ? 0.05 : 0) + (ol.comp === "split" ? 0.05 : 0) - (ol.comp === "protect" ? 0.05 : 0) + lead * 0.6), a: 3 },
+    { id: "split", label: "Pousser une autre voie", hint: "Moyen", s: S(0.5 + c.mob * 0.02 + (pl.comp === "split" ? 0.1 : 0) - (ol.comp === "split" ? 0.06 : 0) - (ol.comp === "pick" ? 0.04 : 0) + c.adv[0] * 0.02), a: 2 },
     { id: "group", label: "Rester groupés", hint: "Sûr", s: 1, a: 0 }] };
   if (kind === "baron") d = { t: Math.max(24, g.t + 2), title: "Baron Nashor", text: `Le Baron est disponible. ${lead > 0.08 ? "Ton équipe a l'avantage." : lead < -0.08 ? "L'adversaire a l'avantage." : "La partie est serrée."}`, options: [
     { id: "baron", label: "Faire le Baron", hint: "Risqué", s: S(0.5 + lead * 1.0 + (pl.obj === "baron" ? 0.1 : 0) - (ol.obj === "baron" ? 0.08 : 0) + c.adv[1] * 0.02), a: 5 },
-    { id: "zone", label: pl.engage === "poke" ? "Poker et contrôler la zone" : "Attendre l'adversaire et engager", hint: "Moyen", s: S(0.5 + lead * 0.6 + (pl.engage === "poke" ? c.dmg * 0.02 + 0.06 : c.ctrl * 0.02 + (pl.engage === "engage" ? 0.06 : 0))), a: 3 },
-    { id: "split", label: "Split push pendant que l'adversaire fait le Baron", hint: "Risqué", s: S(0.45 + c.mob * 0.02 + (pl.fight === "split" ? 0.1 : 0) + c.adv[0] * 0.02), a: 3 }] };
+    { id: "zone", label: pl.comp === "teamfight" || pl.comp === "protect" ? "Poker et contrôler la zone" : "Attendre l'adversaire et engager", hint: "Moyen", s: S(0.5 + lead * 0.6 + (pl.comp === "teamfight" || pl.comp === "protect" ? c.dmg * 0.02 + 0.06 : c.ctrl * 0.02 + (pl.comp === "engage" || pl.comp === "pick" ? 0.06 : 0))), a: 3 },
+    { id: "split", label: "Split push pendant que l'adversaire fait le Baron", hint: "Risqué", s: S(0.45 + c.mob * 0.02 + (pl.comp === "split" ? 0.1 : 0) + c.adv[0] * 0.02), a: 3 }] };
   if (kind === "final") d = { t: g.t + 2, title: "Dernier combat", text: "La partie est très serrée : tout se joue sur ce combat devant la base.", options: [
-    { id: "engage", label: "Engager le combat", hint: "Selon ton contrôle", s: S(0.5 + c.ctrl * 0.02 + (pl.engage === "engage" ? 0.08 : 0) + (ol.engage === "poke" ? 0.06 : 0)), a: 5 },
-    { id: "defend", label: "Défendre la base et poker", hint: "Selon tes dégâts", s: S(0.5 + c.dmg * 0.02 + (pl.engage === "poke" ? 0.08 : 0) + (ol.engage === "engage" ? 0.06 : 0) + (pl.tempo === "late" ? 0.05 : 0)), a: 4 },
-    { id: "backdoor", label: "Tenter un backdoor", hint: "Très risqué", s: S(0.3 + c.mob * 0.03 + (pl.fight === "split" ? 0.1 : 0) + (ol.fight === "team" ? 0.06 : 0)), a: 7 }] };
+    { id: "engage", label: "Engager le combat", hint: "Selon ton contrôle", s: S(0.5 + c.ctrl * 0.02 + (pl.comp === "engage" ? 0.08 : 0) + (archVs("engage", ol.comp) - 1) * 0.3), a: 5 },
+    { id: "defend", label: "Défendre la base et poker", hint: "Selon tes dégâts", s: S(0.5 + c.dmg * 0.02 + (pl.comp === "protect" || pl.comp === "teamfight" ? 0.08 : 0) + (archVs("protect", ol.comp) - 1) * 0.3 + (pl.tempo === "late" ? 0.05 : 0)), a: 4 },
+    { id: "backdoor", label: "Tenter un backdoor", hint: "Très risqué", s: S(0.3 + c.mob * 0.03 + (pl.comp === "split" ? 0.1 : 0) + (archVs("split", ol.comp) - 1) * 0.3), a: 7 }] };
   d.kind = kind; d.def = d.options.length - 1;
   return d;
 }
@@ -451,9 +463,9 @@ function finish(st: any) { // fin de la draft : on lance la partie
   const pP = st.blue === "p" ? pBlue : 1 - pBlue;
   st.plan = cleanPlan(st.plan);
   const ctx = gameCtx(st, r), oppAdv = ctx.adv.map((x: number) => -x);
-  if (!st.oplan) st.oplan = cleanPlan(autoPlan(st.b.roles, oppAdv));
+  if (!st.oplan) st.oplan = cleanPlan(autoPlan(st.b.roles, oppAdv)); else st.oplan = cleanPlan(st.oplan);
   const myPts = planFit(st.plan, st.p.roles, ctx.adv), opPts = planFit(st.oplan, st.b.roles, oppAdv);
-  const vs = planVs(st.plan, st.oplan, teamAff(st.p.roles), ctx.adv) - planVs(st.oplan, st.plan, teamAff(st.b.roles), oppAdv);
+  const vs = planVs(st.plan, st.oplan, st.p.roles, st.b.roles, ctx.adv);
   const fit = { pts: clamp(myPts - opPts + vs, -8, 8), notes: [] as [number, string][], my: myPts, op: opPts, vs };
   const sm = summary(st, r, st.blue === "p" ? 1 : -1, pP, st.blue === "p" ? eb : er, st.blue === "p" ? er : eb);
   st.phase = "game";

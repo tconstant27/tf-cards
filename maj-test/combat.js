@@ -10,23 +10,26 @@
     ["tempo", "Tempo", [["early", "Early agressif"], ["mid", "Équilibré"], ["late", "Scaling"]], "Early : plus fort avant 15 min, moins après. Scaling : l'inverse."],
     ["lane", "Voie prioritaire", [[0, "Top"], [2, "Mid"], [3, "Bot"]], "Là où joue ton jungler. Choisis une voie qui gagne son face-à-face."],
     ["obj", "Objectifs", [["drakes", "Dragons"], ["mix", "Équilibré"], ["baron", "Héraut et Baron"]], "Donne un bonus sur les objectifs choisis."],
-    ["fight", "Style de jeu", [["team", "Teamfight"], ["mix", "Équilibré"], ["split", "Split push"]], "Teamfight : pour les compos à contrôle. Split : pour les compos mobiles."],
-    ["engage", "Approche", [["engage", "Engage"], ["mix", "Équilibré"], ["poke", "Poke"]], "Engage : pour les compos à contrôle. Poke : pour les compos à dégâts."],
+    ["comp", "Type de compo", [["engage", "Engage"], ["pick", "Catch"], ["teamfight", "Teamfight"], ["protect", "Protect"], ["split", "Split push"], ["mix", "Équilibré"]], "Engage bat Teamfight et Split · Catch bat Engage et Split · Teamfight bat Catch et Protect · Protect bat Engage et Catch · Split bat Teamfight et Protect."],
   ];
-  const PLAN_DEF = { tempo: "mid", lane: 2, obj: "mix", fight: "mix", engage: "mix" };
+  const PLAN_DEF = { tempo: "mid", lane: 2, obj: "mix", comp: "mix" };
   // affinité des champions avec les plans (plan-data.json : [tempo, objectifs, style, approche], de -1 à +1)
   let AFF = null, CK = null;
-  Promise.all(["combat-cards.json", "plan-data.json"].map(f => fetch(f + "?v=8").then(r => r.json()))).then(([c, a]) => { CK = c; AFF = a; }).catch(() => {});
-  const AXI = { tempo: [0, "early", "late"], obj: [1, "baron", "drakes"], fight: [2, "team", "split"], engage: [3, "poke", "engage"] };
-  function deckRec(ids) { // option conseillée sur chaque axe pour ces cartes
+  Promise.all(["combat-cards.json", "plan-data.json"].map(f => fetch(f + "?v=9").then(r => r.json()))).then(([c, a]) => { CK = c; AFF = a; }).catch(() => {});
+  // types de compo de ban-teemo (AGPL-3.0) : [tempo, objectifs, engage, split, teamfight, protect, pick]
+  const ARCH = ["engage", "split", "teamfight", "protect", "pick"];
+  function deckRec(ids) { // option conseillée pour ces cartes
     if (!AFF || !CK) return {};
-    const s = [0, 0, 0, 0]; let n = 0;
-    for (const id of ids) { const a = CK[id] && AFF[CK[id][0]]; if (!a) continue; n++; for (let i = 0; i < 4; i++) s[i] += a[i]; }
+    const s = [0, 0, 0, 0, 0, 0, 0]; let n = 0;
+    for (const id of ids) { const a = CK[id] && AFF[CK[id][0]]; if (!a) continue; n++; for (let i = 0; i < 7; i++) s[i] += a[i]; }
     if (!n) return {};
-    const o = {}; for (const k in AXI) { const [i, neg, pos] = AXI[k], v = s[i] / n; o[k] = v < -0.05 ? neg : v > 0.05 ? pos : "mix"; }
-    return o;
+    const base = [0, 0, 0, 0, 0]; for (const k in AFF) for (let i = 0; i < 5; i++) base[i] += AFF[k][2 + i];
+    const bt = base.reduce((x, y) => x + y, 0), st = s.slice(2).reduce((x, y) => x + y, 0) || 1;
+    const comp = ARCH.map((a, i) => [a, (s[2 + i] / st) / (base[i] / bt)]).sort((x, y) => y[1] - x[1])[0][0];
+    const t = s[0] / n, o = s[1] / n;
+    return { tempo: t < -0.05 ? "early" : t > 0.05 ? "late" : "mid", obj: o < -0.05 ? "baron" : o > 0.05 ? "drakes" : "mix", comp };
   }
-  const planTxt = p => PLAN.map(([k, , opts]) => (opts.find(o => o[0] === p[k]) || opts[1])[1]).filter((x, i) => i === 1 || x !== "Équilibré").join(" · ");
+  const planTxt = p => PLAN.map(([k, , opts]) => (opts.find(o => o[0] === p[k]) || opts.find(o => o[0] === "mix" || o[0] === "mid") || opts[1])[1]).filter((x, i) => i === 1 || x !== "Équilibré").join(" · ");
 
   const css = `
   .dec{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0d0c0bb8;backdrop-filter:blur(2px);z-index:5;padding:10px}.dec.on{display:flex}
@@ -39,7 +42,7 @@
   .seg button{position:relative}.seg button.rec{box-shadow:inset 0 0 0 1.5px #fbb03b}.seg button i{display:block;font:700 9px "Saira Condensed",Inter;letter-spacing:1px;text-transform:uppercase;color:#de8e14;font-style:normal;margin-top:1px}.seg button.on i{color:#3a2200}
   .plan{background:var(--panel);border-radius:14px;padding:10px 12px}.prow{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid #ffffff10}.prow:last-of-type{border-bottom:0}
   .prow .pl b{font:700 15px "Saira Condensed","Saira Condensed",Rajdhani,Inter;display:block}.prow .pl small{color:var(--mut);font-size:11.5px}
-  .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#121110;border-radius:999px;padding:3px}.seg button{border:0;border-radius:999px;padding:7px 4px;background:none;color:#b5b0a8;font:600 12.5px Inter;cursor:pointer}
+  .seg{display:grid;grid-template-columns:repeat(3,1fr);row-gap:2px;border-radius:18px!important;gap:4px;background:#121110;border-radius:999px;padding:3px}.seg button{border:0;border-radius:999px;padding:7px 4px;background:none;color:#b5b0a8;font:600 12.5px Inter;cursor:pointer}
   .seg button.on{background:linear-gradient(180deg,#fcce85,#fbb03b);color:#3a2200}
   .decl{text-align:left;max-width:460px;margin:6px auto;padding:0;list-style:none}.decl li{padding:5px 0;border-bottom:1px solid #ffffff10;font-size:14px}.cres .decl li::before{content:none}.decl li{border-left:3px solid #6b665f;padding-left:9px!important;margin-bottom:4px}.decl li.pl{border-left-color:#4cd07d}.decl li.mn{border-left-color:#ff6b6b}.decl li small{display:block;color:var(--mut);font-size:11px;letter-spacing:1px;text-transform:uppercase}
   #v-combat .cmode{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
@@ -209,7 +212,7 @@
     const rec = deckRec([...deckSel]);
     $("#cbt .in").innerHTML = `
       <div class="dhead"><div class="ctop"><h2 class="disp">Mon deck · ${deckSel.size}/20</h2><button class="x" id="dClose">Fermer</button></div>
-      <div class="cbar" style="margin:6px 0">${ROLES.map((r, i) => `${r} <b style="color:${cnt(i) >= 2 ? "#4cd07d" : "#ff8a8a"}">${cnt(i)}</b>`).join(" · ")} · Remplaçants <b>${[...deckSel].filter(id => roleIdx(id) < 0).length}</b></div>
+      <div class="cbar" style="margin:6px 0">${ROLES.map((r, i) => `${r} <b style="color:${cnt(i) >= 2 ? "#4cd07d" : "#ff8a8a"}">${cnt(i)}</b>`).join(" · ")}</div>
       <button class="btn" id="dSave" ${ok ? "" : "disabled style='opacity:.5'"}>Enregistrer</button></div>
       <p class="note" style="color:var(--mut);font-size:13px">15 à 20 cartes LoL, au moins 2 par poste. Un champion ne peut être joué qu'une fois par draft : attention aux doublons (Volibear, Pyke, Nidalee…).</p>
       <div class="sect">Plan de jeu</div>
