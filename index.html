@@ -949,8 +949,6 @@ body{padding-bottom:88px!important}
   </section>
   <section class="view" id="v-friends">
     <div class="vtitle"><h2>Communauté</h2></div>
-    <div class="sect">Top 3 des collectionneurs</div>
-    <div id="top3" class="top3"><p class="note">Chargement…</p></div>
     <div class="ctiles">
       <button class="ctile" id="lbBtn" type="button"><span class="hi"><svg viewBox="0 0 24 24"><path d="M8 21V11M12 21V5M16 21v-7M4 21h16"/></svg></span>Classement</button>
       <button class="ctile" id="hubBtn" type="button"><span class="hi"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg></span>Échanges<span id="tradeBadge" class="navb" style="display:none"></span></button>
@@ -959,6 +957,8 @@ body{padding-bottom:88px!important}
     <form id="addForm" class="panel" style="margin-top:0"><h3 class="disp">Ajouter un ami</h3>
       <div class="addrow"><input id="addInput" placeholder="Pseudo" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="16"><button class="btn" type="submit">Ajouter</button></div><div id="sugg" class="sugg"></div></form>
     <div id="friendList"></div>
+    <div class="sect">Top 3 des collectionneurs</div>
+    <div id="top3" class="top3"><p class="note">Chargement…</p></div>
   </section>
   <section class="view" id="v-prof">
     <div class="vtitle"><button class="vback" data-back="last" aria-label="Retour"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2>Profil</h2></div>
@@ -1173,19 +1173,26 @@ const INTRO=[["","Beaucoup de choses ont changé, et ça ne va pas plaire à tou
  ["Échanges","On nerf ça, c'était trop op."],
  ["Pioche miracle","Un nouveau moyen d'acquérir des cartes (#plagiatpokémon)"],
  ["Mode combat","Crée ton deck, définis ton plan de jeu, affronte des rosters mythiques..."],
- ["","Mais aussi d'autres joueurs !"]];
+ ["","Mais aussi d'autres joueurs !"],
+ ["","Un nouveau paquet..."],
+ ["","Mais pas tout de suite"],
+ ["Nouvelle collection","Lancée le 18/12 à 21h, pendant l'anniversaire de la structure."],
+ ["","Envoie ton dessin à toto sur Discord pour avoir la chance d'être dans la prochaine collection."]];
 function showIntro(){
-  const k="tf_intro_maj1_"+ME;try{if(localStorage.getItem(k))return}catch(e){}
+  // on retient combien de bulles le joueur a déjà vues : les nouvelles s'affichent seules (les 8 premières datent du lancement)
+  const k="tf_intro_n_"+ME;let seen=0;try{seen=+(localStorage.getItem(k)||(localStorage.getItem("tf_intro_maj1_"+ME)?8:0))}catch(e){}
+  if(seen>=INTRO.length)return;
   const el=document.createElement("div");el.id="intro";
-  el.innerHTML=`<div class="dots">${INTRO.map(()=>"<i></i>").join("")}</div>`;document.body.appendChild(el);
+  const LIST=INTRO.slice(seen);
+  el.innerHTML=`<div class="dots">${LIST.map(()=>"<i></i>").join("")}</div>`;document.body.appendChild(el);
   requestAnimationFrame(()=>el.classList.add("on"));
   let i=-1,cur=null,lock=false;
-  const end=()=>{try{localStorage.setItem(k,"1")}catch(e){}el.classList.remove("on");setTimeout(()=>el.remove(),400)};
+  const end=()=>{try{localStorage.setItem(k,String(INTRO.length))}catch(e){}el.classList.remove("on");setTimeout(()=>el.remove(),400)};
   const next=()=>{if(lock)return;lock=true;setTimeout(()=>lock=false,450);
     if(cur){const o=cur;o.classList.add("out");setTimeout(()=>o.remove(),350)}
-    i++;if(i>=INTRO.length)return end();
-    const [t,x]=INTRO[i],b=document.createElement("div");b.className="bub";
-    b.innerHTML=(t?`<b>${t}</b>`:"")+esc(x)+(i===INTRO.length-1?`<div class="go"><button class="btn">C'est parti</button></div>`:"");
+    i++;if(i>=LIST.length)return end();
+    const [t,x]=LIST[i],b=document.createElement("div");b.className="bub";
+    b.innerHTML=(t?`<b>${t}</b>`:"")+esc(x)+(i===LIST.length-1?`<div class="go"><button class="btn">C'est parti</button></div>`:"");
     el.appendChild(b);cur=b;el.querySelectorAll(".dots i").forEach((d,j)=>d.classList.toggle("on",j===i))};
   el.addEventListener("click",next);next();
 }
