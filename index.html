@@ -875,6 +875,7 @@ body{padding-bottom:88px!important}
 .packthumb.p2 .face.fr>i{background-image:url(img/pack2-front.jpg?v=1)!important}
 .p2soon{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 0 14px}
 .p2soon b{font:800 28px var(--tf);letter-spacing:1px;color:#262626}
+.p2soon .btn{margin-top:12px}
 .p2soon span{font:700 22px var(--tf);letter-spacing:1px;color:#de8e14;font-variant-numeric:tabular-nums}
 details.drop{margin:12px 0;border-radius:18px;background:var(--panel,#fff);box-shadow:var(--e1,0 4px 14px #784a0714);overflow:hidden}
 details.drop>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;padding:16px 18px;font:800 20px var(--tf,"Saira Condensed");text-transform:uppercase;letter-spacing:.5px;color:#262626}
@@ -912,7 +913,7 @@ details.drop>div{padding:0 14px 14px}
   <section class="view on" id="v-shop">
     <div class="showcase">
       <div class="pkpick" id="pkPick"><div class="packthumb sel" data-pk="1" role="button" tabindex="0"><div class="bigpack mini"><div class="face fr"><i class="pm"></i><i class="pt"></i><i class="pb"></i></div><div class="cap"></div><div class="crimp"></div></div></div><div class="packthumb p2" data-pk="2" role="button" tabindex="0"><div class="bigpack mini"><div class="face fr"><i class="pm"></i><i class="pt"></i><i class="pb"></i></div><div class="cap"></div><div class="crimp"></div></div></div></div>
-      <div class="p2soon" id="p2soon" style="display:none"><b>18/12 · 21h</b><span id="p2count"></span></div>
+      <div class="p2soon" id="p2soon" style="display:none"><b>18/12 · 21h</b><span id="p2count"></span><button class="btn alt" id="ideaBtn" type="button">Proposer une idée de carte</button></div>
       <div class="pstock"><span class="pk" id="stockBar"></span><b id="stockMax">MAX</b></div>
       <span class="timer" id="hourlyTimer"></span>
       <div id="freeClosed" class="shopclosed" style="display:none"><b>Pénurie de paquets</b><span>Rendez-vous le 14 décembre.</span></div>
@@ -1269,8 +1270,9 @@ $("#achList").addEventListener("click",async e=>{
 /* ---------- SHOP ---------- */
 let refilling=false;
 let PK=1;const P2_AT=Date.parse("2026-12-18T21:00:00+01:00");
-$("#pkPick").addEventListener("click",e=>{const t=e.target.closest("[data-pk]");if(!t)return;PK=+t.dataset.pk;document.querySelectorAll("#pkPick [data-pk]").forEach(x=>x.classList.toggle("sel",x===t));renderShop();if(PK===2)ideaBubble()});
-// Mathieu (14/12) : en touchant le paquet « you're next. », une bulle propose de soumettre une idée de carte
+$("#pkPick").addEventListener("click",e=>{const t=e.target.closest("[data-pk]");if(!t)return;PK=+t.dataset.pk;document.querySelectorAll("#pkPick [data-pk]").forEach(x=>x.classList.toggle("sel",x===t));renderShop()});
+// Mathieu (14/12) : sous le paquet « you're next. », un bouton ouvre une bulle pour proposer une idée de carte
+$("#ideaBtn").onclick=()=>ideaBubble();
 function ideaBubble(){
   if(document.getElementById("intro"))return;
   const el=document.createElement("div");el.id="intro";
