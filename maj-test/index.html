@@ -871,6 +871,7 @@ body{padding-bottom:88px!important}
 .pkpick{display:flex;justify-content:center;align-items:flex-end;gap:16px;margin:4px 0 44px}
 #v-shop .pkpick .packthumb{margin:0;width:min(150px,40vw);cursor:pointer;transition:width .35s,opacity .35s}
 #v-shop .pkpick .packthumb:not(.sel){width:min(100px,26vw);opacity:.5;animation:none}
+.packthumb.p2 .cap,.packthumb.p2 .crimp{background:repeating-linear-gradient(90deg,#2b2b2b 0 3px,#080808 3px 5px,#3d3d3d 5px 7px)!important}
 .packthumb.p2 .face.fr>i{background-image:url(../img/pack2-front.jpg?v=1)!important}
 .p2soon{display:flex;flex-direction:column;align-items:center;gap:2px;margin:0 0 14px}
 .p2soon b{font:800 28px var(--tf);letter-spacing:1px;color:#262626}
@@ -1213,9 +1214,10 @@ function renderShop(){
   $("#stockBar").innerHTML=Array.from({length:MAXSTOCK},(_,i)=>`<i class="${i<S.stock?"f":""}">${PK_IC}</i>`).join("");
   $("#stockMax").style.visibility=S.stock>=MAXSTOCK?"":"hidden";
   renderWonderTile();
-  $("#openHourly").disabled=FREE_CLOSED||S.stock<1||busy;
-  const fc=$("#freeClosed");if(fc)fc.style.display=FREE_CLOSED&&!p2?"":"none";
-  if(FREE_CLOSED)$("#hourlyTimer").textContent="";
+  const FC=FREE_CLOSED&&(S.pseudo||"").toLowerCase()!=="toto"; // compte de test : paquets ouverts avant le lancement
+  $("#openHourly").disabled=FC||S.stock<1||busy;
+  const fc=$("#freeClosed");if(fc)fc.style.display=FC&&!p2?"":"none";
+  if(FC)$("#hourlyTimer").textContent="";
   else if(S.stock>=MAXSTOCK)$("#hourlyTimer").textContent="";
   else{
     const left=Date.parse(S.tick)+(S.next||H)-now();
