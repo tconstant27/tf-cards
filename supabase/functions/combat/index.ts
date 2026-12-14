@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "16";
+const VERSION = "17";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -214,29 +214,49 @@ function startDraft(st: any) {
 function advance(st: any, extra = 0) {
   let guard = 0;
   while (st.phase === "draft" && guard++ < 200) {
-    if (st.step >= st.seq.length) { st.phase = "roles"; st.b.roles = autoRoles(st.b.picks); st.deadline = Date.now() + 60000; break; }
+    if (st.step >= st.seq.length) { st.phase = "roles"; if (!st.pvp) st.b.roles = autoRoles(st.b.picks); st.deadline = Date.now() + 60000; break; }
     const s = st.seq[st.step], who = whoOf(st, s.s);
     if (s.t === "pick" && !playable(st, who).length && !(who === "b" && st.daily)) { rescue(st, who); continue; }
-    if (who === "p") { st.deadline = Date.now() + TURN_MS + extra; break; }
+    if (who === "p" || (st.pvp && who === "b")) { st.deadline = Date.now() + TURN_MS + extra; break; }
     if (s.t === "ban") doBan(st, "b", botBan(st));
     else { const c = botPick(st); if (c) doPick(st, "b", c[0], c[1]); else rescue(st, "b"); }
   }
 }
 function setRoles(st: any, roles: string[]) {
   st.p.roles = roles; st.log.push({ who: "p", t: "roles" });
+  if (st.pvp && !st.b.roles) return; // en ligne : on attend le placement de l'adversaire
   finish(st);
 }
 function timeoutCheck(st: any) {
   if (Date.now() <= st.deadline) return;
-  if (st.phase === "side") { st.blue = "p"; st.log.push({ who: "p", t: "side", blue: true, timeout: true }); return startDraft(st); }
-  if (st.phase === "roles") return setRoles(st, autoRoles(st.p.picks));
+  if (st.phase === "side") { const w = st.sideWho || "p"; st.blue = w; st.log.push({ who: w, t: "side", blue: true, timeout: true }); return startDraft(st); }
+  if (st.phase === "roles") {
+    if (st.pvp) { if (!st.p.roles) st.p.roles = autoRoles(st.p.picks); if (!st.b.roles) st.b.roles = autoRoles(st.b.picks); return finish(st); }
+    return setRoles(st, autoRoles(st.p.picks));
+  }
   if (st.phase === "game") { if (st.game?.pending) decide(st, st.game.pending.options[st.game.pending.def].id); return; }
   if (st.phase !== "draft") return;
-  const s = st.seq[st.step]; if (whoOf(st, s.s) !== "p") return;
-  if (s.t === "ban") { const pool = lolCards().filter((id) => !taken(st, champ(id))); doBan(st, "p", pool[Math.floor(Math.random() * pool.length)]); }
-  else { const o = playable(st, "p"); doPick(st, "p", o[Math.floor(Math.random() * o.length)]); }
+  const s = st.seq[st.step], w = whoOf(st, s.s); if (w !== "p" && !st.pvp) return; // en ligne : le temps de chacun des deux joueurs
+  if (s.t === "ban") { const pool = lolCards().filter((id) => !taken(st, champ(id))); doBan(st, w, pool[Math.floor(Math.random() * pool.length)]); }
+  else { const o = playable(st, w); doPick(st, w, o[Math.floor(Math.random() * o.length)]); }
   st.log[st.log.length - 1].timeout = true;
   advance(st);
+}
+// En ligne (Mathieu, 14/12) : la partie est enregistrée du point de vue du joueur qui a invité (p).
+// Pour l'invité, on retourne l'état (p <-> b) : tout le reste du code joue alors pour lui comme « p ».
+function swapSt(st: any) {
+  const o: any = { ...st, p: st.b, b: st.p, plan: st.oplan, oplan: st.plan, opp: st.oppB, oppB: st.opp };
+  if (st.blue) o.blue = st.blue === "p" ? "b" : "p";
+  if (st.sideWho) o.sideWho = st.sideWho === "p" ? "b" : "p";
+  o.bans = { p: st.bans.b, b: st.bans.p };
+  o.log = st.log.map((l: any) => ({ ...l, who: l.who === "p" ? "b" : l.who === "b" ? "p" : l.who }));
+  const mine = { passive: st.passive, special: st.special, plv: st.plv, pleft: st.pleft, diceWin: st.diceWin, boostN: st.boostN };
+  Object.assign(o, st.bp || { passive: null, special: null, plv: 0, pleft: 0, diceWin: false, boostN: 0 }); o.bp = mine;
+  o.diceSeen = st.diceSeenB; o.diceSeenB = st.diceSeen;
+  o.dice = (st.dice || []).map((d: number[]) => [d[1], d[0]]);
+  if (st.game) { const g = st.game; o.game = { ...g, p: 1 - g.p, p0: 1 - g.p0, ctx: { ...g.ctx, me: g.ctx.me === "B" ? "R" : "B" }, sum: g.sumB || g.sum, sumB: g.sum }; }
+  if (st.result) { const r = st.result; o.result = { ...r, win: !r.win, pP: 1 - (r.pP || 0), summary: r.summaryB || r.summary, summaryB: r.summary }; }
+  return o;
 }
 
 
@@ -357,7 +377,7 @@ function runGame(st: any) {
   const g = st.game, roles = gNames(st), me = g.ctx.me, op = me === "B" ? "R" : "B", rnd = Math.random;
   const ri = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
   const nm = (s: string, ro: number) => tagName(s, roles[s][ro]);
-  const eq = (s: string) => (s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (s === me ? "Ton équipe" : "L'équipe adverse");
+  const eq = (s: string) => (st.pvp ? `{e:${s}}` : s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (st.pvp ? `{E:${s}}` : s === me ? "Ton équipe" : "L'équipe adverse");
   const de = (n: string) => (/^[AEIOUYÉÈ]/i.test(n) ? "d'" : "de ") + n;
   const jit = (p: number[], d = 4) => [Math.round(p[0] + (rnd() - 0.5) * d), Math.round(p[1] + (rnd() - 0.5) * d)];
   const ids = (s: string, ros: number[]) => ros.map((x) => roles[s][x]);
@@ -402,7 +422,7 @@ function runGame(st: any) {
 function makeDecision(st: any, kind: string) {
   const g = st.game, c = g.ctx, pl = st.plan, ol = st.oplan, lead = g.p - 0.5, roles = gNames(st), me = c.me, op = me === "B" ? "R" : "B";
   const nm = (s: string, ro: number) => tagName(s, roles[s][ro]);
-  const eq = (s: string) => (s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (s === me ? "Ton équipe" : "L'équipe adverse");
+  const eq = (s: string) => (st.pvp ? `{e:${s}}` : s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (st.pvp ? `{E:${s}}` : s === me ? "Ton équipe" : "L'équipe adverse");
   const S = (x: number) => clamp(x, 0.12, 0.88);
   const say = (v: number, good: string, bad: string, mid = "") => (v > 1 ? good : v < -1 ? bad : mid);
   let d: any;
@@ -433,7 +453,7 @@ function decide(st: any, optId: string) {
   const g = st.game, d = g.pending, o = d.options.find((x: any) => x.id === optId) || d.options[d.def];
   const roles = gNames(st), me = g.ctx.me, op = me === "B" ? "R" : "B", rnd = Math.random;
   const nm = (s: string, ro: number) => tagName(s, roles[s][ro]);
-  const eq = (s: string) => (s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (s === me ? "Ton équipe" : "L'équipe adverse");
+  const eq = (s: string) => (st.pvp ? `{e:${s}}` : s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (st.pvp ? `{E:${s}}` : s === me ? "Ton équipe" : "L'équipe adverse");
   const ids = (s: string, ros: number[]) => ros.map((x) => roles[s][x]);
   const de = (n: string) => (/^[AEIOUYÉÈ]/i.test(n) ? "d'" : "de ") + n;
   const ok = rnd() < o.s, t = d.t;
@@ -478,7 +498,7 @@ function endGame(st: any) {
   const g = st.game, roles = gNames(st), me = g.ctx.me, op = me === "B" ? "R" : "B", rnd = Math.random;
   const ri = (a: number, b: number) => a + Math.floor(rnd() * (b - a + 1));
   const nm = (s: string, ro: number) => tagName(s, roles[s][ro]);
-  const eq = (s: string) => (s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (s === me ? "Ton équipe" : "L'équipe adverse");
+  const eq = (s: string) => (st.pvp ? `{e:${s}}` : s === me ? "ton équipe" : "l'équipe adverse"), Eq = (s: string) => (st.pvp ? `{E:${s}}` : s === me ? "Ton équipe" : "L'équipe adverse");
   const ids = (s: string, ros: number[]) => ros.map((x) => roles[s][x]);
   const de = (n: string) => (/^[AEIOUYÉÈ]/i.test(n) ? "d'" : "de ") + n;
   const win = rnd() < g.p, W = win ? me : op, L = win ? op : me;
@@ -498,6 +518,7 @@ function endGame(st: any) {
   for (const [v, txt] of g.fit.notes) (v > 0 ? plus : minus).push([v, txt]);
   st.result = { win, pP: g.p, sim: { len: t + 3, events: g.ev, blue: roles.B, red: roles.R, blueWin: W === "B" }, decisions: g.hist,
     summary: { head: sm.head, plus: plus.sort((a: any, b: any) => b[0] - a[0]).slice(0, 3).map((x: any) => x[1]), minus: minus.sort((a: any, b: any) => a[0] - b[0]).slice(0, 3).map((x: any) => x[1]) } };
+  if (g.sumB) { const sb = g.sumB; st.result.summaryB = { head: sb.head, plus: [...sb.plusRaw].sort((a: any, b: any) => b[0] - a[0]).slice(0, 3).map((x: any) => x[1]), minus: [...sb.minusRaw].sort((a: any, b: any) => a[0] - b[0]).slice(0, 3).map((x: any) => x[1]) }; }
 }
 
 // ---------- résultat ----------
@@ -524,13 +545,18 @@ function finish(st: any) { // fin de la draft : on lance la partie
   const fit = { pts: clamp(myPts - opPts + vs, -8, 8), notes: [] as [number, string][], my: myPts, op: opPts, vs };
   const sm = summary(st, r, st.blue === "p" ? 1 : -1, pP, st.blue === "p" ? eb : er, st.blue === "p" ? er : eb);
   st.phase = "game";
-  const nb = st.passive === "boost" ? Math.min(PASSIVE[st.special]?.one ? 1 : BOOST_MAX, st.p.roles.filter((id: string) => boosted(st.special, id)).length) : 0;
-  st.boostN = nb;
-  const lv = st.plv || 0, pas = nb * (st.passive === "boost" ? boostPer(st.special, lv) : 0) + (st.passive === "dice" && st.diceWin ? P_TOTO[lv] : 0);
+  const pasFor = (side: string) => {
+    const P = side === "p" ? st : (st.bp || {}), roles = st[side].roles;
+    const nb = P.passive === "boost" ? Math.min(PASSIVE[P.special]?.one ? 1 : BOOST_MAX, roles.filter((id: string) => boosted(P.special, id)).length) : 0;
+    P.boostN = nb; const lv = P.plv || 0;
+    return nb * (P.passive === "boost" ? boostPer(P.special, lv) : 0) + (P.passive === "dice" && P.diceWin ? P_TOTO[lv] : 0);
+  };
+  const pas = pasFor("p") - (st.pvp ? pasFor("b") : 0);
   const x = pP + fit.pts / 100 + pas / 100; // chance de départ (draft + plan + passif)
   // Mode histoire (Mathieu, 14/12) : le roster grossit l'écart (k) puis décale (a) la chance de départ.
   const p0 = st.amp ? clamp(0.5 + st.amp.k * (x - 0.5) + st.amp.a / 100, 0.03, 0.97) : clamp(x, 0.1, 0.9);
-  st.game = { p: p0, p0: pP, ctx, fit, sum: sm, t: 0, ev: [], k: { B: 0, R: 0 }, todo: buildScript(st), pending: null, hist: [] };
+  st.game = { p: p0, p0: pP, ctx, fit, sum: sm, t: 0, ev: [], k: { B: 0, R: 0 }, todo: buildScript(st).filter((x: string) => !(st.pvp && x.startsWith("D:"))), pending: null, hist: [] };
+  if (st.pvp) st.game.sumB = summary(st, r, st.blue === "p" ? -1 : 1, 1 - pP, st.blue === "p" ? er : eb, st.blue === "p" ? eb : er);
   runGame(st);
 }
 function summary(st: any, r: any, sg: number, pP: number, myEd: any, opEd: any) {
@@ -566,10 +592,17 @@ function summary(st: any, r: any, sg: number, pP: number, myEd: any, opEd: any) 
 }
 
 // ---------- vue envoyée au joueur (sans la main ni le deck du bot) ----------
+// En ligne : « ton équipe » / « l'équipe adverse » dépendent de qui regarde
+function teamTxt(evs: any[], st: any) {
+  if (!st.pvp || !evs) return evs;
+  const mine = st.blue === "p" ? "B" : "R";
+  return evs.map((e: any) => ({ ...e, text: String(e.text).replace(/\{([eE]):([BR])\}/g, (_: string, c: string, sd: string) => sd === mine ? (c === "e" ? "ton équipe" : "Ton équipe") : (c === "e" ? "l'équipe adverse" : "L'équipe adverse")) }));
+}
 function view(m: any) {
   const st = m.state, s = st.seq?.[st.step], who = s ? whoOf(st, s.s) : null, done = st.phase === "done";
   return {
     id: m.id, mode: m.mode, opp: { name: st.opp.name, set: st.opp.set || null }, phase: st.phase, blue: st.blue === "p",
+    pvp: !!st.pvp, sideMine: st.phase === "side" && (st.sideWho || "p") === "p", rolesDone: st.phase === "roles" && !!st.p.roles,
     passive: st.passive, special: st.special, dice: st.dice, diceSeen: !!st.diceSeen, reserved: st.daily?.reserved ? st.daily.team : null,
     turn: st.phase === "draft" && s ? { t: s.t, mine: who === "p", n: st.step, total: st.seq.length } : null,
     seq: st.seq || [], step: st.step, deadline: st.deadline, now: Date.now(),
@@ -578,15 +611,15 @@ function view(m: any) {
     deckLeft: st.p.deck.length, swap: st.passive === "swap" && !st.p.swap, mull: st.p.mull, pw: st.special && PASSIVE[st.special] ? { k: st.passive, lv: st.plv || 0, left: st.pleft ?? 0, txt: passiveTxt(st.special, st.plv || 0), boostN: st.boostN ?? null } : null,
     bans: st.bans, picks: { p: st.p.picks, b: st.b.picks }, from: Object.fromEntries(st.log.filter((l: any) => l.t === "pick").map((l: any) => [l.card, l.from])),
     myRoles: st.p.roles || null, oppRoles: done ? st.b.roles : null,
-    log: st.log, result: done ? { win: st.result.win, sim: st.result.sim || null, decisions: st.result.decisions || [], summary: { head: st.result.summary.head, plus: st.result.summary.plus, minus: st.result.summary.minus }, reward: m.reward || 0, run: st.run || null } : null,
-    game: st.phase === "game" ? { events: st.game.ev, blue: gNames(st).B, red: gNames(st).R, pending: st.game.pending ? { t: st.game.pending.t, title: st.game.pending.title, text: st.game.pending.text, def: st.game.pending.def, options: st.game.pending.options.map((o: any) => ({ id: o.id, label: o.label })) /* Mathieu (14/12) : sans « Risqué », « Selon ta voie prioritaire »… */ } : null } : null,
+    log: st.log, result: done ? { win: st.result.win, sim: st.result.sim ? { ...st.result.sim, events: teamTxt(st.result.sim.events, st) } : null, decisions: st.result.decisions || [], summary: { head: st.result.summary.head, plus: st.result.summary.plus, minus: st.result.summary.minus }, reward: m.reward || 0, run: st.run || null } : null,
+    game: st.phase === "game" ? { events: teamTxt(st.game.ev, st), blue: gNames(st).B, red: gNames(st).R, pending: st.game.pending ? { t: st.game.pending.t, title: st.game.pending.title, text: st.game.pending.text, def: st.game.pending.def, options: st.game.pending.options.map((o: any) => ({ id: o.id, label: o.label })) /* Mathieu (14/12) : sans « Risqué », « Selon ta voie prioritaire »… */ } : null } : null,
     plan: st.plan || null, oppPlan: st.phase === "game" || done ? st.oplan || null : (ROSTER_PLAN[m.opp] ? st.oplan : null),
   };
 }
 
 // ---------- base ----------
 async function getMatch(uid: string, id: number) {
-  const { data } = await sb.from("combat_matches").select("*").eq("id", id).eq("user_id", uid).single();
+  const { data } = await sb.from("combat_matches").select("*").eq("id", id).or(`user_id.eq.${uid},opp_user.eq.${uid}`).maybeSingle();
   if (!data) fail("Match introuvable.");
   return data;
 }
@@ -596,12 +629,15 @@ async function giveReward(uid: string, key: string, amount: number) {
   if (amount > 0) { const { data: p } = await sb.from("profiles").select("shards").eq("id", uid).single(); await sb.from("profiles").update({ shards: p!.shards + amount }).eq("id", uid); }
   return amount;
 }
+const isGuest = (m: any, uid: string) => m.mode === "pvp" && m.opp_user === uid;
+const viewFor = (m: any, uid: string) => view(isGuest(m, uid) ? { ...m, state: swapSt(m.state) } : m);
 async function save(uid: string, m: any) {
-  const st = m.state, upd: any = { state: st };
+  const st = m.state, upd: any = { state: st, rev: (m.rev || 0) + 1 };
   if (st.phase === "done" && m.status !== "done") {
     upd.status = "done"; upd.win = st.result.win; upd.finished_at = new Date().toISOString();
     let reward = 0;
-    if (m.mode === "solo" && st.result.win) reward = await giveReward(uid, "solo:" + m.opp, REWARD.solo);
+    if (m.mode === "pvp") { /* combat entre amis : pas de récompense */ }
+    else if (m.mode === "solo" && st.result.win) reward = await giveReward(uid, "solo:" + m.opp, REWARD.solo);
     if (m.mode === "daily" && st.result.win) reward = await giveReward(uid, "daily:" + m.day, REWARD.daily);
     if (m.mode === "challenge" && m.run_id) {
       const { data: run } = await sb.from("combat_runs").select("*").eq("id", m.run_id).single();
@@ -612,8 +648,9 @@ async function save(uid: string, m: any) {
     }
     upd.reward = reward; m.reward = reward; m.status = "done";
   }
-  await sb.from("combat_matches").update(upd).eq("id", m.id);
-  return view(m);
+  const { data: okRow } = await sb.from("combat_matches").update(upd).eq("id", m.id).eq("rev", m.rev || 0).select("id").maybeSingle();
+  if (!okRow) return viewFor(await getMatch(uid, m.id), uid); // l'autre joueur a joué en même temps : on renvoie l'état à jour
+  return viewFor(m, uid);
 }
 async function myDeck(uid: string) {
   const { data } = await sb.from("combat_decks").select("cards,special,plan").eq("user_id", uid).maybeSingle();
@@ -651,6 +688,51 @@ async function newMatch(uid: string, mode: string, opp: string, oppName: string,
   return view(data);
 }
 
+
+// ---------- en ligne (Mathieu, 14/12) : défis en direct entre amis ----------
+const INVITE_MS = 5 * 60000; // un défi expire au bout de 5 minutes
+async function playing(uid: string) {
+  const { data } = await sb.from("combat_matches").select("id").or(`user_id.eq.${uid},opp_user.eq.${uid}`).eq("status", "playing").limit(1);
+  return !!data?.length;
+}
+async function onlineInfo(uid: string) {
+  const since = new Date(Date.now() - INVITE_MS).toISOString();
+  const [fr, inv] = await Promise.all([
+    sb.from("friendships").select("requester,addressee").eq("status", "accepted").or(`requester.eq.${uid},addressee.eq.${uid}`),
+    sb.from("combat_invites").select("id,from_user,to_user,created_at").eq("status", "pending").gt("created_at", since).or(`from_user.eq.${uid},to_user.eq.${uid}`),
+  ]);
+  const ids = [...new Set((fr.data || []).map((x: any) => (x.requester === uid ? x.addressee : x.requester)))];
+  const all = [...new Set([...ids, ...(inv.data || []).map((x: any) => (x.from_user === uid ? x.to_user : x.from_user))])];
+  const [pr, dk] = all.length ? await Promise.all([sb.from("profiles").select("id,pseudo,avatar_v").in("id", all), sb.from("combat_decks").select("user_id,cards").in("user_id", all)]) : [{ data: [] }, { data: [] }];
+  const P = Object.fromEntries((pr.data || []).map((x: any) => [x.id, x])), D = new Set((dk.data || []).filter((x: any) => (x.cards || []).length >= 15).map((x: any) => x.user_id));
+  return {
+    friends: ids.map((id) => ({ id, pseudo: P[id]?.pseudo || "?", avatar_v: P[id]?.avatar_v || 0, deck: D.has(id) })).sort((a, b) => a.pseudo.localeCompare(b.pseudo)),
+    incoming: (inv.data || []).filter((x: any) => x.to_user === uid).map((x: any) => ({ id: x.id, from: x.from_user, pseudo: P[x.from_user]?.pseudo || "?", at: x.created_at })),
+    outgoing: (inv.data || []).filter((x: any) => x.from_user === uid).map((x: any) => ({ id: x.id, to: x.to_user, pseudo: P[x.to_user]?.pseudo || "?", at: x.created_at })),
+  };
+}
+async function newPvp(ua: string, ubb: string) {
+  const [da, db, pa, pb] = await Promise.all([myDeck(ua), myDeck(ubb), sb.from("profiles").select("pseudo").eq("id", ua).single(), sb.from("profiles").select("pseudo").eq("id", ubb).single()]);
+  try { await checkDeck(ua, da.cards, da.special); } catch (e) { fail(`Le deck de ${pa.data?.pseudo} n'est plus valide.`); }
+  try { await checkDeck(ubb, db.cards, db.special); } catch (e) { if (e instanceof Oops) fail("Ton deck n'est pas prêt : " + e.message); throw e; }
+  const lvOf = async (u: string, sp: string | null) => (sp ? pLevel(sp, (await specialStars(u, [sp]))[sp]) : 0);
+  const [la, lb] = await Promise.all([lvOf(ua, da.special), lvOf(ubb, db.special)]);
+  const side = (deck: string[]) => { const x = shuffle(deck.slice()); return { deck: x.slice(5), hand: x.slice(0, 5), picks: [], roles: null, mull: true, swap: false }; };
+  const kA = da.special ? PASSIVE[da.special].k : null, kB = db.special ? PASSIVE[db.special].k : null;
+  const st: any = { pvp: true, plan: cleanPlan(da.plan), oplan: cleanPlan(db.plan), amp: null,
+    opp: { name: pb.data?.pseudo || "Adversaire", set: null, skill: 0 }, oppB: { name: pa.data?.pseudo || "Adversaire", set: null, skill: 0 },
+    passive: kA, special: da.special, plv: la, pleft: P_USES[la], bp: { passive: kB, special: db.special, plv: lb, pleft: P_USES[lb] },
+    banned: [], picked: [], bans: { p: [], b: [] }, log: [], p: side(da.cards), b: side(db.cards), daily: null };
+  const roll = (loaded: boolean, lv: number) => { const k = P_DICE[lv], w = loaded ? [1, 1, 1, k, k, k] : [1, 1, 1, 1, 1, 1]; let x = Math.random() * w.reduce((a, c) => a + c, 0); for (let i = 0; i < 6; i++) { x -= w[i]; if (x < 0) return i + 1; } return 6; };
+  st.dice = []; let dp = 0, dq = 0;
+  do { dp = roll(kA === "dice", la); dq = roll(kB === "dice", lb); st.dice.push([dp, dq]); } while (dp === dq);
+  st.diceWin = dp > dq; st.bp.diceWin = dq > dp;
+  st.phase = "side"; st.sideWho = dp > dq ? "p" : "b"; st.deadline = Date.now() + TURN_MS + 15000;
+  const { data, error } = await sb.from("combat_matches").insert({ user_id: ua, opp_user: ubb, mode: "pvp", opp: "pvp", run_id: null, day: parisDay(), state: st }).select("*").single();
+  if (error) fail(error.message);
+  return data;
+}
+
 // ---------- actions ----------
 async function handle(uid: string, b: any) {
   const day = parisDay();
@@ -659,7 +741,7 @@ async function handle(uid: string, b: any) {
       const [deck, rw, cur, run, daily, energy] = await Promise.all([
         myDeck(uid),
         sb.from("combat_rewards").select("key").eq("user_id", uid),
-        sb.from("combat_matches").select("id,mode,opp").eq("user_id", uid).eq("status", "playing").limit(1),
+        sb.from("combat_matches").select("id,mode,opp").or(`user_id.eq.${uid},opp_user.eq.${uid}`).eq("status", "playing").limit(1),
         sb.from("combat_runs").select("*").eq("user_id", uid).eq("status", "playing").limit(1),
         sb.from("combat_matches").select("id,win,status").eq("user_id", uid).eq("mode", "daily").eq("day", day).limit(1),
         sb.rpc("energy_for", { p_user: uid }),
@@ -677,7 +759,33 @@ async function handle(uid: string, b: any) {
         challenge: { run: run.data?.[0] || null, rewardedToday: keys.has("challenge:" + day), opps: run.data?.[0]?.opps || null },
         current: cur.data?.[0] || null,
         energy: energy.data || null,
+        online: await onlineInfo(uid),
       };
+    }
+    case "pvp_poll": return { online: await onlineInfo(uid), current: (await sb.from("combat_matches").select("id,mode,opp").or(`user_id.eq.${uid},opp_user.eq.${uid}`).eq("status", "playing").limit(1)).data?.[0] || null };
+    case "pvp_invite": {
+      const to = String(b.to || "");
+      const { data: fr } = await sb.from("friendships").select("requester").eq("status", "accepted").or(`and(requester.eq.${uid},addressee.eq.${to}),and(requester.eq.${to},addressee.eq.${uid})`).limit(1);
+      if (!fr?.length) fail("Tu ne peux défier que tes amis.");
+      const d = await myDeck(uid); await checkDeck(uid, d.cards, d.special);
+      await sb.from("combat_invites").update({ status: "cancelled" }).eq("from_user", uid).eq("status", "pending");
+      const { error } = await sb.from("combat_invites").insert({ from_user: uid, to_user: to });
+      if (error) fail(error.message);
+      return { online: await onlineInfo(uid) };
+    }
+    case "pvp_cancel": case "pvp_decline": {
+      const col = b.action === "pvp_cancel" ? "from_user" : "to_user";
+      await sb.from("combat_invites").update({ status: b.action === "pvp_cancel" ? "cancelled" : "declined" }).eq("id", +b.id).eq(col, uid).eq("status", "pending");
+      return { online: await onlineInfo(uid) };
+    }
+    case "pvp_accept": {
+      const { data: inv } = await sb.from("combat_invites").select("*").eq("id", +b.id).eq("to_user", uid).eq("status", "pending").maybeSingle();
+      if (!inv || Date.now() - Date.parse(inv.created_at) > INVITE_MS) fail("Ce défi a expiré.");
+      if (await playing(uid)) fail("Tu as déjà un combat en cours.");
+      if (await playing(inv.from_user)) fail("Ton ami est déjà en plein combat.");
+      const m = await newPvp(inv.from_user, uid);
+      await sb.from("combat_invites").update({ status: "accepted", match_id: m.id }).eq("id", inv.id);
+      return viewFor(m, uid);
     }
     case "save_deck": {
       const cards = (b.cards || []).map(String), special = b.special || null;
@@ -686,8 +794,7 @@ async function handle(uid: string, b: any) {
       return { ok: true };
     }
     case "start": {
-      const { data: cur } = await sb.from("combat_matches").select("*").eq("user_id", uid).eq("status", "playing").limit(1);
-      if (cur?.length) fail("Tu as déjà un combat en cours.");
+      if (await playing(uid)) fail("Tu as déjà un combat en cours.");
       if (b.mode === "solo") {
         if (!STORY_ORDER.includes(b.set)) fail("Roster inconnu.");
         const i = STORY_ORDER.indexOf(b.set);
@@ -718,16 +825,17 @@ async function handle(uid: string, b: any) {
       fail("Mode inconnu.");
     }
     case "view": case "act": case "abandon": {
-      const m = await getMatch(uid, +b.id), st = m.state;
-      if (m.status === "done") return view(m);
+      const m = await getMatch(uid, +b.id), guest = isGuest(m, uid), st = guest ? swapSt(m.state) : m.state;
+      if (m.status === "done") return viewFor(m, uid);
       const coin = b.action === "act" && b.kind === "seen";
       if (!coin) timeoutCheck(st);
-      if (b.action === "abandon") { st.phase = "done"; st.result = { win: false, pP: 0, summary: { head: "Abandon.", plus: [], minus: [] } }; }
+      if (b.action === "abandon") { st.phase = "done"; st.result = { win: false, pP: 0, summary: { head: "Abandon.", plus: [], minus: [] }, summaryB: { head: "Ton adversaire a abandonné.", plus: [], minus: [] } }; }
       if (coin) { st.diceSeen = true; if (st.phase === "draft" && whoOf(st, st.seq[st.step].s) === "p") st.deadline = Date.now() + TURN_MS; }
-      else if (b.action === "act" && st.phase === "side" && b.kind === "side") { st.diceSeen = true; st.blue = b.blue ? "p" : "b"; st.log.push({ who: "p", t: "side", blue: !!b.blue }); startDraft(st); }
+      else if (b.action === "act" && st.phase === "side" && b.kind === "side") { if ((st.sideWho || "p") !== "p") fail("C'est ton adversaire qui choisit son side."); st.diceSeen = true; st.blue = b.blue ? "p" : "b"; st.log.push({ who: "p", t: "side", blue: !!b.blue }); startDraft(st); }
       else if (b.action === "act" && st.phase === "game" && b.kind === "decide") { if (!st.game.pending) fail("Aucune décision en attente."); decide(st, String(b.option || "")); }
       else if (b.action === "act" && st.phase === "roles" && b.kind === "roles") {
         const roles = (b.roles || []).map(String);
+        if (st.p.roles) fail("Tu as déjà placé tes cartes.");
         if (roles.length !== 5 || [...roles].sort().join() !== [...st.p.picks].sort().join()) fail("Place tes 5 cartes, une par poste.");
         setRoles(st, roles);
       } else if (b.action === "act" && st.phase === "draft") {
@@ -763,6 +871,7 @@ async function handle(uid: string, b: any) {
           doPick(st, "p", b.card); advance(st);
         }
       }
+      m.state = guest ? swapSt(st) : st;
       return await save(uid, m);
     }
   }
