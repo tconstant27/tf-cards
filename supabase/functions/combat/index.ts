@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "17";
+const VERSION = "18";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -457,19 +457,22 @@ function decide(st: any, optId: string) {
   const ids = (s: string, ros: number[]) => ros.map((x) => roles[s][x]);
   const de = (n: string) => (/^[AEIOUYÉÈ]/i.test(n) ? "d'" : "de ") + n;
   const ok = rnd() < o.s, t = d.t;
+  // Mathieu (14/12) : chaque décision est notée (bonne / neutre / mauvaise) selon son gain espéré face à la meilleure option du moment
+  const gain = (x: any) => (d.kind === "final" ? 4 * x.a * (x.s - 0.5) : x.s >= 1 ? x.a : x.a * (2 * x.s - 1));
+  const gap = Math.max(...d.options.map(gain)) - gain(o), q = gap < 0.5 ? "good" : gap < 2 ? "ok" : "bad";
   const kill = (s: string, k: number[], v: number[], at: number[], text: string, dt = 0) => gPush(st, { t: t + dt, type: "kill", side: s, x: at[0], y: at[1], actors: ids(s, k), victims: ids(s === "B" ? "R" : "B", v), text });
   const ev = (type: string, s: string, at: number[], ros: number[], text: string, dt = 1) => gPush(st, { t: t + dt, type, side: s, x: at[0], y: at[1], actors: ids(s, ros), text });
   const base = (s: string) => (s === "B" ? [88, 12] : [12, 88]);
   g.pending = null; delete st.deadline;
   if (d.kind === "final") { // le dernier combat décide de la partie
     g.p = clamp(g.p + (o.s - 0.5) * o.a / 25, 0.05, 0.95);
-    g.hist.push({ title: d.title, choice: o.label });
+    g.hist.push({ title: d.title, choice: o.label, q });
     g.finalChoice = o.id;
     return endGame(st);
   }
   const a = ok ? o.a : -(o.a || 0);
   if (o.a > 0 || o.a < 0) g.p = clamp(g.p + a / 100, 0.05, 0.95);
-  g.hist.push({ title: d.title, choice: o.label, ok: o.s >= 1 ? null : ok });
+  g.hist.push({ title: d.title, choice: o.label, ok: o.s >= 1 ? null : ok, q });
   const K = d.kind, id = o.id;
   if (K === "invade") {
     if (id === "invade") ok ? kill(me, [1, 2], [1], [me === "B" ? 64 : 36, me === "B" ? 35 : 64], `Invade réussie : ${nm(me, 1)} vole un buff et élimine ${nm(op, 1)}`) : kill(op, [1, 4], [1], [me === "B" ? 64 : 36, me === "B" ? 35 : 64], `Invade ratée : ${eq(op)} attendait ${nm(me, 1)}`);
@@ -612,7 +615,7 @@ function view(m: any) {
     bans: st.bans, picks: { p: st.p.picks, b: st.b.picks }, from: Object.fromEntries(st.log.filter((l: any) => l.t === "pick").map((l: any) => [l.card, l.from])),
     myRoles: st.p.roles || null, oppRoles: done ? st.b.roles : null,
     log: st.log, result: done ? { win: st.result.win, sim: st.result.sim ? { ...st.result.sim, events: teamTxt(st.result.sim.events, st) } : null, decisions: st.result.decisions || [], summary: { head: st.result.summary.head, plus: st.result.summary.plus, minus: st.result.summary.minus }, reward: m.reward || 0, run: st.run || null } : null,
-    game: st.phase === "game" ? { events: teamTxt(st.game.ev, st), blue: gNames(st).B, red: gNames(st).R, pending: st.game.pending ? { t: st.game.pending.t, title: st.game.pending.title, text: st.game.pending.text, def: st.game.pending.def, options: st.game.pending.options.map((o: any) => ({ id: o.id, label: o.label })) /* Mathieu (14/12) : sans « Risqué », « Selon ta voie prioritaire »… */ } : null } : null,
+    game: st.phase === "game" ? { hist: st.game.hist || [], events: teamTxt(st.game.ev, st), blue: gNames(st).B, red: gNames(st).R, pending: st.game.pending ? { t: st.game.pending.t, title: st.game.pending.title, text: st.game.pending.text, def: st.game.pending.def, options: st.game.pending.options.map((o: any) => ({ id: o.id, label: o.label })) /* Mathieu (14/12) : sans « Risqué », « Selon ta voie prioritaire »… */ } : null } : null,
     plan: st.plan || null, oppPlan: st.phase === "game" || done ? st.oplan || null : (ROSTER_PLAN[m.opp] ? st.oplan : null),
   };
 }

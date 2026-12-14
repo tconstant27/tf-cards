@@ -163,7 +163,7 @@
   .orow b{font:800 17px "Saira Condensed",Rajdhani;flex:1}.orow small{color:var(--mut);font-size:12px}.orow span{flex:1;font-size:14px}.orow.in{border:2px solid #fcce85}
   .orow.wait .dwait{margin:0!important;padding:0!important;min-height:0!important;height:auto!important;flex:none;transform:scale(.7)}.mtile{position:relative}.obadge{position:absolute;top:10px;right:12px;background:#de8e14;color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font:800 13px Inter}
 .ohud{display:flex;justify-content:space-between;gap:8px;margin:-2px 0 8px}.oh{display:flex;gap:8px;align-items:center;font:700 14px "Saira Condensed",Rajdhani,Inter}.oh.r{flex-direction:row-reverse}
-  .oh span{display:flex;align-items:center;gap:2px}.oh svg,.sh svg{width:14px;height:14px;fill:currentColor}.oh.b{color:#1c6fd1}.oh.r{color:#d33a3a}.oh .g,.sh .g{color:#b8860b}
+  .oh span{display:flex;align-items:center;gap:2px}.oh svg,.sh svg{width:14px;height:14px;fill:currentColor}.oi{width:18px;height:18px;object-fit:contain}.oh.b{color:#1c6fd1}.oh.r{color:#d33a3a}.oh .g,.sh .g{color:#b8860b}
   #sboard{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;background:#000a;padding:10px}#sboard.on{display:flex}
   .sbx{width:min(560px,100%);max-height:92vh;overflow:auto;background:#0d1117f2;border:1px solid #c8aa6e88;border-radius:10px;padding:10px;color:#e8e2d2;box-shadow:0 20px 60px #000}
   .stime{text-align:center;font:700 18px "Saira Condensed",Rajdhani;color:#c8aa6e;letter-spacing:2px;margin-bottom:6px}
@@ -173,6 +173,10 @@
   .sr{grid-template-columns:34px 1fr 78px 40px 48px;border-top:1px solid #ffffff10}.shd{grid-template-columns:34px 1fr 78px 40px 48px}
   .sr img{width:34px;height:34px;border:1px solid #c8aa6e;object-fit:cover}.sn{min-width:0}.sn b{display:block;font:700 15px "Saira Condensed",Rajdhani;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sn small{font-size:10px;color:#8b8577}
   .kda,.cs,.gd{text-align:center;font:600 14px "Saira Condensed",Rajdhani,Inter;font-variant-numeric:tabular-nums}.gd{color:#e0b43a}
+  .qbub{position:absolute;left:50%;top:44%;z-index:5;transform:translate(-50%,-50%);padding:10px 18px;border-radius:999px;font:800 20px "Saira Condensed",Rajdhani,Inter;text-transform:uppercase;letter-spacing:1px;color:#fff;box-shadow:0 10px 30px #0008;animation:qIn 2.2s ease forwards;pointer-events:none;white-space:nowrap}
+  .qt{font-style:normal;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;color:#fff;margin-left:4px}.qt.good{background:#22a35a}.qt.ok{background:#8a837c}.qt.bad{background:#d33a3a}
+  .qbub.good{background:#22a35a}.qbub.ok{background:#6b6560}.qbub.bad{background:#d33a3a}
+  @keyframes qIn{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
   .feed{max-width:460px;margin:10px auto;min-height:118px}.fe{font-size:13px;padding:6px 10px;margin-bottom:4px;border-radius:10px;background:#ffffff0a;border-left:3px solid #3fa7ff;animation:feIn .35s ease-out}
   .fe.r{border-left-color:#ff5a5a}.fe span{color:var(--mut);font:700 12px "Saira Condensed",Rajdhani;margin-right:6px}@keyframes feIn{from{opacity:0;transform:translateY(-6px)}}`;
   document.head.insertAdjacentHTML("beforeend", `<style>${css}</style>`);
@@ -526,6 +530,7 @@
     herald: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3" fill="#0006"/></svg>',
     gold: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/></svg>',
   };
+  const OI = (k, x) => `<img class="oi" src="img/obj/${k}-${x === "B" ? 100 : 200}.png" alt="">`;
   function newBoard(id, side) {
     let h = 2166136261; for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
     const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
@@ -561,7 +566,7 @@
   function drawHud(SB) {
     const el = $("#ohud"); if (!el) return;
     const team = x => { const o = SB.o[x], g = [0, 1, 2, 3, 4].reduce((a, r) => a + pStat(SB, x, r, SB.t).gold, 0);
-      return `<div class="oh ${x === "B" ? "b" : "r"}"><span>${ICO.tower}${o.tw}</span><span>${ICO.dragon}${o.dr}</span><span>${ICO.herald}${o.hr}</span><span>${ICO.baron}${o.br}</span><span class="g">${ICO.gold}${kfmt(g)}</span></div>`; };
+      return `<div class="oh ${x === "B" ? "b" : "r"}"><span>${OI("tower", x)}${o.tw}</span><span>${OI("dragon", x)}${o.dr}</span><span>${OI("herald", x)}${o.hr}</span><span>${OI("baron", x)}${o.br}</span><span class="g">${ICO.gold}${kfmt(g)}</span></div>`; };
     el.innerHTML = team("B") + team("R");
   }
   function drawBoard(SB, t) {
@@ -570,7 +575,7 @@
     const col = x => { const rows = [0, 1, 2, 3, 4].map(r => { const id = SB.side[x][r], c = C(id), st = pStat(SB, x, r, t);
         return `<div class="sr"><img src="${champIcon(c.champ)}" alt=""><div class="sn"><b>${esc(c.name)}</b><small>${esc(c.champ)}</small></div><div class="kda">${st.k} / ${st.d} / ${st.a}</div><div class="cs">${st.cs}</div><div class="gd">${kfmt(st.gold)}</div></div>`; }).join("");
       const g = [0, 1, 2, 3, 4].reduce((a, r) => a + pStat(SB, x, r, t).gold, 0), o = SB.o[x];
-      return `<div class="st ${x === "B" ? "b" : "r"}"><div class="sh"><b>${nm[x]}</b><span>${SB.k[x]} kills</span><span>${ICO.tower}${o.tw}</span><span>${ICO.dragon}${o.dr}</span><span>${ICO.baron}${o.br}</span><span class="g">${ICO.gold}${kfmt(g)}</span></div><div class="shd"><span></span><span></span><span>K / D / A</span><span>CS</span><span>Or</span></div>${rows}</div>`; };
+      return `<div class="st ${x === "B" ? "b" : "r"}"><div class="sh"><b>${nm[x]}</b><span>${SB.k[x]} kills</span><span>${OI("tower", x)}${o.tw}</span><span>${OI("dragon", x)}${o.dr}</span><span>${OI("herald", x)}${o.hr}</span><span>${OI("baron", x)}${o.br}</span><span class="g">${ICO.gold}${kfmt(g)}</span></div><div class="shd"><span></span><span></span><span>K / D / A</span><span>CS</span><span>Or</span></div>${rows}</div>`; };
     el.innerHTML = `<div class="sbx"><div class="stime">${String(Math.floor(t)).padStart(2, "0")}:${String(Math.floor((t % 1) * 60)).padStart(2, "0")}</div>${col("B")}${col("R")}</div>`;
   }
   let TAB_T = null;
@@ -582,9 +587,17 @@
   // touche Tab (ordinateur) : maintenue = tableau affiché, comme dans LoL
   document.addEventListener("keydown", e => { if (e.key !== "Tab" || !M || !M._sb || !$("#cbt") || !$("#cbt").classList.contains("on")) return; e.preventDefault(); if (!e.repeat) toggleBoard(M._sb, () => M._sb.t, true); });
   document.addEventListener("keyup", e => { if (e.key === "Tab" && $("#sboard")) $("#sboard").classList.remove("on"); });
+  // Mathieu (14/12) : une bulle après chaque décision (bonne, neutre ou mauvaise, selon le meilleur choix possible à ce moment)
+  function qBubble(h) {
+    const map = $("#map"); if (!map || !h || !h.q) return;
+    const L = { good: "Bonne décision", ok: "Décision neutre", bad: "Mauvaise décision" };
+    const b = document.createElement("div"); b.className = "qbub " + h.q; b.textContent = L[h.q]; map.appendChild(b);
+    setTimeout(() => b.remove(), 2200);
+  }
   function playSim(box) {
     const data = gameData();
-    if (G && G.id === M.id && document.getElementById("map")) { G.data = data; G.paused = false; G.waiting = false; $("#dec").innerHTML = ""; $("#dec").classList.remove("on"); if (G.auto) G.toEnd(); return; }
+    const hist = M.phase === "game" ? (M.game.hist || []) : ((M.result && M.result.decisions) || []);
+    if (G && G.id === M.id && document.getElementById("map")) { if (hist.length > (G.hn || 0)) { G.hn = hist.length; qBubble(hist[hist.length - 1]); } G.data = data; G.paused = false; G.waiting = false; $("#dec").innerHTML = ""; $("#dec").classList.remove("on"); if (G.auto) G.toEnd(); return; }
     if (G) G.stop = true;
     const side = { B: data.blue, R: data.red };
     const meB = M.blue, nameB = meB ? "Toi" : esc(M.opp.name), nameR = meB ? esc(M.opp.name) : "Toi";
@@ -594,7 +607,7 @@
       <div class="ohud" id="ohud"></div>
       ${M.oppPlan ? `<div class="oplan">Ton plan : <b>${planTxt(M.plan || PLAN_DEF)}</b> · ${esc(M.opp.name)} : <b>${planTxt(M.oppPlan)}</b></div>` : ""}${series}<div class="map" id="map">${MAP_SVG}${["B", "R"].map(s => side[s].map((id, ro) => `<div class="tok ${s === "B" ? "b" : "r"}" id="tk${s}${ro}"><img src="${champUrl(C(id).champ)}" alt=""><span>${esc(C(id).name)}</span></div>`).join("")).join("")}<div class="fx" id="fx"></div><div class="dec" id="dec"></div></div>
       <div class="feed" id="feed"></div><div class="cact" style="justify-content:center"><button class="btn alt" id="simTab">Tableau</button><button class="btn alt" id="simSkip">Passer</button><button class="btn alt" id="simEnd">Fin du combat</button></div>`;
-    const P = G = { id: M.id, data, t: 0, idx: 0, paused: false, waiting: false, stop: false };
+    const P = G = { id: M.id, data, t: 0, idx: 0, paused: false, waiting: false, stop: false, hn: hist.length };
     const place = (s, ro, p, dead) => { const el = $("#tk" + s + ro); if (!el) return; el.style.left = p[0] + "%"; el.style.top = p[1] + "%"; el.classList.toggle("dead", !!dead); };
     const deadUntil = { B: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] }, busyUntil = { B: [0, 0, 0, 0, 0], R: [0, 0, 0, 0, 0] };
     const home = (s, ro, t) => { const a = (t < 14 ? SPOT : MID)[s][ro]; return [a[0] + Math.sin(t * 1.7 + ro) * 2.5, a[1] + Math.cos(t * 1.3 + ro * 2) * 2.5]; };
@@ -669,7 +682,7 @@
     const r = M.result, s = r.summary, run = r.run;
     const bl = M.blue ? M.myRoles : M.oppRoles, rd = M.blue ? M.oppRoles : M.myRoles;
     box.innerHTML = `<div class="cres"><div class="big ${r.win ? "w" : "l"}">${r.win ? "VICTOIRE" : "DÉFAITE"}</div>
-      ${(r.decisions || []).length ? `<div class="sect" style="max-width:460px;margin:14px auto 0">Tes décisions</div><ul class="decl">${r.decisions.map(x => `<li class="${x.ok === true ? "pl" : x.ok === false ? "mn" : "nt"}"><small>${esc(x.title)}</small> ${esc(x.choice)}${x.ok === true ? " : réussi" : x.ok === false ? " : raté" : ""}</li>`).join("")}</ul>` : ""}
+      ${(r.decisions || []).length ? `<div class="sect" style="max-width:460px;margin:14px auto 0">Tes décisions</div><ul class="decl">${r.decisions.map(x => `<li class="${x.ok === true ? "pl" : x.ok === false ? "mn" : "nt"}"><small>${esc(x.title)}</small> ${esc(x.choice)}${x.ok === true ? " : réussi" : x.ok === false ? " : raté" : ""}${x.q ? ` <em class="qt ${x.q}">${{ good: "bonne", ok: "neutre", bad: "mauvaise" }[x.q]}</em>` : ""}</li>`).join("")}</ul>` : ""}
       ${r.reward ? `<p style="font-size:18px;font-weight:800;color:#fbb03b">+${r.reward} déchets</p>` : ""}
       ${run ? `<div class="series" style="margin:10px auto">${[0, 1, 2, 3, 4, 5].map(i => { const c = (run.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "V" : "D") : "·"}</b></div>`; }).join("")}</div>` : ""}
       ${run ? `<p class="cbar" style="justify-content:center">Challenge : ${run.wins} victoire${run.wins > 1 ? "s" : ""} · ${run.losses} défaite${run.losses > 1 ? "s" : ""}${run.done ? " · run terminé !" : ` · match ${run.stage + 1}/6 ensuite`}</p>` : ""}
