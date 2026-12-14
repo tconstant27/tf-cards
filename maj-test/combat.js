@@ -59,6 +59,7 @@
   .ps.act{box-shadow:0 0 0 2px #fbb03b,0 0 14px #fbb03b88;animation:pulse 1.2s infinite alternate}
   .dmid{min-width:0}.dmid .cgrid{grid-template-columns:repeat(3,1fr);max-height:54vh}.dmid .cchamp img{height:64px}
   .rtabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:8px}.rtab{border:0;border-radius:12px;padding:7px 0;background:#fff;box-shadow:0 2px 6px #26262614;color:#8f8a82;cursor:pointer;display:grid;place-items:center}
+  .rtabs.big .rtab{padding:16px 0}.rtabs.big .rti{width:28px;height:28px}
   .rtab.on{background:linear-gradient(180deg,#fcce85,#fbb03b);color:#3a2200}.rtab .rti{width:20px;height:20px}
   .dmid .hand{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:visible}.dmid .hcard{width:auto}
   .dwait{display:flex;justify-content:center;gap:8px;padding:60px 0}.dwait i{width:10px;height:10px;border-radius:50%;background:#fbb03b;animation:dw 1s infinite ease-in-out}.dwait i:nth-child(2){animation-delay:.15s}.dwait i:nth-child(3){animation-delay:.3s}
@@ -274,7 +275,7 @@
       <button class="btn" id="dSave" ${ok ? "" : "disabled"}>Enregistrer</button></div></div>
       <div class="sect">Plan de jeu</div>
       <div class="plan">${PLAN.map(([k, lab, opts, help]) => `<div class="prow"><div class="pl"><b>${lab}</b>${help ? `<small>${help}</small>` : ""}</div><div class="seg">${opts.map(([v, t]) => `<button type="button" class="${deckPlan[k] === v ? "on" : ""}${rec[k] === v ? " rec" : ""}" data-pk="${k}" data-pv="${v}">${t}${rec[k] === v ? "<i>conseillé</i>" : ""}</button>`).join("")}</div></div>`).join("")}</div>
-      ${specials.length ? `<div class="sect">Carte spéciale</div><div class="dgrid">${specials.map(id => `<div class="dcard sp${deckSpecial === id ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id] })}<div class="cbar" style="justify-content:center;text-align:center">${PASSIVE_TXT[HOME.passives[id]]}</div></div>`).join("")}</div>` : ""}
+      ${specials.length ? `<div class="sect">Carte spéciale</div><div class="dgrid">${specials.map(id => `<div class="dcard sp${deckSpecial === id ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id] })}<div class="cbar" style="justify-content:center;text-align:center">${esc(HOME.passives[id] || "")}</div></div>`).join("")}</div>` : ""}
       ${ROLES.concat(["Sub"]).map((r, i) => { const ids = own.filter(id => (i < 5 ? roleIdx(id) === i : roleIdx(id) < 0)); return ids.length ? `<div class="sect">${i < 5 ? r : "Remplaçants"}</div><div class="dgrid">${ids.map(id => `<div class="dcard dc${deckSel.has(id) ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id], champFace: true })}</div>`).join("")}</div>` : ""; }).join("")}`;
     $("#dClose").onclick = () => { $("#cbt").classList.remove("on"); };
     $("#cbt").querySelectorAll(".dc").forEach(x => x.onclick = () => { const id = x.dataset.id; if (deckSel.has(id)) deckSel.delete(id); else if (deckSel.size < 20) deckSel.add(id); else toast("20 cartes maximum."); drawDeck(); });
@@ -318,6 +319,7 @@
   // Draft (Mathieu, 14/12) : picks à gauche (Blue) et à droite (Red), bans au-dessus de chaque côté, la sélection au milieu.
   // Les choix de l'adversaire apparaissent un par un, en grand.
   const ROLE_CH = (() => { const m = {}; for (const c of CARDS) if (c.champ && SET_BY[c.set].game === "LOL") { const r = ROLES.indexOf(c.role); if (r >= 0) (m[c.champ] = m[c.champ] || new Set()).add(r); } return m; })();
+  let PMODE = null, DISC = new Set(); // passifs Momo (défausse) et Vincc (pioche d'un poste)
   let banRole = 0, HIDE = { ban: 0, pick: 0 }, SHOWN = { id: null, n: 0 }, REV = null;
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   function slotHTML(id, active, red) {
@@ -366,12 +368,25 @@
       panel = `<div class="rtabs">${ROLES.map((r, i) => `<button class="rtab${banRole === i ? " on" : ""}" data-r="${i}" title="${r}">${roleSvg(r, "rti")}</button>`).join("")}</div>
         <div class="cgrid">${list.map(n => `<div class="cchamp${takenCh.has(n) ? " off" : ""}" data-id="${CHAMPS[n]}"><img src="${champUrl(n)}" alt="" loading="lazy"><span>${esc(n)}</span></div>`).join("")}</div>
         <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Bannir</button></div>`;
+    } else if (mine && PMODE === "discard") { // passif Momo : choisir les cartes à défausser
+      panel = `<div class="hand">${M.hand.map(id => mini(id, "hcard ok dsel" + (DISC.has(id) ? " sel" : ""))).join("")}</div>
+        <div class="cact"><button class="btn" id="pOk" ${DISC.size ? "" : "disabled"}>Défausser${DISC.size ? ` (${DISC.size})` : ""}</button><button class="btn alt" id="pNo">Annuler</button></div>`;
+    } else if (mine && PMODE === "fetch") { // passif Vincc : choisir le poste
+      panel = `<div class="rtabs big">${ROLES.map((r, i) => `<button class="rtab" data-f="${i}" title="${r}">${roleSvg(r, "rti")}</button>`).join("")}</div>
+        <div class="cact"><button class="btn alt" id="pNo">Annuler</button></div>`;
     } else if (mine) {
+      const pw = M.pw, pb = pw && pw.left > 0 && (pw.k === "discard" || pw.k === "fetch") ? `<button class="btn alt pwb" id="pUse">${pw.k === "discard" ? "Défausser" : "Piocher un poste"}${pw.left > 1 ? ` ×${pw.left}` : ""}</button>` : "";
       panel = `<div class="hand">${M.hand.map(id => mini(id, "hcard" + (M.playable.includes(id) ? " ok" : ""))).join("")}</div>
-        <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Choisir</button>${M.swap ? `<button class="btn alt" id="hSwap">Changer ma main</button>` : ""}</div>`;
+        <div class="cact"><button class="btn" id="hGo" disabled style="opacity:.5">Choisir</button>${pb}${M.swap ? `<button class="btn alt" id="hSwap">Changer ma main</button>` : ""}</div>`;
     } else panel = `<div class="dwait"><i></i><i></i><i></i></div>`;
     box.innerHTML = `${close}${topBar()}<div class="dz">${sideCol(true)}<div class="dmid">${panel}</div>${sideCol(false)}</div>`;
-    if (mine) {
+    if (mine && PMODE) {
+      box.querySelectorAll(".dsel").forEach(x => x.onclick = () => { const id = x.dataset.id; DISC.has(id) ? DISC.delete(id) : DISC.add(id); drawMatch(); });
+      box.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { PMODE = null; act({ kind: "fetch", role: +b.dataset.f }); });
+      if ($("#pOk")) $("#pOk").onclick = () => { const cards = [...DISC]; PMODE = null; DISC = new Set(); act({ kind: "discard", cards }); };
+      $("#pNo").onclick = () => { PMODE = null; DISC = new Set(); drawMatch(); };
+    } else if (mine) {
+      if ($("#pUse")) $("#pUse").onclick = () => { PMODE = M.pw.k; DISC = new Set(); drawMatch(); };
       box.querySelectorAll(t.t === "ban" ? ".cchamp:not(.off)" : ".hcard.ok").forEach(x => x.onclick = () => {
         sel = x.dataset.id; box.querySelectorAll(".cchamp,.hcard").forEach(y => y.classList.toggle("sel", y === x));
         const b = $("#hGo"); b.disabled = false; b.style.opacity = 1;

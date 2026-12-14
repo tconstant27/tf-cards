@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "14";
+const VERSION = "15";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -26,7 +26,31 @@ const STORY_ORDER = STORY.flatMap((c) => c.sets);
 // joueur au hasard / bon joueur (meilleure de 40 compos, meilleur plan) = Facile 40/75 %, Moyen 20/55 %, Difficile 10/40 %, GLHF 5/25 %.
 const STORY_AMP: Record<string, { k: number; a: number }> = { tfnx: { k: 1.8, a: 9 }, moon: { k: 2.0, a: -16 }, "2r2t": { k: 2.0, a: 7 }, bb: { k: 2.2, a: -32 }, ouat: { k: 2.0, a: -7 }, nt1: { k: 2.2, a: -80 }, nt2: { k: 1.6, a: -13 }, nt3: { k: 2.0, a: -35 }, nt4: { k: 1.8, a: -9 }, nt5: { k: 1.6, a: -11 }, basr: { k: 1.8, a: -6 }, ga: { k: 1.6, a: -42 }, lyon: { k: 1.8, a: -23 }, nt6: { k: 1.4, a: -47 }, ntpo: { k: 1.2, a: -43 } };
 const storySkill = (set: string) => STORY.find((c) => c.sets.includes(set))?.skill ?? 0.5;
-const PASSIVE: Record<string, string> = { "ceo-toto": "dice", "signed-toto": "dice", "ceo-vincc": "ban5", "signed-vincc": "ban5", "ceo-momo": "swap", "signed-momo": "swap" };
+// Passifs (Mathieu, 14/12). Une carte spéciale par deck. Son niveau = ses étoiles (0 à 3), +1 pour une Signée (max 3).
+//   dice (toto) : 4, 5 et 6 sortent plus souvent · discard (Momo) : défausse les cartes choisies et repioche autant
+//   fetch (Vincc) : pioche une carte du poste choisi · boost : chaque carte visée jouée dans les 5 donne des points de %.
+const PASSIVE: Record<string, any> = {
+  "ceo-toto": { k: "dice" }, "signed-toto": { k: "dice" },
+  "ceo-momo": { k: "discard" }, "signed-momo": { k: "discard" },
+  "ceo-vincc": { k: "fetch" }, "signed-vincc": { k: "fetch" },
+  "ceo-vtm": { k: "boost", names: ["toto", "vincc", "momo"], what: "les cartes Toto, Vincc et Momo" },
+  "speciales-les": { k: "boost", sets: ["lyon"], what: "les cartes LES" },
+  "speciales-ga": { k: "boost", sets: ["ga"], what: "les cartes GA" },
+  "legends-aon": { k: "boost", names: ["nono"], what: "les cartes Nono" }, "signed-aon": { k: "boost", names: ["nono"], what: "les cartes Nono" },
+  "legends-kgb": { k: "boost", names: ["nika"], what: "les cartes Nika" }, "signed-kgb": { k: "boost", names: ["nika"], what: "les cartes Nika" },
+  "legends-morro": { k: "boost", names: ["morro"], what: "les cartes Morro" }, "signed-morro": { k: "boost", names: ["morro"], what: "les cartes Morro" },
+};
+const P_USES = [1, 1, 2, 3], P_DICE = [2, 2.5, 3, 4], P_BOOST = [1, 1.5, 2, 3]; // par niveau 0 à 3
+const pLevel = (id: string, stars: number) => Math.min(3, (stars || 0) + (id.startsWith("signed-") ? 1 : 0));
+function passiveTxt(id: string, lv: number) {
+  const p = PASSIVE[id], n = P_USES[lv], fois = n > 1 ? `${n} fois` : "une fois";
+  if (p.k === "dice") return `Dé pipé : 4, 5 et 6 sortent ${String(P_DICE[lv]).replace(".", ",")} fois plus souvent`;
+  if (p.k === "discard") return `${fois[0].toUpperCase() + fois.slice(1)} par draft : défausse les cartes de ton choix et repioche-en autant`;
+  if (p.k === "fetch") return `${fois[0].toUpperCase() + fois.slice(1)} par draft : pioche une carte du poste de ton choix`;
+  return `+${String(P_BOOST[lv]).replace(".", ",")} % de victoire par carte jouée parmi ${p.what}`;
+}
+const boosted = (id: string, card: string) => { const p = PASSIVE[id], c = CARD[card]; if (!p || p.k !== "boost" || !c) return false; return (p.sets || []).includes(c.set_id) || (p.names || []).includes(String(c.name).toLowerCase()); };
+async function specialStars(uid: string, ids: string[]) { const { data } = await sb.from("collection").select("card_id,stars").eq("user_id", uid).in("card_id", ids); return Object.fromEntries((data || []).map((x: any) => [x.card_id, x.stars || 0])); }
 // Énergie (Mathieu, 14/12) : 5 max, +1 par heure, 1 par combat du mode histoire et 1 par série de Challenge (fonctions SQL energy_*).
 async function spendEnergy(uid: string) { const d = await myDeck(uid); await checkDeck(uid, d.cards, d.special); // deck valide avant de payer
   const { error } = await sb.rpc("energy_spend_for", { p_user: uid }); if (error) fail(error.message); }
@@ -496,7 +520,9 @@ function finish(st: any) { // fin de la draft : on lance la partie
   const fit = { pts: clamp(myPts - opPts + vs, -8, 8), notes: [] as [number, string][], my: myPts, op: opPts, vs };
   const sm = summary(st, r, st.blue === "p" ? 1 : -1, pP, st.blue === "p" ? eb : er, st.blue === "p" ? er : eb);
   st.phase = "game";
-  const x = pP + fit.pts / 100; // chance de départ (draft + plan)
+  const nb = st.passive === "boost" ? st.p.roles.filter((id: string) => boosted(st.special, id)).length : 0;
+  st.boostN = nb;
+  const x = pP + fit.pts / 100 + nb * P_BOOST[st.plv || 0] / 100; // chance de départ (draft + plan + passif boost)
   // Mode histoire (Mathieu, 14/12) : le roster grossit l'écart (k) puis décale (a) la chance de départ.
   const p0 = st.amp ? clamp(0.5 + st.amp.k * (x - 0.5) + st.amp.a / 100, 0.03, 0.97) : clamp(x, 0.1, 0.9);
   st.game = { p: p0, p0: pP, ctx, fit, sum: sm, t: 0, ev: [], k: { B: 0, R: 0 }, todo: buildScript(st), pending: null, hist: [] };
@@ -544,7 +570,7 @@ function view(m: any) {
     seq: st.seq || [], step: st.step, deadline: st.deadline, now: Date.now(),
     hand: st.p.hand, playable: st.phase === "draft" && s?.t === "pick" && who === "p" ? playable(st, "p") : [],
     taken: lolCards().filter((id) => taken(st, champ(id)) || reservedFor(st, "p", id)),
-    deckLeft: st.p.deck.length, swap: st.passive === "swap" && !st.p.swap, mull: st.p.mull,
+    deckLeft: st.p.deck.length, swap: st.passive === "swap" && !st.p.swap, mull: st.p.mull, pw: st.special && PASSIVE[st.special] ? { k: st.passive, lv: st.plv || 0, left: st.pleft ?? 0, txt: passiveTxt(st.special, st.plv || 0), boostN: st.boostN ?? null } : null,
     bans: st.bans, picks: { p: st.p.picks, b: st.b.picks }, from: Object.fromEntries(st.log.filter((l: any) => l.t === "pick").map((l: any) => [l.card, l.from])),
     myRoles: st.p.roles || null, oppRoles: done ? st.b.roles : null,
     log: st.log, result: done ? { win: st.result.win, sim: st.result.sim || null, decisions: st.result.decisions || [], summary: { head: st.result.summary.head, plus: st.result.summary.plus, minus: st.result.summary.minus }, reward: m.reward || 0, run: st.run || null } : null,
@@ -603,12 +629,13 @@ async function checkDeck(uid: string, cards: string[], special: string | null) {
 async function newMatch(uid: string, mode: string, opp: string, oppName: string, oppDeck: string[], skill: number, runId: number | null, daily: any = null) {
   const d = await myDeck(uid);
   await checkDeck(uid, d.cards, d.special);
-  const passive = d.special ? PASSIVE[d.special] : null;
+  const pp = d.special ? PASSIVE[d.special] : null, passive = pp ? pp.k : null;
+  const plv = d.special ? pLevel(d.special, (await specialStars(uid, [d.special]))[d.special]) : 0;
   const side = (deck: string[]) => { const x = shuffle(deck.slice()); return { deck: x.slice(5), hand: x.slice(0, 5), picks: [], roles: null, mull: true, swap: false }; };
-  const st: any = { plan: cleanPlan(d.plan), oplan: mode === "solo" && STORY_PLAN[opp] ? { ...STORY_PLAN[opp] } : ROSTER_PLAN[opp] ? { ...ROSTER_PLAN[opp] } : null, amp: mode === "solo" ? STORY_AMP[opp] || null : null, opp: { name: oppName, set: SETS[opp] ? opp : null, skill }, passive, special: d.special, banned: [], picked: [], bans: { p: [], b: [] }, log: [], p: side(d.cards), b: side(oppDeck), daily };
+  const st: any = { plan: cleanPlan(d.plan), oplan: mode === "solo" && STORY_PLAN[opp] ? { ...STORY_PLAN[opp] } : ROSTER_PLAN[opp] ? { ...ROSTER_PLAN[opp] } : null, amp: mode === "solo" ? STORY_AMP[opp] || null : null, opp: { name: oppName, set: SETS[opp] ? opp : null, skill }, passive, plv, pleft: P_USES[plv], special: d.special, banned: [], picked: [], bans: { p: [], b: [] }, log: [], p: side(d.cards), b: side(oppDeck), daily };
   // Les dés (Mathieu, 10/12) : chacun lance un dé, le plus haut choisit son side ; égalité = on relance.
   // Passif toto « Dé pipé » : 4, 5 et 6 sortent deux fois plus souvent.
-  const roll = (loaded: boolean) => { const w = loaded ? [1, 1, 1, 2, 2, 2] : [1, 1, 1, 1, 1, 1]; let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 6; i++) { x -= w[i]; if (x < 0) return i + 1; } return 6; };
+  const roll = (loaded: boolean) => { const k = P_DICE[plv], w = loaded ? [1, 1, 1, k, k, k] : [1, 1, 1, 1, 1, 1]; let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 6; i++) { x -= w[i]; if (x < 0) return i + 1; } return 6; };
   st.dice = []; let dp = 0, db = 0;
   do { dp = roll(passive === "dice"); db = roll(false); st.dice.push([dp, db]); } while (dp === db);
   if (dp > db) { st.phase = "side"; st.deadline = Date.now() + TURN_MS + 5000; }
@@ -632,8 +659,9 @@ async function handle(uid: string, b: any) {
         sb.rpc("energy_for", { p_user: uid }),
       ]);
       const keys = new Set((rw.data || []).map((x: any) => x.key));
+      const pstars = await specialStars(uid, Object.keys(PASSIVE));
       return {
-        deck, passives: PASSIVE, rewards: REWARD,
+        deck, passives: Object.fromEntries(Object.keys(PASSIVE).map((id) => [id, passiveTxt(id, pLevel(id, pstars[id]))])), rewards: REWARD,
         solo: ROSTERS.map((s) => ({ set: s, name: SETS[s]?.short, rar: SETS[s]?.rar, beaten: keys.has("solo:" + s) })),
         story: STORY.map((c) => ({ name: c.name, diff: c.diff, fights: c.sets.map((s) => {
           const i = STORY_ORDER.indexOf(s);
@@ -699,7 +727,25 @@ async function handle(uid: string, b: any) {
       } else if (b.action === "act" && st.phase === "draft") {
         const s = st.seq[st.step];
         if (whoOf(st, s.s) !== "p") fail("Ce n'est pas ton tour.");
-        if (b.kind === "swap") {
+        if (b.kind === "discard" || b.kind === "fetch") {
+          if (st.passive !== b.kind || !(st.pleft > 0)) fail("Passif déjà utilisé.");
+          if (s.t !== "pick") fail("Utilisable pendant tes picks.");
+          if (b.kind === "discard") { // Momo : défausse les cartes choisies, repioche autant
+            const out = (b.cards || []).map(String).filter((id: string) => st.p.hand.includes(id));
+            if (!out.length) fail("Choisis au moins une carte.");
+            st.p.hand = st.p.hand.filter((id: string) => !out.includes(id)); shuffle(st.p.deck);
+            for (let i = 0; i < out.length && st.p.deck.length; i++) st.p.hand.push(st.p.deck.shift());
+            st.p.deck.push(...out);
+            st.log.push({ who: "p", t: "discard", n: out.length });
+          } else { // Vincc : pioche une carte du poste choisi (jouable de préférence)
+            const r = +b.role; if (!(r >= 0 && r < 5)) fail("Poste inconnu.");
+            const pool = st.p.deck.filter((id: string) => CH[id][1] === r), id = pool.find((x: string) => canPick(st, x, "p")) || pool[0];
+            if (!id) fail("Plus aucune carte de ce poste dans ton deck.");
+            st.p.deck.splice(st.p.deck.indexOf(id), 1); st.p.hand.push(id);
+            st.log.push({ who: "p", t: "fetch", role: r });
+          }
+          st.pleft--;
+        } else if (b.kind === "swap") {
           if (st.passive !== "swap" || st.p.swap) fail("Passif déjà utilisé.");
           st.p.deck.push(...st.p.hand); st.p.hand = []; shuffle(st.p.deck); draw(st.p); st.p.swap = true; st.log.push({ who: "p", t: "swap" });
           advance(st);
