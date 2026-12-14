@@ -4,7 +4,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import "./draft-engine.js";
 
 const T = (globalThis as any).TFDraft;
-const VERSION = "15";
+const VERSION = "16";
 const BASE = "https://tconstant27.github.io/tf-cards/maj-test/";
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -36,18 +36,21 @@ const PASSIVE: Record<string, any> = {
   "ceo-vtm": { k: "boost", names: ["toto", "vincc", "momo"], what: "les cartes Toto, Vincc et Momo" },
   "speciales-les": { k: "boost", sets: ["lyon"], what: "les cartes LES" },
   "speciales-ga": { k: "boost", sets: ["ga"], what: "les cartes GA" },
-  "legends-aon": { k: "boost", names: ["nono"], what: "les cartes Nono" }, "signed-aon": { k: "boost", names: ["nono"], what: "les cartes Nono" },
-  "legends-kgb": { k: "boost", names: ["nika"], what: "les cartes Nika" }, "signed-kgb": { k: "boost", names: ["nika"], what: "les cartes Nika" },
-  "legends-morro": { k: "boost", names: ["morro"], what: "les cartes Morro" }, "signed-morro": { k: "boost", names: ["morro"], what: "les cartes Morro" },
+  "legends-aon": { k: "boost", one: true, names: ["nono"], what: "les cartes Nono" }, "signed-aon": { k: "boost", one: true, names: ["nono"], what: "les cartes Nono" },
+  "legends-kgb": { k: "boost", one: true, names: ["nika"], what: "les cartes Nika" }, "signed-kgb": { k: "boost", one: true, names: ["nika"], what: "les cartes Nika" },
+  "legends-morro": { k: "boost", one: true, names: ["morro"], what: "les cartes Morro" }, "signed-morro": { k: "boost", one: true, names: ["morro"], what: "les cartes Morro" },
 };
-const P_USES = [1, 1, 2, 3], P_DICE = [2, 2.5, 3, 4], P_BOOST = [1, 1.5, 2, 3]; // par niveau 0 à 3
+// Équilibrage (Mathieu, 14/12, après simulation) : chaque passif vaut environ +3 pts à 0★ et +7 pts à 3★.
+// Boost d'un seul joueur (une seule carte jouable) : fort par carte ; boost d'équipe : moins par carte, 3 cartes comptées au maximum.
+const P_USES = [1, 1, 2, 3], P_DICE = [2, 2.5, 3, 4], P_TOTO = [2, 3, 4, 5], P_BOOST1 = [3, 4.5, 6, 7.5], P_BOOSTN = [1.2, 1.8, 2.4, 3], BOOST_MAX = 3; // par niveau 0 à 3
+const boostPer = (id: string, lv: number) => (PASSIVE[id]?.one ? P_BOOST1 : P_BOOSTN)[lv];
 const pLevel = (id: string, stars: number) => Math.min(3, (stars || 0) + (id.startsWith("signed-") ? 1 : 0));
 function passiveTxt(id: string, lv: number) {
   const p = PASSIVE[id], n = P_USES[lv], fois = n > 1 ? `${n} fois` : "une fois";
-  if (p.k === "dice") return `Dé pipé : 4, 5 et 6 sortent ${String(P_DICE[lv]).replace(".", ",")} fois plus souvent`;
+  if (p.k === "dice") return `Dé pipé : 4, 5 et 6 sortent ${String(P_DICE[lv]).replace(".", ",")} fois plus souvent, et +${P_TOTO[lv]} % de victoire si tu gagnes les dés`;
   if (p.k === "discard") return `${fois[0].toUpperCase() + fois.slice(1)} par draft : défausse les cartes de ton choix et repioche-en autant`;
   if (p.k === "fetch") return `${fois[0].toUpperCase() + fois.slice(1)} par draft : pioche une carte du poste de ton choix`;
-  return `+${String(P_BOOST[lv]).replace(".", ",")} % de victoire par carte jouée parmi ${p.what}`;
+  return `+${String(boostPer(id, lv)).replace(".", ",")} % de victoire par carte jouée parmi ${p.what}${p.one ? "" : ` (${BOOST_MAX} cartes max)`}`;
 }
 const boosted = (id: string, card: string) => { const p = PASSIVE[id], c = CARD[card]; if (!p || p.k !== "boost" || !c) return false; return (p.sets || []).includes(c.set_id) || (p.names || []).includes(String(c.name).toLowerCase()); };
 async function specialStars(uid: string, ids: string[]) { const { data } = await sb.from("collection").select("card_id,stars").eq("user_id", uid).in("card_id", ids); return Object.fromEntries((data || []).map((x: any) => [x.card_id, x.stars || 0])); }
@@ -520,9 +523,10 @@ function finish(st: any) { // fin de la draft : on lance la partie
   const fit = { pts: clamp(myPts - opPts + vs, -8, 8), notes: [] as [number, string][], my: myPts, op: opPts, vs };
   const sm = summary(st, r, st.blue === "p" ? 1 : -1, pP, st.blue === "p" ? eb : er, st.blue === "p" ? er : eb);
   st.phase = "game";
-  const nb = st.passive === "boost" ? st.p.roles.filter((id: string) => boosted(st.special, id)).length : 0;
+  const nb = st.passive === "boost" ? Math.min(PASSIVE[st.special]?.one ? 1 : BOOST_MAX, st.p.roles.filter((id: string) => boosted(st.special, id)).length) : 0;
   st.boostN = nb;
-  const x = pP + fit.pts / 100 + nb * P_BOOST[st.plv || 0] / 100; // chance de départ (draft + plan + passif boost)
+  const lv = st.plv || 0, pas = nb * (st.passive === "boost" ? boostPer(st.special, lv) : 0) + (st.passive === "dice" && st.diceWin ? P_TOTO[lv] : 0);
+  const x = pP + fit.pts / 100 + pas / 100; // chance de départ (draft + plan + passif)
   // Mode histoire (Mathieu, 14/12) : le roster grossit l'écart (k) puis décale (a) la chance de départ.
   const p0 = st.amp ? clamp(0.5 + st.amp.k * (x - 0.5) + st.amp.a / 100, 0.03, 0.97) : clamp(x, 0.1, 0.9);
   st.game = { p: p0, p0: pP, ctx, fit, sum: sm, t: 0, ev: [], k: { B: 0, R: 0 }, todo: buildScript(st), pending: null, hist: [] };
@@ -638,6 +642,7 @@ async function newMatch(uid: string, mode: string, opp: string, oppName: string,
   const roll = (loaded: boolean) => { const k = P_DICE[plv], w = loaded ? [1, 1, 1, k, k, k] : [1, 1, 1, 1, 1, 1]; let x = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 6; i++) { x -= w[i]; if (x < 0) return i + 1; } return 6; };
   st.dice = []; let dp = 0, db = 0;
   do { dp = roll(passive === "dice"); db = roll(false); st.dice.push([dp, db]); } while (dp === db);
+  st.diceWin = dp > db;
   if (dp > db) { st.phase = "side"; st.deadline = Date.now() + TURN_MS + 5000; }
   else { st.blue = Math.random() < 0.6 ? "b" : "p"; st.log.push({ who: "b", t: "side", blue: st.blue === "b" }); startDraft(st); }
   const { data, error } = await sb.from("combat_matches").insert({ user_id: uid, mode, opp, run_id: runId, day: parisDay(), state: st }).select("*").single();
