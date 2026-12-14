@@ -10,7 +10,7 @@
     ["tempo", "Tempo", [["early", "Early agressif"], ["mid", "Équilibré"], ["late", "Scaling"]], "Early : plus fort avant 15 min, moins après. Scaling : l'inverse."],
     ["lane", "Voie prioritaire", [[0, "Top"], [2, "Mid"], [3, "Bot"]], "Là où joue ton jungler. Choisis une voie qui gagne son face-à-face."],
     ["obj", "Objectifs", [["drakes", "Dragons"], ["mix", "Équilibré"], ["baron", "Héraut et Baron"]], "Donne un bonus sur les objectifs choisis."],
-    ["comp", "Type de compo", [["engage", "Engage"], ["pick", "Catch"], ["teamfight", "Teamfight"], ["protect", "Protect"], ["split", "Split push"], ["mix", "Équilibré"]], "Engage bat Teamfight et Split · Catch bat Engage et Split · Teamfight bat Catch et Protect · Protect bat Engage et Catch · Split bat Teamfight et Protect."],
+    ["comp", "Type de compo", [["engage", "Engage"], ["pick", "Catch"], ["teamfight", "Teamfight"], ["protect", "Protect"], ["split", "Split push"], ["mix", "Équilibré"]], ""],
   ];
   const PLAN_DEF = { tempo: "mid", lane: 2, obj: "mix", comp: "mix" };
   // affinité des champions avec les plans (plan-data.json : [tempo, objectifs, style, approche], de -1 à +1)
@@ -216,7 +216,7 @@
       <button class="btn" id="dSave" ${ok ? "" : "disabled style='opacity:.5'"}>Enregistrer</button></div>
       <p class="note" style="color:var(--mut);font-size:13px">15 à 20 cartes LoL, au moins 2 par poste. Un champion ne peut être joué qu'une fois par draft : attention aux doublons (Volibear, Pyke, Nidalee…).</p>
       <div class="sect">Plan de jeu</div>
-      <div class="plan">${PLAN.map(([k, lab, opts, help]) => `<div class="prow"><div class="pl"><b>${lab}</b><small>${help}</small></div><div class="seg">${opts.map(([v, t]) => `<button type="button" class="${deckPlan[k] === v ? "on" : ""}${rec[k] === v ? " rec" : ""}" data-pk="${k}" data-pv="${v}">${t}${rec[k] === v ? "<i>conseillé</i>" : ""}</button>`).join("")}</div></div>`).join("")}
+      <div class="plan">${PLAN.map(([k, lab, opts, help]) => `<div class="prow"><div class="pl"><b>${lab}</b>${help ? `<small>${help}</small>` : ""}</div><div class="seg">${opts.map(([v, t]) => `<button type="button" class="${deckPlan[k] === v ? "on" : ""}${rec[k] === v ? " rec" : ""}" data-pk="${k}" data-pv="${v}">${t}${rec[k] === v ? "<i>conseillé</i>" : ""}</button>`).join("")}</div></div>`).join("")}
         <p class="cbar" style="margin-top:6px">« Conseillé » : ce qui colle le mieux aux champions de ton deck. Pendant le match, ce qui compte, ce sont les 5 champions joués et le plan adverse.</p></div>
       <div class="sect">Carte spéciale (passif)</div>
       ${specials.length ? `<div class="dgrid">${specials.map(id => `<div class="dcard sp${deckSpecial === id ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id] })}<div class="cbar" style="justify-content:center;text-align:center">${PASSIVE_TXT[HOME.passives[id]]}</div></div>`).join("")}</div>` : `<p class="cbar">Tu n'as pas encore de carte avec un passif (CEO toto, Vincc, Momo ou leurs signées).</p>`}
