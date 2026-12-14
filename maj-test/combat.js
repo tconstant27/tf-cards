@@ -14,6 +14,18 @@
     ["engage", "Approche", [["engage", "Engage"], ["mix", "Équilibré"], ["poke", "Poke"]], "Engage : pour les compos à contrôle. Poke : pour les compos à dégâts."],
   ];
   const PLAN_DEF = { tempo: "mid", lane: 2, obj: "mix", fight: "mix", engage: "mix" };
+  // affinité des champions avec les plans (plan-data.json : [tempo, objectifs, style, approche], de -1 à +1)
+  let AFF = null, CK = null;
+  Promise.all(["combat-cards.json", "plan-data.json"].map(f => fetch(f + "?v=8").then(r => r.json()))).then(([c, a]) => { CK = c; AFF = a; }).catch(() => {});
+  const AXI = { tempo: [0, "early", "late"], obj: [1, "baron", "drakes"], fight: [2, "team", "split"], engage: [3, "poke", "engage"] };
+  function deckRec(ids) { // option conseillée sur chaque axe pour ces cartes
+    if (!AFF || !CK) return {};
+    const s = [0, 0, 0, 0]; let n = 0;
+    for (const id of ids) { const a = CK[id] && AFF[CK[id][0]]; if (!a) continue; n++; for (let i = 0; i < 4; i++) s[i] += a[i]; }
+    if (!n) return {};
+    const o = {}; for (const k in AXI) { const [i, neg, pos] = AXI[k], v = s[i] / n; o[k] = v < -0.05 ? neg : v > 0.05 ? pos : "mix"; }
+    return o;
+  }
   const planTxt = p => PLAN.map(([k, , opts]) => (opts.find(o => o[0] === p[k]) || opts[1])[1]).filter((x, i) => i === 1 || x !== "Équilibré").join(" · ");
 
   const css = `
@@ -23,6 +35,8 @@
   .dopts{display:flex;flex-direction:column;gap:7px}.dopt{display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left;background:#3a3733;border:1px solid #ffffff14;border-radius:12px;padding:10px 12px;color:#f7f6f5;cursor:pointer}
   .dopt b{font:700 16px "Saira Condensed","Saira Condensed",Rajdhani,Inter}.dopt small{color:#b5b0a8;font-size:11.5px;white-space:nowrap}.dopt:hover{border-color:#fbb03b}.dopt.sel{background:#fbb03b;color:#3a2200}.dopt.sel small{color:#3a2200}
   .dtime{height:4px;border-radius:2px;background:#ffffff14;margin-top:10px;overflow:hidden}.dtime i{display:block;height:100%;width:100%;background:#fbb03b;transition:width .25s linear}
+  .oplan{text-align:center;font-size:12px;color:var(--mut);margin:-2px 0 8px}.oplan b{color:var(--txt);font-weight:700}
+  .seg button{position:relative}.seg button.rec{box-shadow:inset 0 0 0 1.5px #fbb03b}.seg button i{display:block;font:700 9px "Saira Condensed",Inter;letter-spacing:1px;text-transform:uppercase;color:#de8e14;font-style:normal;margin-top:1px}.seg button.on i{color:#3a2200}
   .plan{background:var(--panel);border-radius:14px;padding:10px 12px}.prow{display:flex;flex-direction:column;gap:6px;padding:8px 0;border-bottom:1px solid #ffffff10}.prow:last-of-type{border-bottom:0}
   .prow .pl b{font:700 15px "Saira Condensed","Saira Condensed",Rajdhani,Inter;display:block}.prow .pl small{color:var(--mut);font-size:11.5px}
   .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#121110;border-radius:999px;padding:3px}.seg button{border:0;border-radius:999px;padding:7px 4px;background:none;color:#b5b0a8;font:600 12.5px Inter;cursor:pointer}
@@ -192,14 +206,15 @@
     const own = lolOwned(), cnt = r => [...deckSel].filter(id => roleIdx(id) === r).length;
     const specials = Object.keys(HOME.passives).filter(id => S.col[id]);
     const ok = deckSel.size >= 15 && deckSel.size <= 20 && ROLES.every((_, r) => cnt(r) >= 2);
+    const rec = deckRec([...deckSel]);
     $("#cbt .in").innerHTML = `
       <div class="dhead"><div class="ctop"><h2 class="disp">Mon deck · ${deckSel.size}/20</h2><button class="x" id="dClose">Fermer</button></div>
       <div class="cbar" style="margin:6px 0">${ROLES.map((r, i) => `${r} <b style="color:${cnt(i) >= 2 ? "#4cd07d" : "#ff8a8a"}">${cnt(i)}</b>`).join(" · ")} · Remplaçants <b>${[...deckSel].filter(id => roleIdx(id) < 0).length}</b></div>
       <button class="btn" id="dSave" ${ok ? "" : "disabled style='opacity:.5'"}>Enregistrer</button></div>
       <p class="note" style="color:var(--mut);font-size:13px">15 à 20 cartes LoL, au moins 2 par poste. Un champion ne peut être joué qu'une fois par draft : attention aux doublons (Volibear, Pyke, Nidalee…).</p>
       <div class="sect">Plan de jeu</div>
-      <div class="plan">${PLAN.map(([k, lab, opts, help]) => `<div class="prow"><div class="pl"><b>${lab}</b><small>${help}</small></div><div class="seg">${opts.map(([v, t]) => `<button type="button" class="${deckPlan[k] === v ? "on" : ""}" data-pk="${k}" data-pv="${v}">${t}</button>`).join("")}</div></div>`).join("")}
-        <p class="cbar" style="margin-top:6px">Le plan compte un peu dès le début du match s'il colle à ta compo, et il aide certaines décisions en jeu.</p></div>
+      <div class="plan">${PLAN.map(([k, lab, opts, help]) => `<div class="prow"><div class="pl"><b>${lab}</b><small>${help}</small></div><div class="seg">${opts.map(([v, t]) => `<button type="button" class="${deckPlan[k] === v ? "on" : ""}${rec[k] === v ? " rec" : ""}" data-pk="${k}" data-pv="${v}">${t}${rec[k] === v ? "<i>conseillé</i>" : ""}</button>`).join("")}</div></div>`).join("")}
+        <p class="cbar" style="margin-top:6px">« Conseillé » : ce qui colle le mieux aux champions de ton deck. Pendant le match, ce qui compte, ce sont les 5 champions joués et le plan adverse.</p></div>
       <div class="sect">Carte spéciale (passif)</div>
       ${specials.length ? `<div class="dgrid">${specials.map(id => `<div class="dcard sp${deckSpecial === id ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id] })}<div class="cbar" style="justify-content:center;text-align:center">${PASSIVE_TXT[HOME.passives[id]]}</div></div>`).join("")}</div>` : `<p class="cbar">Tu n'as pas encore de carte avec un passif (CEO toto, Vincc, Momo ou leurs signées).</p>`}
       ${ROLES.concat(["Sub"]).map((r, i) => { const ids = own.filter(id => (i < 5 ? roleIdx(id) === i : roleIdx(id) < 0)); return ids.length ? `<div class="sect">${i < 5 ? r : "Remplaçants"}</div><div class="dgrid">${ids.map(id => `<div class="dcard dc${deckSel.has(id) ? " on" : ""}" data-id="${id}">${cardHTML(C(id), { holo: !!S.holo[id], champFace: true })}</div>`).join("")}</div>` : ""; }).join("")}`;
@@ -265,7 +280,7 @@
     const t = M.turn, ph = M.phase === "roles" ? "PLACEMENT DES RÔLES" : M.phase === "done" ? "FIN DE LA DRAFT" : t ? (t.t === "ban" ? "PHASE DE BANS" : "PHASE DE PICKS") : "";
     return `<div class="dtop"><div class="tb"><b>${M.blue ? "Toi" : esc(M.opp.name)}</b><small>BLUE SIDE</small></div>
       <div class="tc"><small>${ph}</small><b id="ctime">${M.phase === "done" ? "" : "30"}</b></div>
-      <div class="tr"><b>${M.blue ? esc(M.opp.name) : "Toi"}</b><small>RED SIDE</small></div></div>`;
+      <div class="tr"><b>${M.blue ? esc(M.opp.name) : "Toi"}</b><small>RED SIDE</small></div></div>${M.oppPlan ? `<div class="oplan">Plan de ${esc(M.opp.name)} : <b>${planTxt(M.oppPlan)}</b></div>` : ""}`;
   }
   function drawMatch() {
     clearInterval(timer); sel = null;
@@ -390,7 +405,7 @@
     const runR = M.result && M.result.run;
     const series = runR ? `<div class="series">${[0, 1, 2, 3, 4, 5].map(i => { const c = (runR.results || "")[i]; return `<div class="sb${c ? (c === "W" ? " w" : " l") : ""}${i === (runR.results || "").length - 1 ? " cur" : ""}"><small>M${i + 1}</small><b>${c ? (c === "W" ? "V" : "D") : "·"}</b></div>`; }).join("")}</div>` : "";
     box.innerHTML = `<div class="simtop"><div class="tb"><b>${nameB}</b><small>BLUE</small></div><div class="tc"><b id="simK">0 - 0</b><small id="simT">00:00</small></div><div class="tr"><b>${nameR}</b><small>RED</small></div></div>
-      ${series}<div class="map" id="map">${MAP_SVG}${["B", "R"].map(s => side[s].map((id, ro) => `<div class="tok ${s === "B" ? "b" : "r"}" id="tk${s}${ro}"><img src="${champUrl(C(id).champ)}" alt=""><span>${esc(C(id).name)}</span></div>`).join("")).join("")}<div class="fx" id="fx"></div><div class="dec" id="dec"></div></div>
+      ${M.oppPlan ? `<div class="oplan">Ton plan : <b>${planTxt(M.plan || PLAN_DEF)}</b> · ${esc(M.opp.name)} : <b>${planTxt(M.oppPlan)}</b></div>` : ""}${series}<div class="map" id="map">${MAP_SVG}${["B", "R"].map(s => side[s].map((id, ro) => `<div class="tok ${s === "B" ? "b" : "r"}" id="tk${s}${ro}"><img src="${champUrl(C(id).champ)}" alt=""><span>${esc(C(id).name)}</span></div>`).join("")).join("")}<div class="fx" id="fx"></div><div class="dec" id="dec"></div></div>
       <div class="feed" id="feed"></div><div class="cact" style="justify-content:center"><button class="btn alt" id="simSkip">Passer</button></div>`;
     const P = G = { id: M.id, data, t: 0, idx: 0, paused: false, waiting: false, stop: false };
     const place = (s, ro, p, dead) => { const el = $("#tk" + s + ro); if (!el) return; el.style.left = p[0] + "%"; el.style.top = p[1] + "%"; el.classList.toggle("dead", !!dead); };
